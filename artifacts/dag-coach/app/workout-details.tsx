@@ -1,0 +1,233 @@
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { Feather } from '@expo/vector-icons';
+import { useColors } from '@/hooks/useColors';
+import { useApp, WorkoutInterval } from '@/context/AppContext';
+import colors from '@/constants/colors';
+
+function formatDuration(mins: number): string {
+  if (mins === 0) return '–';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m}min`;
+  return m === 0 ? `${h}h` : `${h}h ${m}min`;
+}
+
+function intervalColor(isRecovery: boolean, wattsMax: number, ftp: number): string {
+  if (isRecovery) return colors.zones.recovery;
+  const pct = ftp > 0 ? wattsMax / ftp : 0;
+  if (pct < 0.55) return colors.zones.recovery;
+  if (pct < 0.75) return colors.zones.endurance;
+  if (pct < 0.90) return colors.zones.tempo;
+  if (pct < 1.05) return colors.zones.threshold;
+  return colors.zones.vo2max;
+}
+
+function zoneName(isRecovery: boolean, wattsMax: number, ftp: number): string {
+  if (isRecovery) return 'Recovery';
+  const pct = ftp > 0 ? wattsMax / ftp : 0;
+  if (pct < 0.55) return 'Z1';
+  if (pct < 0.75) return 'Z2';
+  if (pct < 0.90) return 'Z3';
+  if (pct < 1.05) return 'Z4';
+  return 'Z5';
+}
+
+export default function WorkoutDetailsScreen() {
+  const c = useColors();
+  const { date } = useLocalSearchParams<{ date: string }>();
+  const { getWorkoutForDate, profile } = useApp();
+
+  const dateStr = date ?? new Date().toISOString().split('T')[0];
+  const workout = getWorkoutForDate(dateStr);
+  const ftp = parseInt(profile?.ftp ?? '200');
+
+  const s = makeStyles(c);
+
+  if (!workout || workout.type === 'rest') {
+    return (
+      <View style={s.empty}>
+        <Feather name="moon" size={40} color={c.mutedForeground} />
+        <Text style={s.emptyTitle}>Rest Day</Text>
+        <Text style={s.emptySub}>No workout details for a rest day.</Text>
+      </View>
+    );
+  }
+
+  const allIntervals: ({ kind: 'warmup' | 'main' | 'cooldown'; interval: WorkoutInterval })[] = [
+    { kind: 'warmup', interval: workout.warmup },
+    ...workout.intervals.map(i => ({ kind: 'main' as const, interval: i })),
+    { kind: 'cooldown', interval: workout.cooldown },
+  ].filter(i => i.interval.durationMins > 0);
+
+  return (
+    <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+      {/* Summary stats */}
+      <View style={s.summaryCard}>
+        <SummaryItem label="Duration" value={formatDuration(workout.durationMins)} colors={c} />
+        <View style={s.summaryDivider} />
+        <SummaryItem label="Est. TSS" value={String(workout.tss)} colors={c} />
+        <View style={s.summaryDivider} />
+        <SummaryItem label="Est. IF" value={workout.estimatedIF.toFixed(2)} colors={c} />
+      </View>
+
+      {/* Zone legend */}
+      <View style={s.legend}>
+        {[
+          { label: 'Z1 Recovery', key: 'recovery' },
+          { label: 'Z2 Endurance', key: 'endurance' },
+          { label: 'Z3 Tempo', key: 'tempo' },
+          { label: 'Z4 Threshold', key: 'threshold' },
+          { label: 'Z5 VO2max', key: 'vo2max' },
+        ].map(z => (
+          <View key={z.key} style={s.legendItem}>
+            <View style={[s.legendDot, { backgroundColor: (colors.zones as any)[z.key] }]} />
+            <Text style={s.legendText}>{z.label}</Text>
+          </View>
+        ))}
+      </View>
+
+      {/* Intervals */}
+      <Text style={s.sectionTitle}>WORKOUT STRUCTURE</Text>
+
+      {allIntervals.map((item, idx) => {
+        const { interval, kind } = item;
+        const iColor = intervalColor(interval.isRecovery, interval.wattsMax, ftp);
+        const zName = zoneName(interval.isRecovery, interval.wattsMax, ftp);
+        const isWarmCool = kind === 'warmup' || kind === 'cooldown';
+
+        return (
+          <View key={idx} style={s.intervalCard}>
+            {/* Left color bar */}
+            <View style={[s.intervalBar, { backgroundColor: iColor }]} />
+
+            <View style={s.intervalContent}>
+              <View style={s.intervalHeader}>
+                <View style={s.intervalTitleRow}>
+                  <Text style={s.intervalLabel}>{interval.label}</Text>
+                  {isWarmCool && (
+                    <View style={[s.kindBadge, { backgroundColor: c.secondary }]}>
+                      <Text style={s.kindBadgeText}>{kind === 'warmup' ? 'WARM UP' : 'COOL DOWN'}</Text>
+                    </View>
+                  )}
+                  {interval.isRecovery && (
+                    <View style={[s.kindBadge, { backgroundColor: iColor + '22' }]}>
+                      <Text style={[s.kindBadgeText, { color: iColor }]}>RECOVERY</Text>
+                    </View>
+                  )}
+                </View>
+                <View style={[s.zoneBadge, { backgroundColor: iColor + '22' }]}>
+                  <Text style={[s.zoneBadgeText, { color: iColor }]}>{zName}</Text>
+                </View>
+              </View>
+
+              <Text style={s.intervalDescription}>{interval.description}</Text>
+
+              <View style={s.intervalStats}>
+                <IntervalStat
+                  icon="clock"
+                  label="Duration"
+                  value={formatDuration(interval.durationMins)}
+                  colors={c}
+                />
+                {interval.wattsMin > 0 && (
+                  <IntervalStat
+                    icon="zap"
+                    label="Target Watts"
+                    value={`${interval.wattsMin}–${interval.wattsMax}w`}
+                    colors={c}
+                  />
+                )}
+                <IntervalStat
+                  icon="rotate-cw"
+                  label="Cadence"
+                  value={`${interval.cadenceMin}–${interval.cadenceMax}`}
+                  colors={c}
+                />
+              </View>
+            </View>
+          </View>
+        );
+      })}
+
+      {/* Nutrition notes */}
+      <Text style={s.sectionTitle}>NUTRITION</Text>
+      <View style={s.nutritionCard}>
+        <Feather name="zap" size={16} color={c.accent} style={{ marginTop: 1 }} />
+        <Text style={s.nutritionText}>{workout.nutritionNotes}</Text>
+      </View>
+
+      <View style={{ height: 32 }} />
+    </ScrollView>
+  );
+}
+
+function SummaryItem({ label, value, colors: c }: { label: string; value: string; colors: any }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 14 }}>
+      <Text style={{ fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' }}>{value}</Text>
+      <Text style={{ fontSize: 11, color: c.mutedForeground, marginTop: 3, fontFamily: 'Inter_500Medium' }}>{label}</Text>
+    </View>
+  );
+}
+
+function IntervalStat({ icon, label, value, colors: c }: { icon: string; label: string; value: string; colors: any }) {
+  return (
+    <View style={{ alignItems: 'flex-start' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Feather name={icon as any} size={12} color={c.mutedForeground} />
+        <Text style={{ fontSize: 11, color: c.mutedForeground, fontFamily: 'Inter_400Regular' }}>{label}</Text>
+      </View>
+      <Text style={{ fontSize: 14, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold', marginTop: 2 }}>{value}</Text>
+    </View>
+  );
+}
+
+function makeStyles(c: any) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: c.background },
+    content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
+    empty: { flex: 1, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 },
+    emptyTitle: { fontSize: 20, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
+    emptySub: { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular' },
+    summaryCard: {
+      flexDirection: 'row', backgroundColor: c.card, borderRadius: 14,
+      borderWidth: 1, borderColor: c.border, marginBottom: 16,
+    },
+    summaryDivider: { width: 1, backgroundColor: c.border },
+    legend: {
+      flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20,
+    },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    legendDot: { width: 8, height: 8, borderRadius: 4 },
+    legendText: { fontSize: 11, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
+    sectionTitle: {
+      fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
+      letterSpacing: 1.5, marginBottom: 12, fontFamily: 'Inter_600SemiBold',
+    },
+    intervalCard: {
+      flexDirection: 'row', backgroundColor: c.card, borderRadius: 12,
+      borderWidth: 1, borderColor: c.border, marginBottom: 10, overflow: 'hidden',
+    },
+    intervalBar: { width: 4 },
+    intervalContent: { flex: 1, padding: 14 },
+    intervalHeader: {
+      flexDirection: 'row', justifyContent: 'space-between',
+      alignItems: 'flex-start', marginBottom: 6,
+    },
+    intervalTitleRow: { flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginRight: 8 },
+    intervalLabel: { fontSize: 15, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
+    kindBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+    kindBadgeText: { fontSize: 9, fontWeight: '600' as const, color: c.mutedForeground, letterSpacing: 0.5, fontFamily: 'Inter_600SemiBold' },
+    zoneBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+    zoneBadgeText: { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold' },
+    intervalDescription: { fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginBottom: 12, lineHeight: 18 },
+    intervalStats: { flexDirection: 'row', gap: 24 },
+    nutritionCard: {
+      flexDirection: 'row', gap: 10, backgroundColor: c.card,
+      borderRadius: 12, padding: 14, borderWidth: 1, borderColor: c.border,
+    },
+    nutritionText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: 19 },
+  });
+}

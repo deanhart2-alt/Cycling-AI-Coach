@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/"
+title = "DAG Coach"
+description = "DAG Coach is an AI-powered cycling coach mobile app for busy people. It helps cyclists track workouts, view structured interval training, plan weekly training schedules, and chat with an AI coach. Users set up a rider profile with their FTP, goals, and availability, then receive personalized daily workouts and coaching feedback."
+version = "1.0.0"
+id = "artifacts/dag-coach"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/" ]
+localPort = 23726
+
+[services.development]
+run = "pnpm --filter @workspace/dag-coach run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/dag-coach", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/dag-coach", "run", "serve" ]
+
+[services.env]
+PORT = "23726"
+BASE_PATH = "/"

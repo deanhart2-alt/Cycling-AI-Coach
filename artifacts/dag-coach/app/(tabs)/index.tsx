@@ -1,0 +1,239 @@
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
+import { useColors } from '@/hooks/useColors';
+import { useApp } from '@/context/AppContext';
+import colors from '@/constants/colors';
+
+function greeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function formatDuration(mins: number): string {
+  if (mins === 0) return '–';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m}min`;
+  return m === 0 ? `${h}h` : `${h}h ${m}min`;
+}
+
+function typeColor(type: string): string {
+  return (colors.zones as Record<string, string>)[type] ?? colors.zones.rest;
+}
+
+function typeLabel(type: string): string {
+  const map: Record<string, string> = {
+    endurance: 'ENDURANCE', tempo: 'TEMPO', threshold: 'THRESHOLD',
+    vo2max: 'VO2MAX', recovery: 'RECOVERY', rest: 'REST',
+  };
+  return map[type] ?? type.toUpperCase();
+}
+
+export default function HomeScreen() {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { profile, getWorkoutForDate, isRideCompleted } = useApp();
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+  const todayWorkout = getWorkoutForDate(todayStr);
+  const nextWorkout = getWorkoutForDate(tomorrowStr);
+  const todayDone = todayWorkout ? isRideCompleted(todayWorkout.id) : false;
+
+  const name = profile?.name?.split(' ')[0] ?? 'Rider';
+  const s = makeStyles(c, insets);
+
+  return (
+    <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+      {/* Header */}
+      <View style={s.header}>
+        <View>
+          <Text style={s.greeting}>{greeting()}</Text>
+          <Text style={s.name}>{name}</Text>
+        </View>
+        {profile && (
+          <View style={s.ftpBadge}>
+            <Text style={s.ftpLabel}>FTP</Text>
+            <Text style={s.ftpValue}>{profile.ftp}w</Text>
+          </View>
+        )}
+      </View>
+
+      {/* Today's Ride */}
+      <Text style={s.sectionTitle}>TODAY'S RIDE</Text>
+      {todayWorkout ? (
+        <TouchableOpacity
+          style={[s.rideCard, todayDone && s.rideCardDone]}
+          onPress={() => router.push('/todays-ride')}
+          activeOpacity={0.85}
+        >
+          <View style={s.rideCardTop}>
+            <View>
+              <View style={[s.typeBadge, { backgroundColor: typeColor(todayWorkout.type) + '22' }]}>
+                <Text style={[s.typeBadgeText, { color: typeColor(todayWorkout.type) }]}>
+                  {typeLabel(todayWorkout.type)}
+                </Text>
+              </View>
+              <Text style={s.rideTitle}>{todayWorkout.title}</Text>
+            </View>
+            {todayDone ? (
+              <View style={s.doneChip}>
+                <Feather name="check-circle" size={16} color={c.success} />
+                <Text style={s.doneText}>Done</Text>
+              </View>
+            ) : (
+              <Feather name="chevron-right" size={22} color={c.mutedForeground} />
+            )}
+          </View>
+
+          {todayWorkout.type !== 'rest' && (
+            <>
+              <View style={s.stats}>
+                <StatBox label="Duration" value={formatDuration(todayWorkout.durationMins)} colors={c} />
+                <View style={s.statDivider} />
+                <StatBox label="TSS" value={String(todayWorkout.tss)} colors={c} />
+                <View style={s.statDivider} />
+                <StatBox label="IF" value={todayWorkout.estimatedIF.toFixed(2)} colors={c} />
+              </View>
+              <View style={s.coachNote}>
+                <Feather name="message-square" size={14} color={c.primary} style={{ marginTop: 1 }} />
+                <Text style={s.coachNoteText} numberOfLines={3}>{todayWorkout.coachNotes}</Text>
+              </View>
+            </>
+          )}
+
+          {todayWorkout.type === 'rest' && (
+            <View style={s.restNote}>
+              <Feather name="moon" size={16} color={c.mutedForeground} />
+              <Text style={s.restNoteText}>Rest day — your body is adapting</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+      ) : (
+        <View style={s.emptyCard}>
+          <Feather name="calendar" size={28} color={c.mutedForeground} />
+          <Text style={s.emptyText}>No workout scheduled</Text>
+          <Text style={s.emptySubText}>Complete your rider profile to generate your plan</Text>
+        </View>
+      )}
+
+      {/* Next Workout */}
+      {nextWorkout && nextWorkout.type !== 'rest' && (
+        <>
+          <Text style={s.sectionTitle}>TOMORROW</Text>
+          <View style={s.nextCard}>
+            <View style={[s.typeBadge, { backgroundColor: typeColor(nextWorkout.type) + '22' }]}>
+              <Text style={[s.typeBadgeText, { color: typeColor(nextWorkout.type) }]}>
+                {typeLabel(nextWorkout.type)}
+              </Text>
+            </View>
+            <Text style={s.nextTitle}>{nextWorkout.title}</Text>
+            <View style={s.nextStats}>
+              <Text style={s.nextStat}>{formatDuration(nextWorkout.durationMins)}</Text>
+              <Text style={s.nextStatDot}>·</Text>
+              <Text style={s.nextStat}>{nextWorkout.tss} TSS</Text>
+            </View>
+          </View>
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+function StatBox({ label, value, colors: c }: { label: string; value: string; colors: any }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center' }}>
+      <Text style={{ fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' }}>{value}</Text>
+      <Text style={{ fontSize: 11, color: c.mutedForeground, marginTop: 2, fontFamily: 'Inter_500Medium' }}>{label}</Text>
+    </View>
+  );
+}
+
+function makeStyles(c: any, insets: any) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: c.background },
+    content: {
+      paddingHorizontal: 20,
+      paddingTop: Platform.OS === 'web' ? 80 : insets.top + 20,
+      paddingBottom: Platform.OS === 'web' ? 34 + 84 : insets.bottom + 100,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      marginBottom: 32,
+    },
+    greeting: { fontSize: 14, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
+    name: { fontSize: 28, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginTop: 2 },
+    ftpBadge: {
+      backgroundColor: c.card,
+      borderRadius: 10,
+      padding: 10,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    ftpLabel: { fontSize: 10, color: c.mutedForeground, fontFamily: 'Inter_500Medium', letterSpacing: 1 },
+    ftpValue: { fontSize: 16, fontWeight: '700' as const, color: c.primary, fontFamily: 'Inter_700Bold' },
+    sectionTitle: {
+      fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
+      letterSpacing: 1.5, marginBottom: 12, fontFamily: 'Inter_600SemiBold',
+    },
+    rideCard: {
+      backgroundColor: c.card,
+      borderRadius: 14,
+      padding: 18,
+      borderWidth: 1,
+      borderColor: c.border,
+      marginBottom: 24,
+    },
+    rideCardDone: { borderColor: c.success + '44', opacity: 0.85 },
+    rideCardTop: {
+      flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14,
+    },
+    typeBadge: {
+      paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginBottom: 8, alignSelf: 'flex-start',
+    },
+    typeBadgeText: { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.5 },
+    rideTitle: { fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' },
+    doneChip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    doneText: { fontSize: 13, color: c.success, fontFamily: 'Inter_500Medium' },
+    stats: {
+      flexDirection: 'row', backgroundColor: c.secondary, borderRadius: 10,
+      paddingVertical: 14, marginBottom: 14,
+    },
+    statDivider: { width: 1, backgroundColor: c.border },
+    coachNote: {
+      flexDirection: 'row', gap: 8, backgroundColor: c.primary + '11',
+      borderRadius: 10, padding: 12,
+    },
+    coachNoteText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: 19 },
+    restNote: {
+      flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4,
+    },
+    restNoteText: { fontSize: 14, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
+    emptyCard: {
+      backgroundColor: c.card, borderRadius: 14, padding: 32,
+      alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.border, marginBottom: 24,
+    },
+    emptyText: { fontSize: 16, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
+    emptySubText: { fontSize: 13, color: c.mutedForeground, textAlign: 'center', fontFamily: 'Inter_400Regular' },
+    nextCard: {
+      backgroundColor: c.card, borderRadius: 14, padding: 16,
+      borderWidth: 1, borderColor: c.border, marginBottom: 24,
+    },
+    nextTitle: { fontSize: 16, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold', marginTop: 6 },
+    nextStats: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 },
+    nextStat: { fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
+    nextStatDot: { color: c.mutedForeground, fontSize: 13 },
+  });
+}

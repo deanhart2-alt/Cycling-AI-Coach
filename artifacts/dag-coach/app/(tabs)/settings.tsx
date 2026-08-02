@@ -1,0 +1,224 @@
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
+import { useColors } from '@/hooks/useColors';
+import { useApp } from '@/context/AppContext';
+import * as Haptics from 'expo-haptics';
+
+export default function SettingsScreen() {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { profile, logout, completedRides, workouts } = useApp();
+  const s = makeStyles(c, insets);
+
+  async function handleLogout() {
+    Alert.alert(
+      'Sign Out',
+      'Are you sure you want to sign out? Your data will be cleared.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sign Out',
+          style: 'destructive',
+          onPress: async () => {
+            await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            await logout();
+          },
+        },
+      ]
+    );
+  }
+
+  const ftpNum = parseInt(profile?.ftp ?? '0');
+  const totalRides = completedRides.length;
+  const totalTSS = workouts
+    .filter(w => completedRides.some(r => r.workoutId === w.id))
+    .reduce((sum, w) => sum + w.tss, 0);
+
+  return (
+    <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+      <Text style={s.screenTitle}>Settings</Text>
+
+      {/* Profile summary */}
+      {profile && (
+        <View style={s.profileCard}>
+          <View style={s.profileAvatar}>
+            <Text style={s.profileAvatarText}>{profile.name.charAt(0).toUpperCase()}</Text>
+          </View>
+          <View style={s.profileInfo}>
+            <Text style={s.profileName}>{profile.name}</Text>
+            <Text style={s.profileMeta}>
+              {[profile.experience, profile.sex, profile.age ? `Age ${profile.age}` : null]
+                .filter(Boolean).join(' · ')}
+            </Text>
+          </View>
+        </View>
+      )}
+
+      {/* Stats */}
+      {profile && (
+        <View style={s.statsRow}>
+          <View style={s.statBox}>
+            <Text style={s.statValue}>{profile.ftp}w</Text>
+            <Text style={s.statLabel}>FTP</Text>
+          </View>
+          <View style={s.statDivider} />
+          <View style={s.statBox}>
+            <Text style={s.statValue}>{totalRides}</Text>
+            <Text style={s.statLabel}>Rides Done</Text>
+          </View>
+          <View style={s.statDivider} />
+          <View style={s.statBox}>
+            <Text style={s.statValue}>{totalTSS}</Text>
+            <Text style={s.statLabel}>Total TSS</Text>
+          </View>
+        </View>
+      )}
+
+      {/* Profile section */}
+      <Text style={s.sectionLabel}>TRAINING</Text>
+      <View style={s.section}>
+        <SettingRow
+          icon="user"
+          label="Edit Rider Profile"
+          onPress={() => router.push('/rider-profile')}
+          colors={c}
+          showChevron
+        />
+        {profile && (
+          <SettingRow
+            icon="target"
+            label={`Goal: ${profile.goal || 'Not set'}`}
+            onPress={() => router.push('/rider-profile')}
+            colors={c}
+            showChevron
+          />
+        )}
+        {profile && (
+          <SettingRow
+            icon="flag"
+            label={`Target: ${profile.targetEvent || 'Not set'}`}
+            onPress={() => router.push('/rider-profile')}
+            colors={c}
+            showChevron
+          />
+        )}
+      </View>
+
+      {/* Preferences */}
+      {profile && (
+        <>
+          <Text style={s.sectionLabel}>ABOUT YOUR PLAN</Text>
+          <View style={s.infoCard}>
+            <InfoRow label="Weekly hours" value={`${profile.weeklyHours}h`} colors={c} />
+            <InfoRow label="Training days" value={`${profile.daysAvailable.length} days`} colors={c} />
+            <InfoRow label="Indoor only" value={profile.indoorOnly ? 'Yes' : 'No'} colors={c} />
+            <InfoRow label="Zwift user" value={profile.zwiftUser ? 'Yes' : 'No'} colors={c} last />
+          </View>
+        </>
+      )}
+
+      {/* App */}
+      <Text style={s.sectionLabel}>APP</Text>
+      <View style={s.section}>
+        <SettingRow
+          icon="info"
+          label="About DAG Coach"
+          colors={c}
+          onPress={() => Alert.alert('DAG Coach', 'Version 1.0\nYour AI cycling coach for busy people.\n\nPlan generated using your FTP and availability.')}
+        />
+      </View>
+
+      {/* Sign Out */}
+      <TouchableOpacity style={s.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
+        <Feather name="log-out" size={16} color={c.destructive} />
+        <Text style={s.logoutText}>Sign Out</Text>
+      </TouchableOpacity>
+
+      <View style={{ height: 20 }} />
+    </ScrollView>
+  );
+}
+
+function SettingRow({ icon, label, onPress, colors: c, showChevron }: {
+  icon: string; label: string; onPress?: () => void; colors: any; showChevron?: boolean;
+}) {
+  return (
+    <TouchableOpacity
+      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: c.border }}
+      onPress={onPress}
+      activeOpacity={onPress ? 0.7 : 1}
+    >
+      <Feather name={icon as any} size={18} color={c.primary} style={{ marginRight: 14 }} />
+      <Text style={{ flex: 1, fontSize: 15, color: c.foreground, fontFamily: 'Inter_400Regular' }}>{label}</Text>
+      {showChevron && <Feather name="chevron-right" size={16} color={c.mutedForeground} />}
+    </TouchableOpacity>
+  );
+}
+
+function InfoRow({ label, value, colors: c, last }: { label: string; value: string; colors: any; last?: boolean }) {
+  return (
+    <View style={{
+      flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+      paddingVertical: 12, paddingHorizontal: 16,
+      borderBottomWidth: last ? 0 : 1, borderBottomColor: c.border,
+    }}>
+      <Text style={{ fontSize: 14, color: c.mutedForeground, fontFamily: 'Inter_400Regular' }}>{label}</Text>
+      <Text style={{ fontSize: 14, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const }}>{value}</Text>
+    </View>
+  );
+}
+
+function makeStyles(c: any, insets: any) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: c.background },
+    content: {
+      paddingHorizontal: 20,
+      paddingTop: Platform.OS === 'web' ? 80 : insets.top + 20,
+      paddingBottom: Platform.OS === 'web' ? 34 + 84 : insets.bottom + 100,
+    },
+    screenTitle: { fontSize: 26, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginBottom: 24 },
+    profileCard: {
+      flexDirection: 'row', alignItems: 'center', backgroundColor: c.card,
+      borderRadius: 14, padding: 16, marginBottom: 12,
+      borderWidth: 1, borderColor: c.border, gap: 14,
+    },
+    profileAvatar: {
+      width: 52, height: 52, borderRadius: 26,
+      backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center',
+    },
+    profileAvatarText: { fontSize: 22, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
+    profileInfo: { flex: 1 },
+    profileName: { fontSize: 18, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' },
+    profileMeta: { fontSize: 13, color: c.mutedForeground, marginTop: 2, fontFamily: 'Inter_400Regular' },
+    statsRow: {
+      flexDirection: 'row', backgroundColor: c.card, borderRadius: 12,
+      marginBottom: 24, borderWidth: 1, borderColor: c.border, paddingVertical: 14,
+    },
+    statBox: { flex: 1, alignItems: 'center' },
+    statValue: { fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' },
+    statLabel: { fontSize: 11, color: c.mutedForeground, marginTop: 2, fontFamily: 'Inter_500Medium' },
+    statDivider: { width: 1, backgroundColor: c.border },
+    sectionLabel: {
+      fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
+      letterSpacing: 1.5, marginBottom: 8, fontFamily: 'Inter_600SemiBold',
+    },
+    section: {
+      backgroundColor: c.card, borderRadius: 12,
+      borderWidth: 1, borderColor: c.border, overflow: 'hidden', marginBottom: 20,
+    },
+    infoCard: {
+      backgroundColor: c.card, borderRadius: 12,
+      borderWidth: 1, borderColor: c.border, overflow: 'hidden', marginBottom: 20,
+    },
+    logoutBtn: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+      paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: c.destructive + '44',
+      backgroundColor: c.destructive + '11', marginTop: 8,
+    },
+    logoutText: { fontSize: 15, color: c.destructive, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
+  });
+}
