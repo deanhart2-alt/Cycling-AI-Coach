@@ -152,10 +152,17 @@ export default function WorkoutDetailsScreen() {
       })}
 
       {/* Nutrition notes */}
-      <Text style={s.sectionTitle}>NUTRITION</Text>
+      <Text style={s.sectionTitle}>FUEL</Text>
       <View style={s.nutritionCard}>
         <Feather name="zap" size={16} color={c.accent} style={{ marginTop: 1 }} />
         <Text style={s.nutritionText}>{workout.nutritionNotes}</Text>
+      </View>
+
+      {/* Recovery advice */}
+      <Text style={s.sectionTitle}>RECOVERY</Text>
+      <View style={s.nutritionCard}>
+        <Feather name="heart" size={16} color={c.primary} style={{ marginTop: 1 }} />
+        <Text style={s.nutritionText}>{workout.recoveryAdvice}</Text>
       </View>
 
       <View style={{ height: 32 }} />

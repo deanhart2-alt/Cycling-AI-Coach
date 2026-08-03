@@ -84,11 +84,20 @@ export default function TodaysRideScreen() {
         <StatItem label="FTP %" value={`${Math.round(workout.estimatedIF * 100)}%`} colors={c} />
       </View>
 
-      {/* Coach Notes */}
+      {/* Session Objective */}
+      <View style={s.notesCard}>
+        <View style={s.notesHeader}>
+          <Feather name="target" size={16} color={c.mutedForeground} />
+          <Text style={[s.notesLabel, { color: c.mutedForeground }]}>Session Objective</Text>
+        </View>
+        <Text style={s.notesText}>{workout.coachingObjective}</Text>
+      </View>
+
+      {/* Why today */}
       <View style={s.notesCard}>
         <View style={s.notesHeader}>
           <Feather name="message-square" size={16} color={c.primary} />
-          <Text style={s.notesLabel}>Coach Notes</Text>
+          <Text style={s.notesLabel}>Why today?</Text>
         </View>
         <Text style={s.notesText}>{workout.coachNotes}</Text>
       </View>
@@ -97,7 +106,7 @@ export default function TodaysRideScreen() {
       <View style={s.notesCard}>
         <View style={s.notesHeader}>
           <Feather name="zap" size={16} color={c.accent} />
-          <Text style={[s.notesLabel, { color: c.accent }]}>Nutrition</Text>
+          <Text style={[s.notesLabel, { color: c.accent }]}>Fuel</Text>
         </View>
         <Text style={s.notesText}>{workout.nutritionNotes}</Text>
       </View>

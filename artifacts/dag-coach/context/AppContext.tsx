@@ -55,11 +55,17 @@ export interface Workout {
   type: WorkoutType;
   durationMins: number;
   tss: number;
+  /** Goal-specific "Why am I doing this today?" explanation */
   coachNotes: string;
+  /** Physiological objective — what this session type actually trains */
+  coachingObjective: string;
   warmup: WorkoutInterval;
   intervals: WorkoutInterval[];
   cooldown: WorkoutInterval;
+  /** Pre-ride and during-ride nutrition guidance */
   nutritionNotes: string;
+  /** Post-ride recovery guidance */
+  recoveryAdvice: string;
   estimatedIF: number;
 }
 
@@ -229,9 +235,76 @@ export const GOAL_CONFIG: Record<string, GoalConfig> = {
   },
 };
 
+// ── Workout coaching metadata ─────────────────────────────────────────────
+
+/** Physiological objective per session type — what the session actually trains */
+const COACHING_OBJECTIVES: Record<WorkoutType, string> = {
+  rest:      'Full rest. Adaptation happens during recovery, not during the ride. This day is doing the work.',
+  recovery:  'Active recovery. Promote circulation and flush metabolic waste without adding training stress. No fitness is built here — but your ability to absorb the next hard session is.',
+  endurance: 'Aerobic base development. Build mitochondrial density, train fat oxidation, and condition the cardiovascular system for sustained efforts. Everything else in your programme sits on top of this foundation.',
+  tempo:     'Lactate threshold development. Raise the power you can sustain before fatigue accumulates — the zone that directly governs your speed on climbs, in groups, and over extended efforts.',
+  threshold: 'FTP development. Raise your one-hour power ceiling by repeatedly stressing it. The single most impactful session type for improving your overall cycling performance.',
+  vo2max:    'VO2max development. Expand your aerobic ceiling — the maximum rate your body can deliver and use oxygen. Every zone below it becomes relatively easier as this ceiling rises.',
+};
+
+/** Post-ride recovery guidance per session type */
+const RECOVERY_ADVICE: Record<WorkoutType, string> = {
+  rest:      'Eat normal balanced meals today. Prioritise protein across the day to support muscle repair. A short walk is fine but no intentional exercise.',
+  recovery:  'No special recovery needed after a recovery ride. Drink a glass of water, eat normally, and get off your feet. Your body will not be significantly stressed.',
+  endurance: 'Eat a balanced meal within 90 minutes — aim for roughly equal parts protein and carbohydrate. For rides over 90 minutes, add extra carbohydrate to replenish glycogen. Stay well-hydrated for the rest of the day. Light stretching of hip flexors and calves is worthwhile after longer sessions.',
+  tempo:     'Refuel within 45 minutes. Target 20–25 g protein and 40–60 g carbohydrate (a recovery shake, rice with chicken, or Greek yoghurt with fruit all work well). If this was an evening session, protect sleep quality — your body does most of its repair in the first 3 hours of sleep.',
+  threshold: 'This was a hard session. Eat within 30 minutes — 20–25 g protein and 50–70 g carbohydrate is the priority. Some leg heaviness tomorrow is normal; it means the session landed well. Protect tonight\'s sleep above everything else.',
+  vo2max:    'Immediate nutrition is critical after VO2max work. Consume 40 g carbohydrate and 20–25 g protein within 20 minutes — a recovery shake is the simplest option. Sit quietly, hydrate, and do not rush into anything. Plan an easy or rest day tomorrow; the adaptation from this session requires 48 hours to complete.',
+};
+
+/** Goal- and type-specific session title */
+function sessionTitle(type: WorkoutType, goal: string): string {
+  const map: Partial<Record<WorkoutType, Record<string, string>>> = {
+    rest: { default: 'Rest Day' },
+    recovery: {
+      wellbeing: 'Gentle Reset',
+      return:    'Easy Active Recovery',
+      default:   'Recovery Ride',
+    },
+    endurance: {
+      wellbeing:  'Easy Ride — Mind & Legs',
+      weightloss: 'Fat-Burn Zone Ride',
+      sportive:   'Long Saddle Time',
+      return:     'Easy Comeback Ride',
+      faster:     'Aerobic Base Builder',
+      race:       'Aerobic Maintenance Ride',
+      fitness:    'Steady Endurance Ride',
+      default:    'Endurance Ride',
+    },
+    tempo: {
+      fitness:    'Tempo — Build Your Engine',
+      sportive:   'Sportive Pace Practice',
+      race:       'Race Pace — Tempo Blocks',
+      weightloss: 'Metabolic Booster — Tempo',
+      faster:     'Sustained Power — Tempo',
+      default:    'Tempo Intervals',
+    },
+    threshold: {
+      fitness:  'FTP Builder — Threshold Work',
+      faster:   'FTP Attack — Threshold Blocks',
+      race:     'Race Intensity — Threshold',
+      default:  'Threshold Intervals',
+    },
+    vo2max: {
+      faster:  'Ceiling Raiser — VO2max',
+      race:    'Race-Ready — VO2max Efforts',
+      default: 'VO2max Intervals',
+    },
+  };
+  const byGoal = map[type];
+  if (!byGoal) return 'Endurance Ride';
+  return byGoal[goal] ?? byGoal['default'] ?? 'Endurance Ride';
+}
+
 // ── Workout builders ──────────────────────────────────────────────────────
-// Durations validated before building — no interval can be ≤ 0.
-// Each case pulls goal-specific coaching purpose from GOAL_CONFIG.
+// Every interval carries %FTP in its description so a rider can execute
+// without looking up their power numbers.  Durations are validated before
+// building — no interval can be ≤ 0.
 
 function buildWorkout(
   date: string,
@@ -244,136 +317,222 @@ function buildWorkout(
   const empty = mkInterval('–', 0, ftp, 0, 0, 80, 90, false, '');
   const cfg = GOAL_CONFIG[goal] ?? GOAL_CONFIG['fitness'];
   const isGentle = cfg.gentle;
+  const title = sessionTitle(type, goal);
+  const coachingObjective = COACHING_OBJECTIVES[type];
+  const recoveryAdvice = RECOVERY_ADVICE[type];
+  const coachWhy = cfg.purpose[type] ?? '';
 
   if (type === 'rest') {
     return {
-      id, date, title: 'Rest Day', type, durationMins: 0, tss: 0,
-      coachNotes: cfg.purpose.rest ??
+      id, date, title, type, durationMins: 0, tss: 0,
+      coachNotes: coachWhy ||
         'Full rest day. Light walking is fine. Your body adapts during recovery — not during the ride.',
+      coachingObjective, recoveryAdvice,
       warmup: empty, intervals: [], cooldown: empty,
-      nutritionNotes: 'Normal meals. Prioritise protein to support muscle repair.',
+      nutritionNotes: 'Normal meals today. Prioritise protein to support muscle repair.',
       estimatedIF: 0,
     };
   }
 
   switch (type) {
     case 'recovery': {
-      // 5 warmup + block + 10 cooldown. Total ≥ 20 min, ≤ 45 min.
-      const dur = Math.max(20, Math.min(rawDur, 45));
+      // warmup(5) + block(dur-15) + cooldown(10). Total capped 20–45 min.
+      const dur   = Math.max(20, Math.min(rawDur, 45));
       const block = Math.max(5, dur - 15);
-      const IF = 0.50;
+      const IF    = 0.50;
+      const pLoW  = Math.round(ftp * 0.40);
+      const pHiW  = Math.round(ftp * 0.55);
       return {
-        id, date, title: 'Recovery Ride', type,
+        id, date, title, type,
         durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
-        coachNotes: cfg.purpose.recovery ??
+        coachNotes: coachWhy ||
           'Genuinely easy — lower than you think you need. This clears fatigue and primes you for the next session.',
-        warmup:    mkInterval('Easy Start',     5,     ftp, 0.42, 0.52, 80, 90, false, 'Very easy spin to get the legs turning'),
-        intervals: [mkInterval('Recovery Block', block, ftp, 0.40, 0.55, 80, 95, false, 'Zone 1 only. If heart rate rises, ease off.')],
-        cooldown:  mkInterval('Wind Down',      10,    ftp, 0.38, 0.48, 75, 85, false, 'Slower than the rest of the ride'),
-        nutritionNotes: 'Light snack 60 min before. Water only for rides under 45 min.',
+        coachingObjective, recoveryAdvice,
+        warmup: mkInterval(
+          'Easy Start', 5, ftp, 0.42, 0.52, 80, 90, false,
+          'Very easy spin. No pressure at all — just get blood moving. 42–52% FTP.',
+        ),
+        intervals: [mkInterval(
+          'Recovery Block', block, ftp, 0.40, 0.55, 85, 95, false,
+          `Zone 1 — 40–55% FTP (${pLoW}–${pHiW}w). Breathing should be completely effortless. If your heart rate drifts above 65% of max, drop power immediately.`,
+        )],
+        cooldown: mkInterval(
+          'Wind Down', 10, ftp, 0.38, 0.48, 75, 85, false,
+          'Slower than the main block. Gradual wind-down — let your heart rate drift toward resting.',
+        ),
+        nutritionNotes: 'No fuel needed for a recovery ride. Water only. Eat a normal meal afterwards.',
       };
     }
 
     case 'endurance': {
-      // 10 warmup + main block + 10 cooldown. Total ≥ 30 min.
-      // Gentle goals use Zone 1–2 (lower IF + narrower power band).
-      const dur = Math.max(30, rawDur);
+      // warmup(10) + main block(dur-20) + cooldown(10). Total ≥ 30 min.
+      // Gentle goals → Zone 1–2; standard → Zone 2.
+      const dur   = Math.max(30, rawDur);
       const block = Math.max(10, dur - 20);
-      const IF   = isGentle ? 0.62 : 0.65;
-      const pLo  = isGentle ? 0.50 : 0.56;
-      const pHi  = isGentle ? 0.68 : 0.75;
+      const IF    = isGentle ? 0.62 : 0.65;
+      const pLo   = isGentle ? 0.50 : 0.56;
+      const pHi   = isGentle ? 0.68 : 0.75;
+      const pLoW  = Math.round(ftp * pLo);
+      const pHiW  = Math.round(ftp * pHi);
+      const zoneLabel = isGentle ? 'Zone 1–2' : 'Zone 2';
       const blockNote = isGentle
-        ? 'Steady Zone 1–2. Fully conversational. If in doubt, go easier.'
-        : 'Steady Zone 2. You should be able to hold a full conversation.';
+        ? `${zoneLabel} — ${Math.round(pLo*100)}–${Math.round(pHi*100)}% FTP (${pLoW}–${pHiW}w). Fully conversational pace. If you can't hold a relaxed sentence, ease off immediately.`
+        : `${zoneLabel} — ${Math.round(pLo*100)}–${Math.round(pHi*100)}% FTP (${pLoW}–${pHiW}w). Comfortably sustainable — full sentences without pausing. Resist the urge to push harder; the adaptation is happening exactly at this pace.`;
       return {
-        id, date, title: 'Endurance Ride', type,
+        id, date, title, type,
         durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
-        coachNotes: cfg.purpose.endurance ??
+        coachNotes: coachWhy ||
           'Zone 2 is the foundation of fitness. Keep it easy — resist the urge to push.',
-        warmup:    mkInterval('Warm Up',         10,    ftp, 0.44, 0.55, 85, 95, false, 'Easy spin, gradually build'),
-        intervals: [mkInterval('Endurance Block', block, ftp, pLo,  pHi,  85, 95, false, blockNote)],
-        cooldown:  mkInterval('Cool Down',       10,    ftp, 0.44, 0.55, 80, 90, false, 'Spin easy, no effort'),
-        nutritionNotes: isGentle
-          ? 'Water only under 60 min. Light snack before longer rides.'
-          : 'Hydrate every 15 min. Rides over 90 min: 30–60 g carbs/hour.',
+        coachingObjective, recoveryAdvice,
+        warmup: mkInterval(
+          'Warm-Up', 10, ftp, 0.44, 0.55, 85, 95, false,
+          'Easy spin — gradually build from a gentle roll to a comfortable endurance pace. 44–55% FTP.',
+        ),
+        intervals: [mkInterval('Endurance Block', block, ftp, pLo, pHi, 85, 95, false, blockNote)],
+        cooldown: mkInterval(
+          'Cool-Down', 10, ftp, 0.44, 0.55, 80, 90, false,
+          'Drop below warm-up pace. Let your heart rate settle fully before you stop.',
+        ),
+        nutritionNotes: dur >= 90
+          ? `Eat a light meal 90–120 min before. Drink every 15 min on the bike. Over 90 min: 30–60 g carbs/hr (energy bar, gel, or banana per 45 min).`
+          : isGentle
+            ? 'Water only if under 60 min. Light snack (banana, toast) 30–60 min before longer rides.'
+            : 'Hydrate every 15 min. Rides over 60 min: small snack before and electrolytes during.',
       };
     }
 
     case 'tempo': {
-      // 15 warmup + 3 blocks + 2×5 recovery + 10 cooldown. Min total: 45 min.
-      const dur = Math.max(45, rawDur);
-      const block = Math.max(5, Math.floor((dur - 35) / 3));
-      const IF = 0.83;
+      // warmup(15) + 2–3 blocks + recovery(5) between each + cooldown(10).
+      // Use 3 blocks when dur ≥ 59 (min 8-min blocks); otherwise 2 blocks.
+      const dur    = Math.max(45, rawDur);
+      const use3   = dur >= 59;
+      const ovhd   = use3 ? 35 : 30;  // 15 warmup + 5*(n-1) recovery + 10 cooldown
+      const bMins  = Math.max(8, Math.floor((dur - ovhd) / (use3 ? 3 : 2)));
+      const pLo    = 0.76; const pHi = 0.90;
+      const pLoW   = Math.round(ftp * pLo); const pHiW = Math.round(ftp * pHi);
+      const IF     = 0.83;
+      const nBlocks = use3 ? 3 : 2;
+      const blocks: WorkoutInterval[] = [];
+      for (let i = 0; i < nBlocks; i++) {
+        blocks.push(mkInterval(
+          `Tempo Block ${i + 1}`, bMins, ftp, pLo, pHi, 88, 95, false,
+          i === 0
+            ? `Zone 3 — ${Math.round(pLo*100)}–${Math.round(pHi*100)}% FTP (${pLoW}–${pHiW}w). Find your rhythm early and lock it in. 'Comfortably hard' — short sentences only. Don't start too fast.`
+            : i === nBlocks - 1
+              ? `Final block — match your power from Block 1 exactly. Your legs will feel it. Hold your position and your cadence; that is the entire point of this block.`
+              : `Match Block 1. Same power, same cadence, same position on the bike. This is where the session is won.`,
+        ));
+        if (i < nBlocks - 1)
+          blocks.push(mkInterval(
+            'Recovery', 5, ftp, 0.44, 0.55, 85, 95, true,
+            'Easy spin — let your breathing settle. Do not shorten this. Full 5 minutes before the next block.',
+          ));
+      }
       return {
-        id, date, title: 'Tempo Ride', type,
+        id, date, title, type,
         durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
-        coachNotes: cfg.purpose.tempo ??
+        coachNotes: coachWhy ||
           'Comfortably hard. Short sentences only. Find a steady rhythm and hold it.',
-        warmup: mkInterval('Warm Up', 15, ftp, 0.44, 0.55, 85, 95, false, 'Easy spin with 3×30 s pickups at the end'),
-        intervals: [
-          mkInterval('Tempo Block 1', block, ftp, 0.76, 0.90, 85, 95, false, 'Zone 3 — find your rhythm and settle'),
-          mkInterval('Recovery',      5,     ftp, 0.44, 0.55, 85, 95, true,  'Easy spin, let breathing settle'),
-          mkInterval('Tempo Block 2', block, ftp, 0.76, 0.90, 85, 95, false, 'Match Block 1 exactly — same power, same cadence'),
-          mkInterval('Recovery',      5,     ftp, 0.44, 0.55, 85, 95, true,  'Easy spin'),
-          mkInterval('Tempo Block 3', block, ftp, 0.76, 0.90, 85, 95, false, 'Finish strong — you should be empty at the end'),
-        ],
-        cooldown: mkInterval('Cool Down', 10, ftp, 0.44, 0.55, 80, 90, false, 'Easy spin'),
-        nutritionNotes: '20–30 g carbs 30 min before. 30–60 g/hr during. Recovery meal within 45 min after.',
+        coachingObjective, recoveryAdvice,
+        warmup: mkInterval(
+          'Warm-Up + Activation', 15, ftp, 0.44, 0.55, 85, 95, false,
+          'Easy 12 min build, then 3×30 s at 85–90% FTP with 30 s easy recovery — primes the system for tempo effort. Do not skip the activation.',
+        ),
+        intervals: blocks,
+        cooldown: mkInterval(
+          'Cool-Down', 10, ftp, 0.44, 0.55, 80, 90, false,
+          'Lower than warm-up pace. Flush the legs — no rushing off the bike.',
+        ),
+        nutritionNotes: `20–30 g carbs 30–45 min before (banana, energy bar, rice cakes). If over 75 min total: 30–45 g/hr on the bike. Eat a recovery meal within 45 min of finishing.`,
       };
     }
 
     case 'threshold': {
-      // 15 warmup + N×10 min + (N-1)×5 recovery + 10 cooldown.
-      // 2 reps = 50 min min; 3 reps = 65 min min.
-      const dur = Math.max(50, rawDur);
-      const reps = dur >= 65 ? 3 : 2;
-      const IF = 0.96;
+      // warmup(15) + N×interval + (N-1)×recovery(5) + cooldown(10).
+      // Interval length fills the available time so durationMins is exact.
+      const dur     = Math.max(50, rawDur);
+      const reps    = dur >= 65 ? 3 : 2;
+      const ovhd    = 25 + 5 * (reps - 1);   // 30 for 2 reps, 35 for 3 reps
+      const iMins   = Math.max(8, Math.floor((dur - ovhd) / reps));
+      const IF      = 0.96;
+      const pLo     = 0.91; const pHi = 1.05;
+      const pLoW    = Math.round(ftp * pLo); const pHiW = Math.round(ftp * pHi);
       const ints: WorkoutInterval[] = [];
       for (let i = 0; i < reps; i++) {
         ints.push(mkInterval(
-          `Threshold ${i + 1}`, 10, ftp, 0.91, 1.05, 85, 95, false,
-          i === 0         ? 'Zone 4 — right at your limit. Find the edge and stay there.' :
-          i === reps - 1  ? 'Last one — give absolutely everything you have left.' :
-                            'Match interval 1. Same power. Same cadence.',
+          `Threshold ${i + 1}`, iMins, ftp, pLo, pHi, 85, 95, false,
+          i === 0
+            ? `Zone 4 — ${Math.round(pLo*100)}–${Math.round(pHi*100)}% FTP (${pLoW}–${pHiW}w). Right at your limit — sustainable, but only just. Settle in the first 2 minutes, then lock in and hold.`
+            : i === reps - 1
+              ? `Last interval. Legs will be heavy — that is expected. Match your power from Interval 1. Breathe rhythmically and empty the tank completely.`
+              : `Match Interval 1 exactly — same power, same cadence. The discomfort is the training signal. Hold your position on the bike.`,
         ));
         if (i < reps - 1)
-          ints.push(mkInterval('Recovery', 5, ftp, 0.44, 0.55, 85, 95, true, 'Genuine recovery — do not cut this short'));
+          ints.push(mkInterval(
+            'Recovery', 5, ftp, 0.44, 0.55, 80, 90, true,
+            'Genuine recovery — this is not optional. Pedal easy, breathe deeply. Heart rate should begin to drop before the next interval starts.',
+          ));
       }
       return {
-        id, date, title: 'Threshold Intervals', type,
+        id, date, title, type,
         durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
-        coachNotes: cfg.purpose.threshold ??
+        coachNotes: coachWhy ||
           'The key session. Hold the power when it gets uncomfortable — that is exactly where the gains are.',
-        warmup:   mkInterval('Warm Up',   15, ftp, 0.44, 0.55, 85, 95, false, 'Easy spin with 3×1 min at threshold effort to prime the system'),
+        coachingObjective, recoveryAdvice,
+        warmup: mkInterval(
+          'Warm-Up + Activation', 15, ftp, 0.44, 0.55, 85, 95, false,
+          `Easy 12 min build, then 3×1 min at 91–100% FTP (${Math.round(ftp*0.91)}–${Math.round(ftp*1.00)}w) with 1 min easy between. These activation efforts prime your system — do not skip them.`,
+        ),
         intervals: ints,
-        cooldown: mkInterval('Cool Down', 10, ftp, 0.44, 0.55, 80, 90, false, 'Easy spin — flush the legs'),
-        nutritionNotes: 'Proper meal 2–3 h before. 60 g carbs/hr during. Full recovery meal within 45 min after.',
+        cooldown: mkInterval(
+          'Cool-Down', 10, ftp, 0.44, 0.55, 80, 90, false,
+          'Easy spin — flush the legs. Take the full 10 minutes; this is part of the session.',
+        ),
+        nutritionNotes: `Full meal 2–3 hrs before — complex carbs + protein (pasta, rice, oats). On the bike: 60 g carbs/hr (2 gels or 1 energy bar per 45 min). Recovery meal within 30–45 min of finishing.`,
       };
     }
 
     case 'vo2max': {
-      // 20 warmup + N×(4 on + 4 off) + 10 cooldown.
-      // 4 reps = 62 min min; 5 reps = 70 min min.
-      const dur = Math.max(62, rawDur);
+      // warmup(20) + N×(4 on + 4 off) + cooldown(10).
+      // 4 reps → 62 min; 5 reps → 70 min.
+      const dur  = Math.max(62, rawDur);
       const reps = dur >= 70 ? 5 : 4;
-      const IF = 1.10;
+      const IF   = 1.10;
+      const pLo  = 1.06; const pHi = 1.20;
+      const pLoW = Math.round(ftp * pLo); const pHiW = Math.round(ftp * pHi);
       const ints: WorkoutInterval[] = [];
       for (let i = 0; i < reps; i++) {
         ints.push(mkInterval(
-          `VO2 Interval ${i + 1}`, 4, ftp, 1.06, 1.20, 90, 110, false,
-          i === reps - 1 ? 'Last one — empty the tank completely.' : 'Zone 5 — as hard as you can sustain for 4 minutes.',
+          `VO2max ${i + 1}`, 4, ftp, pLo, pHi, 95, 110, false,
+          i === 0
+            ? `Zone 5 — ${Math.round(pLo*100)}–${Math.round(pHi*100)}% FTP (${pLoW}–${pHiW}w). Fully all-out sustainable effort. You should be breathing very heavily by minute 2. Do not hold back.`
+            : i === reps - 1
+              ? `Last effort — empty the tank. Don't pace yourself. Everything you have left goes into these 4 minutes.`
+              : `Match your first effort. Breathing should be maximal by minute 2. Hold cadence even if power drops slightly in the final minute.`,
         ));
-        ints.push(mkInterval('Full Recovery', 4, ftp, 0.44, 0.55, 80, 90, true, 'Complete rest between efforts. The recovery IS part of the session.'));
+        ints.push(mkInterval(
+          'Full Recovery', 4, ftp, 0.44, 0.55, 75, 85, true,
+          i < reps - 1
+            ? 'Pedal gently. Heart rate will not return to resting — that is expected. The partial recovery IS the session design. Prepare mentally for the next effort.'
+            : 'Final recovery — well done. Pedal gently until breathing settles, then begin cool-down.',
+        ));
       }
       return {
-        id, date, title: 'VO2max Intervals', type,
+        id, date, title, type,
         durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
-        coachNotes: cfg.purpose.vo2max ??
+        coachNotes: coachWhy ||
           'Short, brutal, and worth every second. Rest fully between efforts — the recovery enables the next interval.',
-        warmup:   mkInterval('Warm Up',   20, ftp, 0.44, 0.55, 90, 100, false, 'Build gradually with 3×1 min Zone 5 at the end to prime the engine'),
+        coachingObjective, recoveryAdvice,
+        warmup: mkInterval(
+          'Warm-Up + Activation', 20, ftp, 0.44, 0.55, 90, 100, false,
+          `Easy 17 min build, then 3×1 min at 106%+ FTP (${Math.round(ftp*1.06)}w+) with 1 min easy between. These activation efforts are mandatory — they prime your cardiovascular system. Your last activation rep should feel genuinely hard.`,
+        ),
         intervals: ints,
-        cooldown: mkInterval('Cool Down', 10, ftp, 0.44, 0.55, 80, 90, false, 'Easy spin — you earned it'),
-        nutritionNotes: 'Digestible carbs 1–2 h before. Optional caffeine 45 min before. Recovery meal immediately after.',
+        cooldown: mkInterval(
+          'Cool-Down', 10, ftp, 0.44, 0.55, 75, 85, false,
+          'Very easy spin. You have just done something hard. Take the full 10 minutes before stopping.',
+        ),
+        nutritionNotes: `Digestible carbs 60–90 min before — not a heavy meal (banana, oat bar, rice cakes). Optional: caffeine 45 min before. On the bike: sip water during each recovery. Eat a recovery meal or shake immediately after.`,
       };
     }
 
