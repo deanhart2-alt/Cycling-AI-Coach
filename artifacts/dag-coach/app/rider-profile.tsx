@@ -296,7 +296,7 @@ export default function RiderProfileScreen() {
 
       <Card colors={colors}>
         <FieldRow label="How many hours a week can you realistically train?" colors={colors}>
-          <TextInput style={s.input} placeholder="e.g. 5 — be honest, not optimistic"
+          <TextInput style={s.input} placeholder="e.g. 5 — be realistic, not aspirational"
             placeholderTextColor={colors.mutedForeground}
             value={weeklyHours} onChangeText={setWeeklyHours} keyboardType="decimal-pad" returnKeyType="next" />
           <Text style={s.hint}>Include travel time if you ride outdoors. Shorter and consistent beats longer and sporadic.</Text>
@@ -338,7 +338,7 @@ export default function RiderProfileScreen() {
           </ChipRow>
         </FieldRow>
 
-        <FieldRow label="How often does life interrupt your training?" colors={colors} last>
+        <FieldRow label="How often does life get in the way of training?" colors={colors} last>
           <View style={s.radioListInline}>
             {INTERRUPTION_FREQ.map(opt => (
               <TouchableOpacity key={opt} style={s.inlineRadio}

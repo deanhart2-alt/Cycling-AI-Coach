@@ -195,7 +195,7 @@ export const GOAL_CONFIG: Record<string, GoalConfig> = {
       vo2max:    'Raising your ceiling — the maximum sustainable power your aerobic system can produce. A higher VO2max makes everything below it feel easier, and gives you the capacity to accelerate when it matters.',
       tempo:     'Connecting your endurance base to race-level speed. Tempo builds the capacity to hold hard efforts over climbs and in groups — the range between comfortable and as hard as you can go.',
       endurance: 'Even riders chasing speed need Zone 2. It builds the aerobic engine that lets you recover between hard sessions and absorb a high training load without breaking down.',
-      recovery:  'Hard training only works when recovery keeps pace with it. Skip these sessions and the hard sessions stop producing gains. This is not optional.',
+      recovery:  'Hard training only works when recovery keeps pace with it. Skip these sessions and the hard ones stop producing gains. Protect your recovery days — they\'re part of the programme.',
     },
   },
   sportive: {

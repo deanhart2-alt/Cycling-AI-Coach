@@ -27,7 +27,7 @@ export default function SettingsScreen() {
   async function handleLogout() {
     Alert.alert(
       'Sign Out',
-      'Are you sure you want to sign out? Your data will be cleared.',
+      'Signing out will remove your profile, plan, and ride history from this device. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {

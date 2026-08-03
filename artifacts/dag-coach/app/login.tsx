@@ -35,7 +35,7 @@ export default function LoginScreen() {
         <View style={s.header}>
           <Text style={s.logo}>DAG</Text>
           <Text style={s.logoSub}>COACH</Text>
-          <Text style={s.tagline}>Your AI Cycling Coach</Text>
+          <Text style={s.tagline}>Your cycling coach</Text>
         </View>
 
         <View style={s.form}>

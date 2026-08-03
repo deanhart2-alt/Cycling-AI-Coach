@@ -57,7 +57,7 @@ export default function WorkoutDetailsScreen() {
       <View style={s.empty}>
         <Feather name="moon" size={40} color={c.mutedForeground} />
         <Text style={s.emptyTitle}>Rest Day</Text>
-        <Text style={s.emptySub}>No workout details for a rest day.</Text>
+        <Text style={s.emptySub}>Nothing here — it's a rest day. Step away from the app and enjoy it.</Text>
       </View>
     );
   }
