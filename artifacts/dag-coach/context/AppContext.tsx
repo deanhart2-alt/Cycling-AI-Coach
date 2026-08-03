@@ -254,7 +254,7 @@ const RECOVERY_ADVICE: Record<WorkoutType, string> = {
   endurance: 'Eat a balanced meal within 90 minutes — aim for roughly equal parts protein and carbohydrate. For rides over 90 minutes, add extra carbohydrate to replenish glycogen. Stay well-hydrated for the rest of the day. Light stretching of hip flexors and calves is worthwhile after longer sessions.',
   tempo:     'Refuel within 45 minutes. Target 20–25 g protein and 40–60 g carbohydrate (a recovery shake, rice with chicken, or Greek yoghurt with fruit all work well). If this was an evening session, protect sleep quality — your body does most of its repair in the first 3 hours of sleep.',
   threshold: 'This was a hard session. Eat within 30 minutes — 20–25 g protein and 50–70 g carbohydrate is the priority. Some leg heaviness tomorrow is normal; it means the session landed well. Protect tonight\'s sleep above everything else.',
-  vo2max:    'Immediate nutrition is critical after VO2max work. Consume 40 g carbohydrate and 20–25 g protein within 20 minutes — a recovery shake is the simplest option. Sit quietly, hydrate, and do not rush into anything. Plan an easy or rest day tomorrow; the adaptation from this session requires 48 hours to complete.',
+  vo2max:    'Immediate nutrition is critical after VO2max work. Consume 40 g carbohydrate and 20–25 g protein within 20 minutes — a recovery shake is the simplest option. Sit quietly, hydrate, and give yourself a few minutes before getting up. Plan an easy or rest day tomorrow; the adaptation from this session requires 48 hours to complete.',
 };
 
 /** Goal- and type-specific session title */
@@ -350,11 +350,11 @@ function buildWorkout(
         coachingObjective, recoveryAdvice,
         warmup: mkInterval(
           'Easy Start', 5, ftp, 0.42, 0.52, 80, 90, false,
-          'Very easy spin. No pressure at all — just get blood moving. 42–52% FTP.',
+          'Very easy spin — no pressure, just get blood moving. 42–52% FTP.',
         ),
         intervals: [mkInterval(
           'Recovery Block', block, ftp, 0.40, 0.55, 85, 95, false,
-          `Zone 1 — 40–55% FTP (${pLoW}–${pHiW}w). Breathing should be completely effortless. If your heart rate drifts above 65% of max, drop power immediately.`,
+          `Zone 1 — 40–55% FTP (${pLoW}–${pHiW}w). Breathing should be completely effortless. If your heart rate drifts above 65% of max, ease back straight away.`,
         )],
         cooldown: mkInterval(
           'Wind Down', 10, ftp, 0.38, 0.48, 75, 85, false,
@@ -425,7 +425,7 @@ function buildWorkout(
         if (i < nBlocks - 1)
           blocks.push(mkInterval(
             'Recovery', 5, ftp, 0.44, 0.55, 85, 95, true,
-            'Easy spin — let your breathing settle. Do not shorten this. Full 5 minutes before the next block.',
+            'Easy spin — let your breathing settle. Take every second of this; the full 5 minutes here sets you up for the next block.',
           ));
       }
       return {
@@ -436,7 +436,7 @@ function buildWorkout(
         coachingObjective, recoveryAdvice,
         warmup: mkInterval(
           'Warm-Up + Activation', 15, ftp, 0.44, 0.55, 85, 95, false,
-          'Easy 12 min build, then 3×30 s at 85–90% FTP with 30 s easy recovery — primes the system for tempo effort. Do not skip the activation.',
+          'Easy 12 min build, then 3×30 s at 85–90% FTP with 30 s easy between — primes the system for what\'s ahead. Take the full warm-up, it earns you a better session.',
         ),
         intervals: blocks,
         cooldown: mkInterval(
@@ -470,7 +470,7 @@ function buildWorkout(
         if (i < reps - 1)
           ints.push(mkInterval(
             'Recovery', 5, ftp, 0.44, 0.55, 80, 90, true,
-            'Genuine recovery — this is not optional. Pedal easy, breathe deeply. Heart rate should begin to drop before the next interval starts.',
+            'Genuine recovery — take all of it. Pedal easy, breathe deeply. Your heart rate should start dropping before the next interval begins.',
           ));
       }
       return {
@@ -481,7 +481,7 @@ function buildWorkout(
         coachingObjective, recoveryAdvice,
         warmup: mkInterval(
           'Warm-Up + Activation', 15, ftp, 0.44, 0.55, 85, 95, false,
-          `Easy 12 min build, then 3×1 min at 91–100% FTP (${Math.round(ftp*0.91)}–${Math.round(ftp*1.00)}w) with 1 min easy between. These activation efforts prime your system — do not skip them.`,
+          `Easy 12 min build, then 3×1 min at 91–100% FTP (${Math.round(ftp*0.91)}–${Math.round(ftp*1.00)}w) with 1 min easy between. These short activation efforts prime your system for what's ahead — take every rep.`,
         ),
         intervals: ints,
         cooldown: mkInterval(
@@ -505,7 +505,7 @@ function buildWorkout(
         ints.push(mkInterval(
           `VO2max ${i + 1}`, 4, ftp, pLo, pHi, 95, 110, false,
           i === 0
-            ? `Zone 5 — ${Math.round(pLo*100)}–${Math.round(pHi*100)}% FTP (${pLoW}–${pHiW}w). Fully all-out sustainable effort. You should be breathing very heavily by minute 2. Do not hold back.`
+            ? `Zone 5 — ${Math.round(pLo*100)}–${Math.round(pHi*100)}% FTP (${pLoW}–${pHiW}w). Fully all-out sustainable effort. You should be breathing very heavily by minute 2. Give everything you have — that's the whole point.`
             : i === reps - 1
               ? `Last effort — empty the tank. Don't pace yourself. Everything you have left goes into these 4 minutes.`
               : `Match your first effort. Breathing should be maximal by minute 2. Hold cadence even if power drops slightly in the final minute.`,
@@ -521,11 +521,11 @@ function buildWorkout(
         id, date, title, type,
         durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
         coachNotes: coachWhy ||
-          'Short, brutal, and worth every second. Rest fully between efforts — the recovery enables the next interval.',
+          'Short, demanding, and worth every second. Rest fully between efforts — the recovery is what makes the next interval possible.',
         coachingObjective, recoveryAdvice,
         warmup: mkInterval(
           'Warm-Up + Activation', 20, ftp, 0.44, 0.55, 90, 100, false,
-          `Easy 17 min build, then 3×1 min at 106%+ FTP (${Math.round(ftp*1.06)}w+) with 1 min easy between. These activation efforts are mandatory — they prime your cardiovascular system. Your last activation rep should feel genuinely hard.`,
+          `Easy 17 min build, then 3×1 min at 106%+ FTP (${Math.round(ftp*1.06)}w+) with 1 min easy between. These activation efforts prime your cardiovascular system — take every rep seriously. Your last one should feel genuinely hard.`,
         ),
         intervals: ints,
         cooldown: mkInterval(
@@ -709,7 +709,7 @@ function coachReply(message: string, profile: RiderProfile | null): string {
   if (/pain|hurt|injury|ache|sore knee|sore hip/.test(m))
     return `Don't push through pain. There's a difference between training discomfort and injury. Sharp or localised pain: take the day off. Rest is training, not failure. Where does it hurt?`;
   if (/weight|lose|lighter|lean|diet/.test(m))
-    return `Don't undereat on training days — it tanks performance and stalls recovery. Focus on protein, complex carbs around workouts, and vegetables. Sustainable body composition follows fitness, not the other way around.`;
+    return `Fuelling well on training days matters more than cutting back. Prioritise protein, complex carbs around your rides, and plenty of vegetables. Body composition improves as fitness builds — fuel the work, and the rest follows naturally.`;
   if (/zwift|indoor|trainer|turbo/.test(m))
     return `${profile?.zwiftUser ? 'As a Zwift rider you know this: ' : ''}Indoor training is incredibly efficient — no coasting, no traffic. Just the work. Calibrate your trainer regularly for accurate power data.`;
   if (/zone 2|z2|easy ride|base/.test(m))
@@ -728,7 +728,7 @@ function coachReply(message: string, profile: RiderProfile | null): string {
     return `You're doing a lot, ${name}. Your plan is built around your real life — not an idealised version of it. Short sessions still count. Imperfect consistency beats perfect inconsistency every time.`;
 
   const defaults = [
-    `Consistency is the most underrated variable, ${name}. Show up for the easy days, execute the hard days well, and let recovery work. Fitness follows.`,
+    `Consistency is the most underrated variable, ${name}. Show up for the easy days, give the hard days what you have, and let recovery do the rest. Fitness follows.`,
     `Every session has a purpose — even the easy ones are building your engine. Trust the plan.`,
     `I'm watching your training load closely. Keep communicating like this — the more context I have, the better I can tune your plan. How's your sleep been?`,
     `${name}, you're building something real. Fitness isn't linear — there will be hard weeks and breakthrough weeks. Stay patient with the process.`,

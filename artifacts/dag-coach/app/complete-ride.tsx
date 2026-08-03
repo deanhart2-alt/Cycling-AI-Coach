@@ -9,10 +9,10 @@ import { useApp } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
 
 const FEELINGS = [
-  { key: 'fresh', label: 'Fresh', icon: 'zap', description: 'Legs felt great, had more to give' },
-  { key: 'good', label: 'Good', icon: 'thumbs-up', description: 'Solid session, on target' },
-  { key: 'ok', label: 'OK', icon: 'minus', description: 'Got through it, nothing special' },
-  { key: 'tired', label: 'Tired', icon: 'battery', description: 'Hard work, legs were heavy' },
+  { key: 'fresh', label: 'Fresh', icon: 'zap', description: 'Legs felt great, could have done more' },
+  { key: 'good', label: 'Good', icon: 'thumbs-up', description: 'Solid session, felt on target' },
+  { key: 'ok', label: 'OK', icon: 'minus', description: 'Showed up and put the work in' },
+  { key: 'tired', label: 'Tired', icon: 'battery', description: 'Got it done, legs were heavy' },
   { key: 'not_feeling_myself', label: 'Not feeling myself', icon: 'alert-circle', description: 'Something felt off today' },
 ] as const;
 
@@ -79,7 +79,7 @@ export default function CompleteRideScreen() {
 
       {/* How do you feel? */}
       <Text style={s.question}>How do you feel?</Text>
-      <Text style={s.questionSub}>Your coach uses this to adjust your next session.</Text>
+      <Text style={s.questionSub}>This helps me shape what comes next for you.</Text>
 
       <View style={s.feelingList}>
         {FEELINGS.map(f => {

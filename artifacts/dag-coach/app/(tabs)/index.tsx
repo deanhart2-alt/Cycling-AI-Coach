@@ -53,23 +53,23 @@ function checkinCoachResponse(feeling: CheckinKey, workoutType: string): string 
   switch (feeling) {
     case 'great':
       if (isHard)
-        return `High energy — perfect timing. Execute today's ${typeName} session to the plan and go in focused.`;
+        return `High energy — perfect timing. Go into today's ${typeName} session focused and trust what you've built.`;
       if (workoutType === 'endurance')
-        return `Good energy. Stay in zone and let the aerobic work compound. Don't let the legs tempt you higher.`;
+        return `Good energy. Stay in Zone 2 and let the aerobic work do its job — the adaptation happens at this pace, not the one that feels harder.`;
       return `Feeling great is a gift. Enjoy today's session.`;
 
     case 'good':
-      return `Solid baseline. Execute today's plan and trust the process — consistent training builds real fitness.`;
+      return `That's a solid place to train from. Stick to today's session and trust the work — fitness is built in days exactly like this one.`;
 
     case 'tired':
       if (isHard)
-        return `Noted. Dial back intensity by 5–10% today. Quality at 90% beats struggling at 100%. Fatigue is data.`;
-      return `Noted. Today's session is lower intensity by design — keep it fully comfortable. You'll come out fresher.`;
+        return `Noted. Take today's target down 5–10% and ride within yourself. A backed-off session you can execute well is worth more than grinding through at full tilt.`;
+      return `Noted. Today's session is lower intensity by design — keep it fully comfortable. You'll come out the other side fresher for it.`;
 
     case 'not_feeling_it':
       if (workoutType === 'rest')
-        return `Rest days are designed for exactly this. Nothing to do today — let your body work.`;
-      return `Understood. Either swap to a 20-minute easy spin, or rest completely. One missed session costs nothing in the long run.`;
+        return `Rest days are made for exactly this feeling. Nothing to do — your body is doing the work right now.`;
+      return `Understood. Either swap to a gentle 20-minute spin, or give yourself the day off completely. One skipped session costs nothing. Your consistency over weeks is what counts.`;
   }
 }
 

@@ -13,7 +13,7 @@ import * as Haptics from 'expo-haptics';
 const WELCOME: ChatMessage = {
   id: 'welcome',
   role: 'coach',
-  content: "Hi, I'm your DAG Coach. Ask me anything about your training, workouts, recovery, or nutrition. I'm here to help.",
+  content: "Hi — I'm your DAG Coach. Talk to me about training, how your legs are feeling, or anything else that's on your mind. I'm always here.",
   timestamp: 0,
 };
 
