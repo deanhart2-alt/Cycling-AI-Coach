@@ -79,6 +79,8 @@ export default function LoginScreen() {
           <TouchableOpacity onPress={() => router.push('/create-account')} style={s.link} activeOpacity={0.7}>
             <Text style={s.linkText}>New rider? <Text style={s.linkHighlight}>Create an account</Text></Text>
           </TouchableOpacity>
+
+          <Text style={s.localNote}>Your data stays on this device.</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -171,6 +173,14 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     },
     linkHighlight: {
       color: colors.primary,
+    },
+    localNote: {
+      textAlign: 'center' as const,
+      fontSize: 12,
+      color: colors.mutedForeground,
+      fontFamily: 'Inter_400Regular',
+      opacity: 0.6,
+      marginTop: 4,
     },
   });
 }

@@ -107,6 +107,11 @@ export default function HomeScreen() {
     await AsyncStorage.setItem(`checkin-${todayStr}`, key);
   }
 
+  async function clearCheckin() {
+    setCheckin(null);
+    await AsyncStorage.removeItem(`checkin-${todayStr}`);
+  }
+
   const s = makeStyles(c, insets);
   const workoutType = todayWorkout?.type ?? 'rest';
 
@@ -139,7 +144,7 @@ export default function HomeScreen() {
                   <Text style={s.checkinDoneLabel}>
                     {CHECKIN_OPTIONS.find(o => o.key === checkin)?.label ?? checkin}
                   </Text>
-                  <TouchableOpacity onPress={() => handleCheckin('good' as CheckinKey)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <TouchableOpacity onPress={clearCheckin} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                     <Feather name="refresh-cw" size={13} color={c.mutedForeground} />
                   </TouchableOpacity>
                 </View>
@@ -222,9 +227,15 @@ export default function HomeScreen() {
         </TouchableOpacity>
       ) : (
         <View style={s.emptyCard}>
-          <Feather name="calendar" size={28} color={c.mutedForeground} />
-          <Text style={s.emptyText}>No workout scheduled</Text>
-          <Text style={s.emptySubText}>Complete your rider profile to generate your plan</Text>
+          <Feather name="moon" size={28} color={c.mutedForeground} />
+          <Text style={s.emptyText}>
+            {profile ? 'No ride today' : 'No workout scheduled'}
+          </Text>
+          <Text style={s.emptySubText}>
+            {profile
+              ? 'Enjoy the rest — your body is adapting.'
+              : 'Complete your rider profile to generate your plan.'}
+          </Text>
         </View>
       )}
 

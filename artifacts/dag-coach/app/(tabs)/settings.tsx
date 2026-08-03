@@ -7,6 +7,16 @@ import { useColors } from '@/hooks/useColors';
 import { useApp } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
 
+const GOAL_LABELS: Record<string, string> = {
+  wellbeing:  'Ride for mental wellbeing',
+  fitness:    'General fitness',
+  weightloss: 'Lose weight',
+  faster:     'Get faster',
+  sportive:   'Complete my first sportive',
+  race:       'Race preparation',
+  return:     'Return after injury or time away',
+};
+
 export default function SettingsScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -96,21 +106,21 @@ export default function SettingsScreen() {
         {profile && (
           <SettingRow
             icon="target"
-            label={`Goal: ${profile.goal || 'Not set'}`}
+            label={`Goal: ${GOAL_LABELS[profile.goal] ?? profile.goal ?? 'Not set'}`}
             onPress={() => router.push('/rider-profile')}
             colors={c}
             showChevron
           />
         )}
-        {profile && (
+        {profile?.targetEvent ? (
           <SettingRow
             icon="flag"
-            label={`Target: ${profile.targetEvent || 'Not set'}`}
+            label={`Target: ${profile.targetEvent}`}
             onPress={() => router.push('/rider-profile')}
             colors={c}
             showChevron
           />
-        )}
+        ) : null}
       </View>
 
       {/* Preferences */}
@@ -133,7 +143,7 @@ export default function SettingsScreen() {
           icon="info"
           label="About DAG Coach"
           colors={c}
-          onPress={() => Alert.alert('DAG Coach', 'Version 1.0\nYour AI cycling coach for busy people.\n\nPlan generated using your FTP and availability.')}
+          onPress={() => Alert.alert('DAG Coach', 'Version 1.0\nYour cycling coach for busy people.\n\nYour plan is built on-device from your FTP, goal, availability, and life context. Your data stays on this device.')}
         />
       </View>
 

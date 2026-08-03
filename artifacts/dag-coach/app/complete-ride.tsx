@@ -116,7 +116,7 @@ export default function CompleteRideScreen() {
 
       <TextInput
         style={s.notesInput}
-        placeholder="e.g. Legs felt heavy from yesterday's run, kept the effort honest…"
+        placeholder="e.g. Legs felt heavy, kept the effort honest and stayed in zone…"
         placeholderTextColor={c.mutedForeground}
         value={notes}
         onChangeText={setNotes}

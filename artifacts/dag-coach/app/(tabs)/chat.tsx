@@ -100,7 +100,7 @@ export default function ChatScreen() {
           </View>
           <View>
             <Text style={s.headerTitle}>DAG Coach</Text>
-            <Text style={s.headerSub}>Your AI cycling coach</Text>
+            <Text style={s.headerSub}>Your cycling coach</Text>
           </View>
         </View>
         <View style={s.onlineDot} />

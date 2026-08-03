@@ -90,6 +90,8 @@ export default function CreateAccountScreen() {
           <TouchableOpacity onPress={() => router.back()} style={s.link} activeOpacity={0.7}>
             <Text style={s.linkText}>Already have an account? <Text style={s.linkHighlight}>Sign in</Text></Text>
           </TouchableOpacity>
+
+          <Text style={s.localNote}>Your data stays on this device. No account is created on a server.</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -154,5 +156,13 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     link: { alignItems: 'center', paddingVertical: 12 },
     linkText: { color: colors.mutedForeground, fontSize: 14, fontFamily: 'Inter_400Regular' },
     linkHighlight: { color: colors.primary },
+    localNote: {
+      textAlign: 'center' as const,
+      fontSize: 12,
+      color: colors.mutedForeground,
+      fontFamily: 'Inter_400Regular',
+      opacity: 0.6,
+      marginTop: 4,
+    },
   });
 }

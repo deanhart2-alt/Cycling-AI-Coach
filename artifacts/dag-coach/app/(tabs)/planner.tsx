@@ -89,7 +89,7 @@ export default function PlannerScreen() {
           </View>
           <View style={s.lockedRight}>
             <Feather name="lock" size={14} color={c.mutedForeground} />
-            <Text style={s.lockedText}>Available Thursday</Text>
+            <Text style={s.lockedText}>Unlocks Thursday</Text>
           </View>
         </View>
       );

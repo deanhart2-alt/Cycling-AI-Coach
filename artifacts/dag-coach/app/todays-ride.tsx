@@ -39,9 +39,9 @@ export default function TodaysRideScreen() {
   if (!workout) {
     return (
       <View style={s.empty}>
-        <Feather name="calendar" size={40} color={c.mutedForeground} />
-        <Text style={s.emptyTitle}>No workout today</Text>
-        <Text style={s.emptySub}>Complete your rider profile to get your plan.</Text>
+        <Feather name="moon" size={40} color={c.mutedForeground} />
+        <Text style={s.emptyTitle}>No ride today</Text>
+        <Text style={s.emptySub}>Enjoy the rest — your body is adapting.</Text>
       </View>
     );
   }
