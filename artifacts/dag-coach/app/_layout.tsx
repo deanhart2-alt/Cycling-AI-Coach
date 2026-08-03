@@ -40,7 +40,9 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
     if (!isLoggedIn && !inAuth) {
       router.replace('/login');
-    } else if (isLoggedIn && !profile && !inProfile) {
+    } else if (isLoggedIn && !profile && !inProfile && !inTabs && !inStack) {
+      // Guard !inTabs and !inStack: profile state may lag one render behind
+      // router.replace when saveProfile sets state + navigation in the same tick.
       router.replace('/rider-profile');
     } else if (isLoggedIn && profile && !inTabs && !inStack) {
       router.replace('/(tabs)');
@@ -72,7 +74,16 @@ function RootLayoutNav() {
           headerShadowVisible: false,
         }}
       />
-      <Stack.Screen name="rider-profile" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="rider-profile"
+        options={{
+          title: 'Your Profile',
+          headerStyle: { backgroundColor: '#0D0D0D' },
+          headerTintColor: '#FFFFFF',
+          headerBackTitle: 'Back',
+          headerShadowVisible: false,
+        }}
+      />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen
         name="todays-ride"

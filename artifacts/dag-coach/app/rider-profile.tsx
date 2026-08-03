@@ -192,7 +192,11 @@ export default function RiderProfileScreen() {
 
     await saveProfile(p);
     setSaving(false);
-    router.replace('/(tabs)');
+    if (isEditing) {
+      router.back();   // return to Settings
+    } else {
+      router.replace('/(tabs)');  // first-time onboarding → Home
+    }
   }
 
   const s = makeStyles(colors, insets);
@@ -583,7 +587,7 @@ function makeStyles(colors: any, insets: any) {
     root: { flex: 1, backgroundColor: colors.background },
     content: {
       paddingHorizontal: 20,
-      paddingTop: Platform.OS === 'web' ? 80 : insets.top + 20,
+      paddingTop: 20,
       paddingBottom: Platform.OS === 'web' ? 34 : insets.bottom + 20,
     },
     pageTitle: {
