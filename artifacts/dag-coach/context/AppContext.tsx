@@ -125,17 +125,131 @@ function tss(mins: number, IF: number): number {
   return Math.round((mins / 60) * IF * IF * 100);
 }
 
-// ── Workout builders ──────────────────────────────────────────────────────
-// All durations are validated before building so no interval can be ≤ 0.
+// ── Goal configuration ────────────────────────────────────────────────────
+// Each entry drives session selection, duration scaling, zone gentleness,
+// and per-session coaching purpose for a specific rider goal.
 
-function buildWorkout(date: string, type: WorkoutType, ftp: number, rawDur: number): Workout {
+interface GoalConfig {
+  label: string;
+  /** Ordered session priority — first N used when rider has N training days */
+  template: WorkoutType[];
+  /** Multiply average session minutes by this (on top of per-type scaling) */
+  durationScale: number;
+  /** Use lower zone ranges for endurance/recovery (fat-burn / gentle load) */
+  gentle: boolean;
+  /** Goal-specific coaching note for each session type (the "why") */
+  purpose: Partial<Record<WorkoutType, string>>;
+}
+
+export const GOAL_CONFIG: Record<string, GoalConfig> = {
+  wellbeing: {
+    label: 'Mental wellbeing',
+    template: ['endurance', 'endurance', 'recovery', 'endurance', 'recovery', 'rest', 'rest'],
+    durationScale: 0.85,
+    gentle: true,
+    purpose: {
+      endurance: 'This ride is yours — not your data. Let your mind settle, enjoy the movement, and finish feeling better than you started. Effort is irrelevant. Enjoyment is the target.',
+      recovery:  'Gentle movement without any pressure. This session keeps the habit alive on the days when motivation is low. Twenty minutes on the bike beats zero — no guilt, no goals.',
+      rest:      'A real day off. Rest is the plan working, not the plan failing. Use the time however you need most.',
+    },
+  },
+  fitness: {
+    label: 'General fitness',
+    template: ['endurance', 'tempo', 'recovery', 'endurance', 'threshold', 'endurance', 'recovery'],
+    durationScale: 1.0,
+    gentle: false,
+    purpose: {
+      endurance:  'Building your aerobic base — the foundation everything else stands on. Stay in Zone 2 and let the adaptations compound over weeks, not sessions.',
+      tempo:      'Bridging your base fitness into real-world speed. Tempo raises your sustainable power and is where fitness starts to feel noticeable in everyday riding.',
+      threshold:  'The primary driver of fitness improvement. Threshold work directly raises your FTP — the single most useful measure of cycling fitness. The discomfort here is the adaptation signal.',
+      recovery:   'Your body rebuilds during rest, not training. This easy spin clears metabolic waste and primes your legs for the next quality session.',
+    },
+  },
+  weightloss: {
+    label: 'Weight loss',
+    template: ['endurance', 'endurance', 'recovery', 'endurance', 'tempo', 'endurance', 'recovery'],
+    durationScale: 1.2,
+    gentle: true,
+    purpose: {
+      endurance: 'At Zone 2 intensity, fat is your primary fuel source. Going harder switches your body to burning carbohydrate instead — so the easy pace is deliberately the right pace. Longer and more often beats harder.',
+      tempo:     'A weekly dose of higher intensity lifts your metabolic rate for hours after you stop, and preserves muscle during a calorie deficit. One tempo session per week is the right balance — more would be counterproductive.',
+      recovery:  'High training load without adequate recovery raises cortisol — a genuine barrier to body composition change. This gentle session keeps your body responsive to training without adding stress.',
+    },
+  },
+  faster: {
+    label: 'Get faster',
+    // Two primary hard sessions (threshold + vo2max) with endurance base support.
+    // Keeping tempo at position 6 ensures it only appears for 6–7 day riders,
+    // making the 5-day plan distinct from race (which has 3 hard sessions at 5 days).
+    template: ['threshold', 'vo2max', 'endurance', 'endurance', 'recovery', 'tempo', 'recovery'],
+    durationScale: 1.0,
+    gentle: false,
+    purpose: {
+      threshold: 'Your FTP is the number that determines your speed on every ride. This session is the single most important driver of FTP improvement. Hold the power through the discomfort — that is exactly where the adaptation is happening.',
+      vo2max:    'Raising your ceiling — the maximum sustainable power your aerobic system can produce. A higher VO2max makes everything below it feel easier, and gives you the capacity to accelerate when it matters.',
+      tempo:     'Connecting your endurance base to race-level speed. Tempo builds the capacity to hold hard efforts over climbs and in groups — the range between comfortable and as hard as you can go.',
+      endurance: 'Even riders chasing speed need Zone 2. It builds the aerobic engine that lets you recover between hard sessions and absorb a high training load without breaking down.',
+      recovery:  'Hard training only works when recovery keeps pace with it. Skip these sessions and the hard sessions stop producing gains. This is not optional.',
+    },
+  },
+  sportive: {
+    label: 'First sportive',
+    template: ['endurance', 'tempo', 'recovery', 'endurance', 'endurance', 'tempo', 'recovery'],
+    durationScale: 1.15,
+    gentle: false,
+    purpose: {
+      endurance: 'Sportives are won in training, not on the day. Every kilometre you put in now is a kilometre your legs already know on event day. Build confidence through accumulated distance and time in the saddle.',
+      tempo:     'On sportive day there will be climbs and moments where the group surges. Tempo teaches you to hold effort when it gets uncomfortable — the exact skill that determines whether you arrive at the finish feeling strong or broken.',
+      recovery:  'Long events demand recovery between sessions, just as they demand recovery between climbs. Take this as seriously as the hard sessions — your finish time depends on it.',
+    },
+  },
+  race: {
+    label: 'Race preparation',
+    template: ['threshold', 'vo2max', 'tempo', 'endurance', 'recovery', 'endurance', 'recovery'],
+    durationScale: 1.0,
+    gentle: false,
+    purpose: {
+      threshold: 'Race-specific intensity. Breakaways, climbs, chases, and sprint finishes all happen at or above threshold. This session trains the power and the mental resilience to hold it when the race demands it.',
+      vo2max:    'Races repeatedly spike into Zone 5. This session trains your ceiling and your ability to recover from those efforts fast enough to repeat them when the race demands another one.',
+      tempo:     'Race pacing. The capacity to hold 76–88% FTP for sustained periods separates the riders who stay in the group from those who get dropped on the climbs. Train the pace you will race at.',
+      endurance: 'Even serious racers spend 70–80% of training time in Zone 2. This session builds the aerobic engine that makes the hard sessions possible and keeps you healthy across a full racing season.',
+      recovery:  'Deliberate recovery is what separates sustainable high performance from burnout. Protecting your recovery days is as strategically important as executing the interval sessions.',
+    },
+  },
+  return: {
+    label: 'Return after injury or time away',
+    template: ['recovery', 'endurance', 'recovery', 'endurance', 'rest', 'endurance', 'recovery'],
+    durationScale: 0.7,
+    gentle: true,
+    purpose: {
+      recovery:  'Your connective tissue — tendons, ligaments, cartilage — adapts far more slowly than your cardiovascular system. You will feel ready before your body truly is. These gentle sessions protect what matters most: staying on the bike long enough to rebuild.',
+      endurance: 'Building back with patience and intention. The goal right now is not load — it is consistency. A short, comfortable ride today is worth more than a session that sets you back another week.',
+      rest:      'Rest is not passive — it is where adaptation happens. After time away, your body needs more of it than it used to. You are not behind. You are rebuilding.',
+    },
+  },
+};
+
+// ── Workout builders ──────────────────────────────────────────────────────
+// Durations validated before building — no interval can be ≤ 0.
+// Each case pulls goal-specific coaching purpose from GOAL_CONFIG.
+
+function buildWorkout(
+  date: string,
+  type: WorkoutType,
+  ftp: number,
+  rawDur: number,
+  goal: string = 'fitness',
+): Workout {
   const id = `${date}-${type}`;
   const empty = mkInterval('–', 0, ftp, 0, 0, 80, 90, false, '');
+  const cfg = GOAL_CONFIG[goal] ?? GOAL_CONFIG['fitness'];
+  const isGentle = cfg.gentle;
 
   if (type === 'rest') {
     return {
       id, date, title: 'Rest Day', type, durationMins: 0, tss: 0,
-      coachNotes: 'Full rest day. Light walking is fine. Focus on sleep, hydration, and nutrition. Your body adapts during recovery — not during the ride.',
+      coachNotes: cfg.purpose.rest ??
+        'Full rest day. Light walking is fine. Your body adapts during recovery — not during the ride.',
       warmup: empty, intervals: [], cooldown: empty,
       nutritionNotes: 'Normal meals. Prioritise protein to support muscle repair.',
       estimatedIF: 0,
@@ -144,56 +258,64 @@ function buildWorkout(date: string, type: WorkoutType, ftp: number, rawDur: numb
 
   switch (type) {
     case 'recovery': {
-      // Structure: 5 warmup + block + 10 cooldown. Total ≥ 20 min, ≤ 45 min.
+      // 5 warmup + block + 10 cooldown. Total ≥ 20 min, ≤ 45 min.
       const dur = Math.max(20, Math.min(rawDur, 45));
       const block = Math.max(5, dur - 15);
       const IF = 0.50;
       return {
         id, date, title: 'Recovery Ride', type,
         durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
-        coachNotes: 'Genuinely easy — lower than you think you need. This clears fatigue and primes you for the next session. No matter how good you feel, do NOT add intensity.',
-        warmup:    mkInterval('Easy Start',     5,     ftp, 0.42, 0.52, 80,  90,  false, 'Very easy spin to get the legs turning'),
-        intervals: [mkInterval('Recovery Block', block, ftp, 0.42, 0.55, 80,  95,  false, 'Zone 1 only. Conversational pace — if HR rises, ease off.')],
-        cooldown:  mkInterval('Wind Down',      10,    ftp, 0.38, 0.48, 75,  85,  false, 'Slower than the rest of the ride'),
+        coachNotes: cfg.purpose.recovery ??
+          'Genuinely easy — lower than you think you need. This clears fatigue and primes you for the next session.',
+        warmup:    mkInterval('Easy Start',     5,     ftp, 0.42, 0.52, 80, 90, false, 'Very easy spin to get the legs turning'),
+        intervals: [mkInterval('Recovery Block', block, ftp, 0.40, 0.55, 80, 95, false, 'Zone 1 only. If heart rate rises, ease off.')],
+        cooldown:  mkInterval('Wind Down',      10,    ftp, 0.38, 0.48, 75, 85, false, 'Slower than the rest of the ride'),
         nutritionNotes: 'Light snack 60 min before. Water only for rides under 45 min.',
       };
     }
 
     case 'endurance': {
-      // Structure: 10 warmup + main block + 10 cooldown. Total ≥ 30 min.
+      // 10 warmup + main block + 10 cooldown. Total ≥ 30 min.
+      // Gentle goals use Zone 1–2 (lower IF + narrower power band).
       const dur = Math.max(30, rawDur);
       const block = Math.max(10, dur - 20);
-      const IF = 0.65;
+      const IF   = isGentle ? 0.62 : 0.65;
+      const pLo  = isGentle ? 0.50 : 0.56;
+      const pHi  = isGentle ? 0.68 : 0.75;
+      const blockNote = isGentle
+        ? 'Steady Zone 1–2. Fully conversational. If in doubt, go easier.'
+        : 'Steady Zone 2. You should be able to hold a full conversation.';
       return {
         id, date, title: 'Endurance Ride', type,
         durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
-        coachNotes: 'Zone 2 is the foundation of your fitness. Keep it easy — if you feel great, resist the urge to push. Consistent Zone 2 training builds massive aerobic capacity over time.',
-        warmup:    mkInterval('Warm Up',        10,    ftp, 0.44, 0.55, 85,  95,  false, 'Easy spin, gradually build'),
-        intervals: [mkInterval('Endurance Block', block, ftp, 0.56, 0.75, 85,  95,  false, 'Steady Zone 2. You should be able to hold a full conversation.')],
-        cooldown:  mkInterval('Cool Down',      10,    ftp, 0.44, 0.55, 80,  90,  false, 'Spin easy, no effort'),
-        nutritionNotes: 'Hydrate every 15 min. Rides over 90 min: 30–60 g carbs per hour.',
+        coachNotes: cfg.purpose.endurance ??
+          'Zone 2 is the foundation of fitness. Keep it easy — resist the urge to push.',
+        warmup:    mkInterval('Warm Up',         10,    ftp, 0.44, 0.55, 85, 95, false, 'Easy spin, gradually build'),
+        intervals: [mkInterval('Endurance Block', block, ftp, pLo,  pHi,  85, 95, false, blockNote)],
+        cooldown:  mkInterval('Cool Down',       10,    ftp, 0.44, 0.55, 80, 90, false, 'Spin easy, no effort'),
+        nutritionNotes: isGentle
+          ? 'Water only under 60 min. Light snack before longer rides.'
+          : 'Hydrate every 15 min. Rides over 90 min: 30–60 g carbs/hour.',
       };
     }
 
     case 'tempo': {
-      // Structure: 15 warmup + 3 blocks + 2 recovery spins (5 min each) + 10 cooldown.
-      // Min feasible = 15 + 3×8 + 10 + 10 = 59 → we enforce ≥ 45, blocks scale.
+      // 15 warmup + 3 blocks + 2×5 recovery + 10 cooldown. Min total: 45 min.
       const dur = Math.max(45, rawDur);
-      // Available for work blocks after warmup/cooldown/recovery: dur - 15 - 10 - 10 = dur - 35
-      // Divided into 3 equal blocks (min 5 min each)
       const block = Math.max(5, Math.floor((dur - 35) / 3));
       const IF = 0.83;
       return {
         id, date, title: 'Tempo Ride', type,
         durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
-        coachNotes: 'Comfortably hard. You can speak in short sentences but not hold a conversation. Find a steady rhythm and hold it — avoid surging.',
+        coachNotes: cfg.purpose.tempo ??
+          'Comfortably hard. Short sentences only. Find a steady rhythm and hold it.',
         warmup: mkInterval('Warm Up', 15, ftp, 0.44, 0.55, 85, 95, false, 'Easy spin with 3×30 s pickups at the end'),
         intervals: [
-          mkInterval('Tempo Block 1', block, ftp, 0.76, 0.90, 85, 95, false, 'Steady Zone 3 — find the rhythm'),
+          mkInterval('Tempo Block 1', block, ftp, 0.76, 0.90, 85, 95, false, 'Zone 3 — find your rhythm and settle'),
           mkInterval('Recovery',      5,     ftp, 0.44, 0.55, 85, 95, true,  'Easy spin, let breathing settle'),
-          mkInterval('Tempo Block 2', block, ftp, 0.76, 0.90, 85, 95, false, 'Same effort as Block 1'),
+          mkInterval('Tempo Block 2', block, ftp, 0.76, 0.90, 85, 95, false, 'Match Block 1 exactly — same power, same cadence'),
           mkInterval('Recovery',      5,     ftp, 0.44, 0.55, 85, 95, true,  'Easy spin'),
-          mkInterval('Tempo Block 3', block, ftp, 0.76, 0.90, 85, 95, false, 'Finish strong — match Block 1'),
+          mkInterval('Tempo Block 3', block, ftp, 0.76, 0.90, 85, 95, false, 'Finish strong — you should be empty at the end'),
         ],
         cooldown: mkInterval('Cool Down', 10, ftp, 0.44, 0.55, 80, 90, false, 'Easy spin'),
         nutritionNotes: '20–30 g carbs 30 min before. 30–60 g/hr during. Recovery meal within 45 min after.',
@@ -201,9 +323,8 @@ function buildWorkout(date: string, type: WorkoutType, ftp: number, rawDur: numb
     }
 
     case 'threshold': {
-      // Structure: 15 warmup + N×10 min intervals + (N-1)×5 min recovery + 10 cooldown.
-      // 2 reps: 15 + 20 + 5 + 10 = 50 min minimum.
-      // 3 reps: 15 + 30 + 10 + 10 = 65 min minimum.
+      // 15 warmup + N×10 min + (N-1)×5 recovery + 10 cooldown.
+      // 2 reps = 50 min min; 3 reps = 65 min min.
       const dur = Math.max(50, rawDur);
       const reps = dur >= 65 ? 3 : 2;
       const IF = 0.96;
@@ -211,28 +332,28 @@ function buildWorkout(date: string, type: WorkoutType, ftp: number, rawDur: numb
       for (let i = 0; i < reps; i++) {
         ints.push(mkInterval(
           `Threshold ${i + 1}`, 10, ftp, 0.91, 1.05, 85, 95, false,
-          i === 0 ? 'Zone 4 — right at your FTP. Find the edge.' :
-          i === reps - 1 ? 'Last one — give everything you have left.' :
-          'Match interval 1 exactly.',
+          i === 0         ? 'Zone 4 — right at your limit. Find the edge and stay there.' :
+          i === reps - 1  ? 'Last one — give absolutely everything you have left.' :
+                            'Match interval 1. Same power. Same cadence.',
         ));
-        if (i < reps - 1) {
-          ints.push(mkInterval('Recovery', 5, ftp, 0.44, 0.55, 85, 95, true, 'Genuine recovery — do not cut short'));
-        }
+        if (i < reps - 1)
+          ints.push(mkInterval('Recovery', 5, ftp, 0.44, 0.55, 85, 95, true, 'Genuine recovery — do not cut this short'));
       }
       return {
         id, date, title: 'Threshold Intervals', type,
         durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
-        coachNotes: 'This is the key session. Threshold intervals are your primary fitness driver. Hold the power when it gets uncomfortable — especially the second half of each interval.',
-        warmup:   mkInterval('Warm Up',   15, ftp, 0.44, 0.55, 85, 95, false, 'Easy spin with 3×1 min at threshold to prime the engine'),
+        coachNotes: cfg.purpose.threshold ??
+          'The key session. Hold the power when it gets uncomfortable — that is exactly where the gains are.',
+        warmup:   mkInterval('Warm Up',   15, ftp, 0.44, 0.55, 85, 95, false, 'Easy spin with 3×1 min at threshold effort to prime the system'),
         intervals: ints,
-        cooldown: mkInterval('Cool Down', 10, ftp, 0.44, 0.55, 80, 90, false, 'Easy spin, flush the legs'),
+        cooldown: mkInterval('Cool Down', 10, ftp, 0.44, 0.55, 80, 90, false, 'Easy spin — flush the legs'),
         nutritionNotes: 'Proper meal 2–3 h before. 60 g carbs/hr during. Full recovery meal within 45 min after.',
       };
     }
 
     case 'vo2max': {
-      // Structure: 20 warmup + N×(4 min on + 4 min off) + 10 cooldown.
-      // 4 reps: 20 + 32 + 10 = 62 min. 5 reps: 20 + 40 + 10 = 70 min.
+      // 20 warmup + N×(4 on + 4 off) + 10 cooldown.
+      // 4 reps = 62 min min; 5 reps = 70 min min.
       const dur = Math.max(62, rawDur);
       const reps = dur >= 70 ? 5 : 4;
       const IF = 1.10;
@@ -240,23 +361,24 @@ function buildWorkout(date: string, type: WorkoutType, ftp: number, rawDur: numb
       for (let i = 0; i < reps; i++) {
         ints.push(mkInterval(
           `VO2 Interval ${i + 1}`, 4, ftp, 1.06, 1.20, 90, 110, false,
-          i === reps - 1 ? 'Last one — empty the tank completely.' : 'Zone 5 — all out for 4 minutes.',
+          i === reps - 1 ? 'Last one — empty the tank completely.' : 'Zone 5 — as hard as you can sustain for 4 minutes.',
         ));
-        ints.push(mkInterval('Full Recovery', 4, ftp, 0.44, 0.55, 80, 90, true, 'Complete rest. The recovery IS part of the workout.'));
+        ints.push(mkInterval('Full Recovery', 4, ftp, 0.44, 0.55, 80, 90, true, 'Complete rest between efforts. The recovery IS part of the session.'));
       }
       return {
         id, date, title: 'VO2max Intervals', type,
         durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
-        coachNotes: 'Short, brutal, and worth every second. Rest fully between efforts — the recovery enables the next interval. Expect genuine discomfort.',
+        coachNotes: cfg.purpose.vo2max ??
+          'Short, brutal, and worth every second. Rest fully between efforts — the recovery enables the next interval.',
         warmup:   mkInterval('Warm Up',   20, ftp, 0.44, 0.55, 90, 100, false, 'Build gradually with 3×1 min Zone 5 at the end to prime the engine'),
         intervals: ints,
-        cooldown: mkInterval('Cool Down', 10, ftp, 0.44, 0.55, 80, 90,  false, 'Easy spin — you earned it'),
+        cooldown: mkInterval('Cool Down', 10, ftp, 0.44, 0.55, 80, 90, false, 'Easy spin — you earned it'),
         nutritionNotes: 'Digestible carbs 1–2 h before. Optional caffeine 45 min before. Recovery meal immediately after.',
       };
     }
 
     default:
-      return buildWorkout(date, 'endurance', ftp, rawDur);
+      return buildWorkout(date, 'endurance', ftp, rawDur, goal);
   }
 }
 
@@ -282,26 +404,8 @@ function isHard(t: WorkoutType): boolean {
   return t === 'threshold' || t === 'vo2max' || t === 'tempo';
 }
 
-// Session templates ordered by priority (first N sessions used when rider has N days)
-// The order matters: we take the first N and then space them across available days.
-const GOAL_TEMPLATES: Record<string, WorkoutType[]> = {
-  faster:      ['threshold', 'vo2max',    'endurance', 'recovery', 'tempo',     'endurance', 'recovery'],
-  fitness:     ['endurance', 'threshold', 'recovery',  'tempo',    'endurance', 'recovery',  'endurance'],
-  event:       ['threshold', 'endurance', 'tempo',     'recovery', 'vo2max',    'endurance', 'recovery'],
-  return:      ['endurance', 'recovery',  'endurance', 'recovery', 'endurance', 'rest',      'rest'],
-  wellbeing:   ['endurance', 'endurance', 'recovery',  'tempo',    'endurance', 'recovery',  'rest'],
-  consistency: ['endurance', 'tempo',     'recovery',  'endurance','endurance', 'recovery',  'rest'],
-};
-
-// Beginners / returning riders get a gentler template regardless of stated goal
-const GENTLE_TEMPLATE: WorkoutType[] = [
-  'endurance', 'recovery', 'endurance', 'recovery', 'endurance', 'rest', 'rest',
-];
-
-function getGoalTemplate(profile: RiderProfile): WorkoutType[] {
-  const bg = profile.trainingBackground;
-  if (bg === 'new' || bg === 'returning') return GENTLE_TEMPLATE;
-  return GOAL_TEMPLATES[profile.goal] ?? GOAL_TEMPLATES['fitness'];
+function getGoalConfig(profile: RiderProfile): GoalConfig {
+  return GOAL_CONFIG[profile.goal] ?? GOAL_CONFIG['fitness'];
 }
 
 // Minimum feasible total duration per type (minutes)
@@ -309,16 +413,19 @@ const TYPE_MIN_DUR: Partial<Record<WorkoutType, number>> = {
   recovery: 20, endurance: 30, tempo: 45, threshold: 50, vo2max: 62,
 };
 
-// Scale average duration per type
-function scaleDuration(type: WorkoutType, avgMins: number): number {
+// Scale average session minutes by type-specific factor, then apply the
+// goal's overall duration scale (e.g. weightloss gets longer sessions,
+// return gets shorter ones).
+function scaleDuration(type: WorkoutType, avgMins: number, goalScale: number): number {
+  const scaled = avgMins * goalScale;
   let d: number;
   switch (type) {
-    case 'recovery':  d = Math.min(Math.round(avgMins * 0.6), 45); break;
-    case 'endurance': d = Math.round(avgMins * 1.2); break;
-    case 'tempo':     d = avgMins; break;
-    case 'threshold': d = Math.min(avgMins, 90); break;
-    case 'vo2max':    d = Math.min(avgMins, 75); break;
-    default: d = avgMins;
+    case 'recovery':  d = Math.min(Math.round(scaled * 0.6), 45); break;
+    case 'endurance': d = Math.round(scaled * 1.2); break;
+    case 'tempo':     d = Math.round(scaled); break;
+    case 'threshold': d = Math.min(Math.round(scaled), 90); break;
+    case 'vo2max':    d = Math.min(Math.round(scaled), 75); break;
+    default:          d = Math.round(scaled);
   }
   const min = TYPE_MIN_DUR[type] ?? 20;
   return Math.max(d, min);
@@ -351,6 +458,7 @@ function spaceSessionsAcrossDays(
 function generateWeekWorkouts(profile: RiderProfile, weekStart: Date): Workout[] {
   const ftp = Math.max(100, parseInt(profile.ftp) || 200);
   const weeklyHours = Math.max(0.5, parseFloat(profile.weeklyHours) || 5);
+  const goalCfg = getGoalConfig(profile);
 
   let avail = profile.daysAvailable
     .map(d => DAY_MAP[d])
@@ -361,8 +469,7 @@ function generateWeekWorkouts(profile: RiderProfile, weekStart: Date): Workout[]
   const nDays = sortedDays.length;
   const avgMins = Math.round((weeklyHours * 60) / nDays);
 
-  const template = getGoalTemplate(profile);
-  const selected = template.slice(0, nDays);
+  const selected = goalCfg.template.slice(0, nDays);
   const schedule = spaceSessionsAcrossDays(sortedDays, selected);
 
   return Array.from({ length: 7 }, (_, i) => {
@@ -370,8 +477,8 @@ function generateWeekWorkouts(profile: RiderProfile, weekStart: Date): Workout[]
     date.setDate(weekStart.getDate() + i);
     const dateStr = date.toISOString().split('T')[0];
     const type = schedule[date.getDay()];
-    const dur = type === 'rest' ? 0 : scaleDuration(type, avgMins);
-    return buildWorkout(dateStr, type, ftp, dur);
+    const dur = type === 'rest' ? 0 : scaleDuration(type, avgMins, goalCfg.durationScale);
+    return buildWorkout(dateStr, type, ftp, dur, profile.goal);
   });
 }
 

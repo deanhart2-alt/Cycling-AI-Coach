@@ -21,12 +21,13 @@ const TRAINING_BACKGROUNDS = [
 ];
 
 const GOAL_OPTIONS = [
-  { key: 'faster', label: 'Get faster' },
-  { key: 'fitness', label: 'Improve fitness' },
-  { key: 'event', label: 'Prepare for an event' },
-  { key: 'return', label: 'Return after injury or time away' },
-  { key: 'wellbeing', label: 'Ride for mental wellbeing' },
-  { key: 'consistency', label: 'Build consistency' },
+  { key: 'wellbeing',  label: 'Ride for mental wellbeing',           sub: 'Enjoyable, flexible, stress-free riding' },
+  { key: 'fitness',   label: 'General fitness',                      sub: 'Progressive endurance and tempo work' },
+  { key: 'weightloss',label: 'Lose weight',                          sub: 'Longer, lower-intensity fat-burning sessions' },
+  { key: 'faster',    label: 'Get faster',                           sub: 'Structured intervals and FTP progression' },
+  { key: 'sportive',  label: 'Complete my first sportive',           sub: 'Build the endurance to finish and enjoy it' },
+  { key: 'race',      label: 'Race preparation',                     sub: 'Periodised training for competitive performance' },
+  { key: 'return',    label: 'Return after injury or time away',     sub: 'Conservative progression with frequent recovery' },
 ];
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
