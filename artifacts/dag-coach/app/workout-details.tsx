@@ -56,9 +56,9 @@ export default function WorkoutDetailsScreen() {
   }
 
   const allIntervals: ({ kind: 'warmup' | 'main' | 'cooldown'; interval: WorkoutInterval })[] = [
-    { kind: 'warmup', interval: workout.warmup },
+    { kind: 'warmup' as const, interval: workout.warmup },
     ...workout.intervals.map(i => ({ kind: 'main' as const, interval: i })),
-    { kind: 'cooldown', interval: workout.cooldown },
+    { kind: 'cooldown' as const, interval: workout.cooldown },
   ].filter(i => i.interval.durationMins > 0);
 
   return (

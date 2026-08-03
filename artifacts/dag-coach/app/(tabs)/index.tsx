@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useColors } from '@/hooks/useColors';
 import { useApp } from '@/context/AppContext';
 import colors from '@/constants/colors';
@@ -34,6 +35,46 @@ function typeLabel(type: string): string {
   return map[type] ?? type.toUpperCase();
 }
 
+// ── Coach check-in ────────────────────────────────────────────────────────
+
+const CHECKIN_OPTIONS = [
+  { key: 'great',         label: 'Ready to push',  color: '#30D158' },
+  { key: 'good',          label: 'Feeling good',   color: '#FF9500' },
+  { key: 'tired',         label: 'A bit tired',    color: '#FF6B35' },
+  { key: 'not_feeling_it', label: 'Not feeling it', color: '#FF453A' },
+] as const;
+
+type CheckinKey = typeof CHECKIN_OPTIONS[number]['key'];
+
+function checkinCoachResponse(feeling: CheckinKey, workoutType: string): string {
+  const isHard = workoutType === 'threshold' || workoutType === 'vo2max' || workoutType === 'tempo';
+  const typeName = workoutType === 'vo2max' ? 'VO2max' : workoutType;
+
+  switch (feeling) {
+    case 'great':
+      if (isHard)
+        return `High energy — perfect timing. Execute today's ${typeName} session to the plan and go in focused.`;
+      if (workoutType === 'endurance')
+        return `Good energy. Stay in zone and let the aerobic work compound. Don't let the legs tempt you higher.`;
+      return `Feeling great is a gift. Enjoy today's session.`;
+
+    case 'good':
+      return `Solid baseline. Execute today's plan and trust the process — consistent training builds real fitness.`;
+
+    case 'tired':
+      if (isHard)
+        return `Noted. Dial back intensity by 5–10% today. Quality at 90% beats struggling at 100%. Fatigue is data.`;
+      return `Noted. Today's session is lower intensity by design — keep it fully comfortable. You'll come out fresher.`;
+
+    case 'not_feeling_it':
+      if (workoutType === 'rest')
+        return `Rest days are designed for exactly this. Nothing to do today — let your body work.`;
+      return `Understood. Either swap to a 20-minute easy spin, or rest completely. One missed session costs nothing in the long run.`;
+  }
+}
+
+// ── Screen ────────────────────────────────────────────────────────────────
+
 export default function HomeScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -45,12 +86,29 @@ export default function HomeScreen() {
   tomorrow.setDate(tomorrow.getDate() + 1);
   const tomorrowStr = tomorrow.toISOString().split('T')[0];
 
-  const todayWorkout = getWorkoutForDate(todayStr);
-  const nextWorkout = getWorkoutForDate(tomorrowStr);
-  const todayDone = todayWorkout ? isRideCompleted(todayWorkout.id) : false;
+  const todayWorkout   = getWorkoutForDate(todayStr);
+  const nextWorkout    = getWorkoutForDate(tomorrowStr);
+  const todayDone      = todayWorkout ? isRideCompleted(todayWorkout.id) : false;
+  const name           = profile?.name?.split(' ')[0] ?? 'Rider';
 
-  const name = profile?.name?.split(' ')[0] ?? 'Rider';
+  // ── Daily check-in (AsyncStorage keyed by date) ─────────────────────────
+  const [checkin, setCheckin]           = useState<CheckinKey | null>(null);
+  const [checkinLoaded, setCheckinLoaded] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(`checkin-${todayStr}`).then(v => {
+      setCheckin((v as CheckinKey | null) ?? null);
+      setCheckinLoaded(true);
+    });
+  }, [todayStr]);
+
+  async function handleCheckin(key: CheckinKey) {
+    setCheckin(key);
+    await AsyncStorage.setItem(`checkin-${todayStr}`, key);
+  }
+
   const s = makeStyles(c, insets);
+  const workoutType = todayWorkout?.type ?? 'rest';
 
   return (
     <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
@@ -67,6 +125,50 @@ export default function HomeScreen() {
           </View>
         )}
       </View>
+
+      {/* Coach Check-In */}
+      {profile && checkinLoaded && (
+        <>
+          <Text style={s.sectionTitle}>COACH CHECK-IN</Text>
+          <View style={s.checkinCard}>
+            {checkin ? (
+              // Completed state
+              <View>
+                <View style={s.checkinDoneRow}>
+                  <View style={[s.checkinDot, { backgroundColor: CHECKIN_OPTIONS.find(o => o.key === checkin)?.color ?? c.success }]} />
+                  <Text style={s.checkinDoneLabel}>
+                    {CHECKIN_OPTIONS.find(o => o.key === checkin)?.label ?? checkin}
+                  </Text>
+                  <TouchableOpacity onPress={() => handleCheckin('good' as CheckinKey)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                    <Feather name="refresh-cw" size={13} color={c.mutedForeground} />
+                  </TouchableOpacity>
+                </View>
+                <Text style={s.checkinCoachNote}>
+                  {checkinCoachResponse(checkin, workoutType)}
+                </Text>
+              </View>
+            ) : (
+              // Prompt state
+              <View>
+                <Text style={s.checkinPrompt}>How are you feeling before today's session?</Text>
+                <View style={s.checkinOptions}>
+                  {CHECKIN_OPTIONS.map(opt => (
+                    <TouchableOpacity
+                      key={opt.key}
+                      style={[s.checkinOption, { borderColor: opt.color + '44' }]}
+                      onPress={() => handleCheckin(opt.key)}
+                      activeOpacity={0.7}
+                    >
+                      <View style={[s.checkinOptionDot, { backgroundColor: opt.color }]} />
+                      <Text style={s.checkinOptionLabel}>{opt.label}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            )}
+          </View>
+        </>
+      )}
 
       {/* Today's Ride */}
       <Text style={s.sectionTitle}>TODAY'S RIDE</Text>
@@ -170,17 +272,13 @@ function makeStyles(c: any, insets: any) {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
-      marginBottom: 32,
+      marginBottom: 28,
     },
     greeting: { fontSize: 14, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
     name: { fontSize: 28, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginTop: 2 },
     ftpBadge: {
-      backgroundColor: c.card,
-      borderRadius: 10,
-      padding: 10,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: c.border,
+      backgroundColor: c.card, borderRadius: 10, padding: 10,
+      alignItems: 'center', borderWidth: 1, borderColor: c.border,
     },
     ftpLabel: { fontSize: 10, color: c.mutedForeground, fontFamily: 'Inter_500Medium', letterSpacing: 1 },
     ftpValue: { fontSize: 16, fontWeight: '700' as const, color: c.primary, fontFamily: 'Inter_700Bold' },
@@ -188,21 +286,43 @@ function makeStyles(c: any, insets: any) {
       fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
       letterSpacing: 1.5, marginBottom: 12, fontFamily: 'Inter_600SemiBold',
     },
-    rideCard: {
-      backgroundColor: c.card,
-      borderRadius: 14,
-      padding: 18,
+
+    // ── Check-in ─────────────────────────────────────────────────────────
+    checkinCard: {
+      backgroundColor: c.card, borderRadius: 14, padding: 16,
+      borderWidth: 1, borderColor: c.border, marginBottom: 24,
+    },
+    checkinPrompt: {
+      fontSize: 14, color: c.foreground, fontFamily: 'Inter_500Medium',
+      fontWeight: '500' as const, marginBottom: 12,
+    },
+    checkinOptions: { gap: 8 },
+    checkinOption: {
+      flexDirection: 'row', alignItems: 'center', gap: 10,
+      backgroundColor: c.secondary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14,
       borderWidth: 1,
-      borderColor: c.border,
-      marginBottom: 24,
+    },
+    checkinOptionDot: { width: 10, height: 10, borderRadius: 5 },
+    checkinOptionLabel: { fontSize: 14, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
+    checkinDoneRow: {
+      flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10,
+    },
+    checkinDot: { width: 10, height: 10, borderRadius: 5 },
+    checkinDoneLabel: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_600SemiBold', fontWeight: '600' as const },
+    checkinCoachNote: {
+      fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', lineHeight: 19,
+    },
+
+    // ── Today's ride ──────────────────────────────────────────────────────
+    rideCard: {
+      backgroundColor: c.card, borderRadius: 14, padding: 18,
+      borderWidth: 1, borderColor: c.border, marginBottom: 24,
     },
     rideCardDone: { borderColor: c.success + '44', opacity: 0.85 },
     rideCardTop: {
       flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14,
     },
-    typeBadge: {
-      paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginBottom: 8, alignSelf: 'flex-start',
-    },
+    typeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginBottom: 8, alignSelf: 'flex-start' },
     typeBadgeText: { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.5 },
     rideTitle: { fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' },
     doneChip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -213,20 +333,19 @@ function makeStyles(c: any, insets: any) {
     },
     statDivider: { width: 1, backgroundColor: c.border },
     coachNote: {
-      flexDirection: 'row', gap: 8, backgroundColor: c.primary + '11',
-      borderRadius: 10, padding: 12,
+      flexDirection: 'row', gap: 8, backgroundColor: c.primary + '11', borderRadius: 10, padding: 12,
     },
     coachNoteText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: 19 },
-    restNote: {
-      flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4,
-    },
+    restNote: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
     restNoteText: { fontSize: 14, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
     emptyCard: {
       backgroundColor: c.card, borderRadius: 14, padding: 32,
       alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.border, marginBottom: 24,
     },
     emptyText: { fontSize: 16, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    emptySubText: { fontSize: 13, color: c.mutedForeground, textAlign: 'center', fontFamily: 'Inter_400Regular' },
+    emptySubText: { fontSize: 13, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular' },
+
+    // ── Tomorrow ──────────────────────────────────────────────────────────
     nextCard: {
       backgroundColor: c.card, borderRadius: 14, padding: 16,
       borderWidth: 1, borderColor: c.border, marginBottom: 24,

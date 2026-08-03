@@ -17,7 +17,7 @@ function NativeTabLayout() {
         <Label>Home</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="planner">
-        <Icon sf={{ default: 'calendar', selected: 'calendar.fill' }} />
+        <Icon sf={{ default: 'calendar', selected: 'calendar' }} />
         <Label>Planner</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="chat">

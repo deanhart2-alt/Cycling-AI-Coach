@@ -100,7 +100,12 @@ export default function PlannerScreen() {
         key={dateStr}
         style={[s.dayCard, isToday && s.dayCardToday, done && s.dayCardDone]}
         onPress={() => {
-          if (type !== 'rest') router.push(`/workout-details?date=${dateStr}`);
+          if (type === 'rest') return;
+          if (isToday) {
+            router.push('/todays-ride');
+          } else {
+            router.push(`/workout-details?date=${dateStr}`);
+          }
         }}
         activeOpacity={type === 'rest' ? 1 : 0.8}
       >
