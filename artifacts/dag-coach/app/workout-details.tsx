@@ -1,10 +1,14 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View, Text, StyleSheet, ScrollView,
+  TouchableOpacity, Alert, ActivityIndicator, Platform,
+} from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp, WorkoutInterval } from '@/context/AppContext';
 import colors from '@/constants/colors';
+import { exportZwoFile } from '@/utils/zwoExport';
 
 function formatDuration(mins: number): string {
   if (mins === 0) return '–';
@@ -41,7 +45,10 @@ export default function WorkoutDetailsScreen() {
 
   const dateStr = date ?? new Date().toISOString().split('T')[0];
   const workout = getWorkoutForDate(dateStr);
-  const ftp = parseInt(profile?.ftp ?? '200');
+  const ftp     = parseInt(profile?.ftp ?? '200');
+
+  const [exporting, setExporting] = useState(false);
+  const [exported,  setExported]  = useState(false);
 
   const s = makeStyles(c);
 
@@ -56,10 +63,26 @@ export default function WorkoutDetailsScreen() {
   }
 
   const allIntervals: ({ kind: 'warmup' | 'main' | 'cooldown'; interval: WorkoutInterval })[] = [
-    { kind: 'warmup' as const, interval: workout.warmup },
+    { kind: 'warmup' as const,   interval: workout.warmup },
     ...workout.intervals.map(i => ({ kind: 'main' as const, interval: i })),
     { kind: 'cooldown' as const, interval: workout.cooldown },
   ].filter(i => i.interval.durationMins > 0);
+
+  async function handleExport() {
+    setExporting(true);
+    setExported(false);
+    try {
+      await exportZwoFile(workout!, ftp);
+      setExported(true);
+      // Reset the success indicator after 4 s
+      setTimeout(() => setExported(false), 4000);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      Alert.alert('Export failed', msg);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
@@ -71,6 +94,29 @@ export default function WorkoutDetailsScreen() {
         <View style={s.summaryDivider} />
         <SummaryItem label="Est. IF" value={workout.estimatedIF.toFixed(2)} colors={c} />
       </View>
+
+      {/* Export to Zwift */}
+      <TouchableOpacity
+        style={[s.exportBtn, exported && s.exportBtnSuccess, exporting && s.exportBtnLoading]}
+        onPress={handleExport}
+        disabled={exporting}
+        activeOpacity={0.8}
+      >
+        {exporting ? (
+          <ActivityIndicator size="small" color={c.primaryForeground} />
+        ) : (
+          <Feather
+            name={exported ? 'check-circle' : 'download'}
+            size={16}
+            color={exported ? c.success : c.primaryForeground}
+          />
+        )}
+        <Text style={[s.exportBtnText, exported && { color: c.success }]}>
+          {exporting ? 'Exporting…' : exported
+            ? Platform.OS === 'web' ? 'Downloaded!' : 'File shared!'
+            : 'Export to Zwift (.zwo)'}
+        </Text>
+      </TouchableOpacity>
 
       {/* Zone legend */}
       <View style={s.legend}>
@@ -93,8 +139,8 @@ export default function WorkoutDetailsScreen() {
 
       {allIntervals.map((item, idx) => {
         const { interval, kind } = item;
-        const iColor = intervalColor(interval.isRecovery, interval.wattsMax, ftp);
-        const zName = zoneName(interval.isRecovery, interval.wattsMax, ftp);
+        const iColor  = intervalColor(interval.isRecovery, interval.wattsMax, ftp);
+        const zName   = zoneName(interval.isRecovery, interval.wattsMax, ftp);
         const isWarmCool = kind === 'warmup' || kind === 'cooldown';
 
         return (
@@ -125,26 +171,11 @@ export default function WorkoutDetailsScreen() {
               <Text style={s.intervalDescription}>{interval.description}</Text>
 
               <View style={s.intervalStats}>
-                <IntervalStat
-                  icon="clock"
-                  label="Duration"
-                  value={formatDuration(interval.durationMins)}
-                  colors={c}
-                />
+                <IntervalStat icon="clock"    label="Duration"     value={formatDuration(interval.durationMins)} colors={c} />
                 {interval.wattsMin > 0 && (
-                  <IntervalStat
-                    icon="zap"
-                    label="Target Watts"
-                    value={`${interval.wattsMin}–${interval.wattsMax}w`}
-                    colors={c}
-                  />
+                  <IntervalStat icon="zap"    label="Target Watts" value={`${interval.wattsMin}–${interval.wattsMax}w`} colors={c} />
                 )}
-                <IntervalStat
-                  icon="rotate-cw"
-                  label="Cadence"
-                  value={`${interval.cadenceMin}–${interval.cadenceMax}`}
-                  colors={c}
-                />
+                <IntervalStat icon="rotate-cw" label="Cadence"    value={`${interval.cadenceMin}–${interval.cadenceMax}`} colors={c} />
               </View>
             </View>
           </View>
@@ -193,47 +224,71 @@ function IntervalStat({ icon, label, value, colors: c }: { icon: string; label: 
 
 function makeStyles(c: any) {
   return StyleSheet.create({
-    root: { flex: 1, backgroundColor: c.background },
+    root:    { flex: 1, backgroundColor: c.background },
     content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
-    empty: { flex: 1, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 },
+    empty: {
+      flex: 1, backgroundColor: c.background,
+      alignItems: 'center', justifyContent: 'center',
+      paddingHorizontal: 32, gap: 12,
+    },
     emptyTitle: { fontSize: 20, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    emptySub: { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular' },
+    emptySub:   { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular' },
+
     summaryCard: {
       flexDirection: 'row', backgroundColor: c.card, borderRadius: 14,
-      borderWidth: 1, borderColor: c.border, marginBottom: 16,
+      borderWidth: 1, borderColor: c.border, marginBottom: 14,
     },
     summaryDivider: { width: 1, backgroundColor: c.border },
-    legend: {
-      flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20,
+
+    // Export button
+    exportBtn: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+      backgroundColor: c.primary, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 20,
+      marginBottom: 20,
     },
+    exportBtnSuccess: { backgroundColor: c.card, borderWidth: 1, borderColor: c.success + '66' },
+    exportBtnLoading: { opacity: 0.7 },
+    exportBtnText: {
+      fontSize: 14, fontWeight: '600' as const, color: c.primaryForeground,
+      fontFamily: 'Inter_600SemiBold',
+    },
+
+    legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    legendDot: { width: 8, height: 8, borderRadius: 4 },
+    legendDot:  { width: 8, height: 8, borderRadius: 4 },
     legendText: { fontSize: 11, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
+
     sectionTitle: {
       fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
       letterSpacing: 1.5, marginBottom: 12, fontFamily: 'Inter_600SemiBold',
     },
+
     intervalCard: {
       flexDirection: 'row', backgroundColor: c.card, borderRadius: 12,
       borderWidth: 1, borderColor: c.border, marginBottom: 10, overflow: 'hidden',
     },
-    intervalBar: { width: 4 },
+    intervalBar:     { width: 4 },
     intervalContent: { flex: 1, padding: 14 },
     intervalHeader: {
       flexDirection: 'row', justifyContent: 'space-between',
       alignItems: 'flex-start', marginBottom: 6,
     },
-    intervalTitleRow: { flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginRight: 8 },
-    intervalLabel: { fontSize: 15, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    kindBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-    kindBadgeText: { fontSize: 9, fontWeight: '600' as const, color: c.mutedForeground, letterSpacing: 0.5, fontFamily: 'Inter_600SemiBold' },
-    zoneBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-    zoneBadgeText: { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold' },
+    intervalTitleRow: {
+      flex: 1, flexDirection: 'row', alignItems: 'center',
+      flexWrap: 'wrap', gap: 6, marginRight: 8,
+    },
+    intervalLabel:   { fontSize: 15, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
+    kindBadge:       { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+    kindBadgeText:   { fontSize: 9, fontWeight: '600' as const, color: c.mutedForeground, letterSpacing: 0.5, fontFamily: 'Inter_600SemiBold' },
+    zoneBadge:       { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+    zoneBadgeText:   { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold' },
     intervalDescription: { fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginBottom: 12, lineHeight: 18 },
-    intervalStats: { flexDirection: 'row', gap: 24 },
+    intervalStats:   { flexDirection: 'row', gap: 24 },
+
     nutritionCard: {
       flexDirection: 'row', gap: 10, backgroundColor: c.card,
       borderRadius: 12, padding: 14, borderWidth: 1, borderColor: c.border,
+      marginBottom: 14,
     },
     nutritionText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: 19 },
   });

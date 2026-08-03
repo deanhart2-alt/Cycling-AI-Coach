@@ -120,8 +120,13 @@ function ClassicTabLayout() {
 }
 
 export default function TabLayout() {
-  if (isLiquidGlassAvailable()) {
-    return <NativeTabLayout />;
-  }
+  // expo-glass-effect returns false on Android/web but some RN versions throw —
+  // guard with try/catch so the tab layout never crashes on non-iOS devices.
+  const useLiquidGlass = (() => {
+    try { return isLiquidGlassAvailable(); }
+    catch { return false; }
+  })();
+
+  if (useLiquidGlass) return <NativeTabLayout />;
   return <ClassicTabLayout />;
 }
