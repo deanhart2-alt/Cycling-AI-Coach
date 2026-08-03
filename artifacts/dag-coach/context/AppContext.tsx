@@ -11,13 +11,28 @@ export interface RiderProfile {
   weight: string;
   weightUnit: 'kg' | 'lbs';
   ftp: string;
-  experience: string;
+  // Training background
+  trainingBackground: string;
+  // Goals
   goal: string;
   targetEvent: string;
+  // Your life
   weeklyHours: string;
   daysAvailable: string[];
+  workPattern: string;
+  familyResponsibilities: string;
+  bestTimeOfDay: string;
+  interruptionFrequency: string;
+  // Preferences
   indoorOnly: boolean;
   zwiftUser: boolean;
+  // Wellbeing (all optional / private)
+  wellbeingToday?: string;
+  cyclingPurpose?: string;
+  // Menstrual-cycle support (optional, private)
+  cycleAwareCoaching?: boolean;
+  cyclePhase?: string;
+  cycleSymptoms?: string[];
 }
 
 export interface WorkoutInterval {
@@ -268,34 +283,48 @@ function coachReply(message: string, profile: RiderProfile | null): string {
   const name = profile?.name?.split(' ')[0] ?? 'rider';
   const m = message.toLowerCase();
 
+  // Wellbeing & mental health — always respond with warmth first
+  if (/stress|stressed|anxious|overwhelmed|burned out|burn out/.test(m))
+    return `${name}, I hear you. When life feels overwhelming, even getting on the bike — however briefly — can help. But I'd never push you to train through that. If you need to step back, step back. Riding should add to your life, not add pressure. What would feel manageable right now?`;
+  if (/low motivation|can't be bothered|no motivation|unmotivated|don't feel like/.test(m))
+    return `That feeling is completely normal — every rider has weeks like this. You don't need to feel motivated to go; motivation often follows action. Try a short, easy ride with no goals. Just turn the pedals. If you still want to stop after 10 minutes, stop. No guilt.`;
+  if (/mental health|mental wellbeing|mood|anxious|depression|feeling down|feeling low/.test(m))
+    return `Thank you for sharing that with me, ${name}. Cycling can be genuinely powerful for mental wellbeing — the rhythm, the fresh air, the sense of control. I'll keep your plan gentle on the hard days. You don't have to earn rest, and you never have to train when you're struggling. I'm always here.`;
+  if (/cycle|period|menstrual|hormones|pms|luteal|follicular|ovulation/.test(m))
+    return `Your cycle is real training data, ${name}. In the follicular phase (week 1–2) you'll often feel stronger and recover faster — ideal for harder sessions. Around ovulation, energy peaks. In the luteal phase (week 3–4) and during your period, fatigue, cramps and lower perceived effort threshold are all normal. I'll adapt your plan around this when I can. The most important thing: listen to your body, not your ego.`;
   if (/tired|fatigue|exhausted|wrecked|dead legs/.test(m))
-    return `${name}, fatigue is data and it matters. I'm dialling back your next session. Aim for 8+ hours of sleep, stay hydrated, and make sure you're eating enough. Adaptation happens during recovery, not during the ride.`;
+    return `${name}, fatigue is data and it matters. I'm dialling back your next session. Aim for 8+ hours of sleep, stay hydrated, and make sure you're eating enough. Adaptation happens during recovery, not during the ride — you are not failing by resting.`;
   if (/ftp|fitness test|power test/.test(m))
     return `Good time to think about testing. After 4–6 weeks of consistent training your gains will be measurable. Classic protocol: 20-min warm-up, then hold the highest average power you can sustain for 20 minutes. Multiply by 0.95 — that's your new FTP.`;
   if (/race|event|goal|target/.test(m))
     return `${profile?.targetEvent ? `Your target is ${profile.targetEvent}. ` : ''}Every session — even the easy ones — is building toward that. Trust the structure and stay consistent.`;
   if (/pain|hurt|injury|ache|sore knee|sore hip/.test(m))
-    return `Don't push through pain. There's a difference between training discomfort and injury. Sharp or localized pain: take the day off. Rest is training, not failure. Where does it hurt?`;
+    return `Don't push through pain. There's a difference between training discomfort and injury. Sharp or localised pain: take the day off. Rest is training, not failure. Where does it hurt?`;
   if (/weight|lose|lighter|lean|diet/.test(m))
-    return `Don't undereat on training days — it tanks performance and stalls recovery. Focus on protein, complex carbs around workouts, and vegetables. Sustainable body composition follows fitness.`;
+    return `Don't undereat on training days — it tanks performance and stalls recovery. Focus on protein, complex carbs around workouts, and vegetables. Sustainable body composition follows fitness, not the other way around.`;
   if (/zwift|indoor|trainer|turbo/.test(m))
     return `${profile?.zwiftUser ? 'As a Zwift rider you know this: ' : ''}Indoor training is incredibly efficient — no coasting, no traffic. Just the work. Calibrate your trainer regularly for accurate power data.`;
   if (/zone 2|z2|easy ride|base/.test(m))
     return `Zone 2 is the backbone of endurance fitness. It builds mitochondrial density and fat oxidation. Most riders go too hard on easy days and pay for it on hard days. Keep it genuinely easy.`;
-  if (/skip|miss|can't ride|no time|busy/.test(m))
-    return `Life happens, ${name}. One missed session won't derail your fitness — three in a row will. Don't try to make up lost work. Pick up the plan where it is and carry on. Consistency over perfection.`;
+  if (/skip|miss|can't ride|no time|busy|kids|family|work/.test(m))
+    return `Life comes first, ${name}. One missed session won't derail your fitness — and I'd never want you to feel guilty for being a parent, a partner, or a person. Pick up the plan where it is and carry on. Consistency over perfection, always.`;
   if (/hi|hello|hey|good morning|good afternoon|good evening/.test(m))
-    return `Hey ${name}! How's training going? I'm here to help with workouts, answer plan questions, or talk through anything on your mind about your cycling.`;
+    return `Hey ${name}! How's training going? I'm here to help with workouts, answer plan questions, or talk through anything on your mind — training or otherwise.`;
   if (/nutrition|eat|food|carbs|protein|fuel/.test(m))
     return `Fuelling right is as important as training. Under 90 min you can often ride with just a small snack. Longer: 30–60g carbs/hr. Post-ride: protein + carbs within 45 minutes for optimal recovery.`;
   if (/cadence|rpm|spin|pedaling/.test(m))
     return `Cadence is a tool. Higher (90–100 rpm) reduces muscular stress and improves cardiovascular efficiency. Lower (70–80 rpm) builds strength. I prescribe targets in your workouts — stick to them for the intended stimulus.`;
+  if (/sleep|sleeping|insomnia/.test(m))
+    return `Sleep is the single most powerful recovery tool you have, ${name}. 7–9 hours is the target. If life is disrupting your sleep, I'll reduce training load — tired muscles don't adapt well. Protect your sleep window as much as you can.`;
+  if (/busy|overwhelmed|juggling|balance/.test(m))
+    return `You're doing a lot, ${name}. Your plan is built around your real life — not an idealised version of it. Short sessions still count. Imperfect consistency beats perfect inconsistency every time.`;
 
   const defaults = [
     `Consistency is the most underrated variable, ${name}. Show up for the easy days, execute the hard days well, and let recovery work. Fitness follows.`,
     `Every session has a purpose — even the easy ones are building your engine. Trust the plan.`,
     `I'm watching your training load closely. Keep communicating like this — the more context I have, the better I can tune your plan. How's your sleep been?`,
     `${name}, you're building something real. Fitness isn't linear — there will be hard weeks and breakthrough weeks. Stay patient with the process.`,
+    `Remember why you started. Whether it's performance, wellbeing, or just time for yourself — it all counts. I'm here for all of it.`,
   ];
   return defaults[Math.floor(Math.random() * defaults.length)];
 }

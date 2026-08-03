@@ -51,8 +51,13 @@ export default function SettingsScreen() {
           <View style={s.profileInfo}>
             <Text style={s.profileName}>{profile.name}</Text>
             <Text style={s.profileMeta}>
-              {[profile.experience, profile.sex, profile.age ? `Age ${profile.age}` : null]
-                .filter(Boolean).join(' · ')}
+              {[
+                profile.trainingBackground
+                  ? { new: 'New to structured training', recreational: 'Recreational rider', experienced: 'Experienced cyclist', returning: 'Returning after time away', competitive: 'Competitive cyclist' }[profile.trainingBackground] ?? profile.trainingBackground
+                  : null,
+                profile.sex && profile.sex !== 'Prefer not to say' ? profile.sex : null,
+                profile.age ? `Age ${profile.age}` : null,
+              ].filter(Boolean).join(' · ')}
             </Text>
           </View>
         </View>
