@@ -800,9 +800,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function saveProfile(p: RiderProfile) {
-    await AsyncStorage.setItem('profile', JSON.stringify(p));
-    setProfile(p);
-
+    // ── 1. Compute workouts synchronously (no awaits needed) ─────────────────
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const thisMonday = getMondayOfWeek(today);
@@ -825,8 +823,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ];
 
     const all = [...historical, ...fresh].sort((a, b) => a.date.localeCompare(b.date));
-    await AsyncStorage.setItem('workouts', JSON.stringify(all));
+
+    // ── 2. Update React state in one synchronous batch ────────────────────────
+    // Both setProfile and setWorkouts must fire before the first await so React
+    // batches them into a single re-render.  AuthGate fires on that render,
+    // sees profile≠null, and navigates to /(tabs) — at which point workouts is
+    // already populated.  Without this ordering, Home arrived with workouts=[]
+    // and showed "Complete your rider profile" even after the profile was saved.
+    setProfile(p);
     setWorkouts(all);
+
+    // ── 3. Persist to AsyncStorage in the background ──────────────────────────
+    await AsyncStorage.setItem('profile', JSON.stringify(p));
+    await AsyncStorage.setItem('workouts', JSON.stringify(all));
   }
 
   function isRideCompleted(workoutId: string) {
