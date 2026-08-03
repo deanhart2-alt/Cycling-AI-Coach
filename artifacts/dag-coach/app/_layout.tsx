@@ -39,12 +39,18 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     const inStack = STACK_SCREENS.includes(seg ?? '');
 
     if (!isLoggedIn && !inAuth) {
+      // Not logged in and not on an auth screen → send to login
       router.replace('/login');
-    } else if (isLoggedIn && !profile && !inProfile && !inTabs && !inStack) {
-      // Guard !inTabs and !inStack: profile state may lag one render behind
-      // router.replace when saveProfile sets state + navigation in the same tick.
+    } else if (isLoggedIn && !profile && !inProfile) {
+      // Logged in but no profile completed — redirect unconditionally.
+      // This covers the race where expo-router restores (tabs) as the initial
+      // segment before isLoading clears, which previously bypassed the guard.
       router.replace('/rider-profile');
     } else if (isLoggedIn && profile && !inTabs && !inStack) {
+      // Profile exists but not yet on the main tab navigator → go home.
+      // This also handles first-time save: saveProfile() sets profile state,
+      // AuthGate fires while the user is still on /rider-profile, and this
+      // condition navigates them to (tabs) — no race condition.
       router.replace('/(tabs)');
     }
   }, [mounted, isLoading, isLoggedIn, profile]);

@@ -194,10 +194,12 @@ export default function RiderProfileScreen() {
     await saveProfile(p);
     setSaving(false);
     if (isEditing) {
-      router.back();   // return to Settings
-    } else {
-      router.replace('/(tabs)');  // first-time onboarding → Home
+      router.back();   // editing from Settings → return there
     }
+    // First-time save: do NOT navigate here. saveProfile() sets profile state,
+    // which triggers AuthGate condition 3 → router.replace('/(tabs)') from there.
+    // Competing navigation in the same tick was the source of the race condition
+    // that required the now-removed !inTabs guard in AuthGate.
   }
 
   const s = makeStyles(colors, insets);
