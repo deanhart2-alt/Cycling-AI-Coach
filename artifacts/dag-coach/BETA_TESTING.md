@@ -1,227 +1,159 @@
-# DAG Coach — Closed Beta Distribution Guide
-
-**Version:** 0.1.0 Beta  
-**Package:** `app.dagcoach.beta`  
-**Build type:** Android APK (direct install, no Play Store required)  
-**Data storage:** 100% on-device — AsyncStorage — no server, no account sync
+# DAG Coach — Beta Testing Guide
+**Version 0.1.0 Beta | Package: app.dagcoach.beta**
 
 ---
 
-## What you currently have
+## Overview
 
-The Replit project runs a **web preview** of DAG Coach for development. It does not currently produce an Android APK. To get a real installable APK for testers, you need to trigger a **cloud build via EAS** (Expo Application Services). The build runs on Expo's servers — not locally — so no Android Studio is needed.
+There are two ways to get DAG Coach onto a tester's Android phone:
 
-This guide walks you through the one-time setup and the single build command.
+| Method | Time to share | What testers need |
+|--------|--------------|-------------------|
+| **A — Expo Go link** (recommended) | Available after deploy | Install Expo Go (free, Play Store) |
+| **B — Standalone APK** | ~20 min after running 2 commands | Allow unknown installs |
+
+Both methods run the same app and the same training engine. Method A is the fastest way to get testers running today. Method B produces a fully standalone app with the DAG Coach icon on the home screen.
 
 ---
 
-## Part 1 — Build the APK (you do this once)
+## METHOD A — Share a Link via Expo Go (Fastest)
+
+### Step 1 — Publish the app
+
+Click **Publish** in the Replit workspace. This runs the production build and serves the app at a permanent `*.replit.app` URL. You will see the URL after publishing.
+
+### Step 2 — Send testers this message
+
+```
+Hey! You're invited to beta test DAG Coach — a personalised cycling
+coach app.
+
+To run it:
+1. Install "Expo Go" from the Play Store (it's free)
+   → https://play.google.com/store/apps/details?id=host.exp.exponent
+2. Open this link on your phone: [YOUR PUBLISHED URL]
+   The app should open automatically in Expo Go.
+   If it doesn't, tap "Open in Expo Go" on the page.
+
+Let me know what you think!
+```
+
+### Tester installation steps (Android)
+
+1. Install **Expo Go** from the Play Store (one-time, ~50 MB)
+2. Open the link on their phone in Chrome
+3. The page auto-redirects to Expo Go, which loads DAG Coach
+4. If the redirect doesn't fire: tap **"Open in Expo Go"** on the page
+5. First load takes ~5–10 seconds while assets download
+
+### What the tester sees
+
+- A full-screen DAG Coach experience inside Expo Go
+- Complete onboarding, training plans, planner, chat coach, settings
+- All data saved on their device — nothing is shared between testers
+- The app behaves identically to a native build
+
+### Limitations of this method
+
+- Expo Go app must be installed (not DAG Coach as a standalone icon)
+- The task-switcher shows "Expo Go", not "DAG Coach"
+- If the published URL changes, the link must be re-sent
+- iOS testers can also use this method (Expo Go is on the App Store too)
+
+---
+
+## METHOD B — Standalone APK (No Expo Go needed)
+
+Produces a real `.apk` file with the DAG Coach name and icon. Testers install it directly — no Expo Go required.
 
 ### Prerequisites
 
-You need a **free Expo account** at [expo.dev](https://expo.dev). Sign up takes 60 seconds.
-
-### Step 1 — Open a terminal in Replit
-
-Open the **Shell** tab in Replit (bottom panel).
-
-### Step 2 — Navigate to the app directory
+- Free account at https://expo.dev
+- Run these commands once from the Replit Shell:
 
 ```bash
 cd artifacts/dag-coach
-```
-
-### Step 3 — Install EAS CLI
-
-```bash
 npm install -g eas-cli
-```
-
-If that fails due to permissions, use:
-
-```bash
-npx eas-cli --version
-```
-
-(This uses `npx` to run without installing globally — works the same way.)
-
-### Step 4 — Log in to your Expo account
-
-```bash
-eas login
-```
-
-This prints a URL. Open it in your browser, log in, and the shell authenticates automatically.
-
-### Step 5 — Trigger the beta build
-
-```bash
+eas login          # opens browser OAuth — sign in with your Expo account
 eas build --platform android --profile preview
 ```
 
-On first run, EAS asks:
-- **"Would you like to create a new EAS project?"** → Yes
-- **"Generate a new Android Keystore?"** → Yes (EAS manages it — you don't need to do anything)
+When prompted:
+- "Create a new EAS project?" → **Yes**
+- "Generate a new Android Keystore?" → **Yes**
 
-The build queues on Expo's cloud servers. **It takes approximately 10–20 minutes.**
+Build takes **10–20 minutes** on Expo's servers (no local Android Studio needed).
 
-### Step 6 — Get the download link
+### After the build
 
-When the build finishes, EAS prints a URL like:
+EAS prints a shareable APK download URL, valid for 30 days. Send that URL to testers.
 
+### Tester installation steps (Android)
+
+1. Open the APK link in Chrome on their phone
+2. Tap **Download**
+3. After download, tap **Open**
+4. If Play Protect warns: tap **Install anyway**
+5. Find **DAG Coach** in the app drawer
+
+If they get "Install blocked":
+- Settings → Apps → Special app access → Install unknown apps → Chrome → Allow
+
+### Re-building after code changes
+
+```bash
+cd artifacts/dag-coach
+eas build --platform android --profile preview
 ```
-https://expo.dev/artifacts/eas/xxxxxxxxxxxxxx.apk
-```
 
-This link is valid for **30 days** and can be downloaded directly — no Expo account required for testers.
-
-You can also find it at **expo.dev → Your project → Builds**.
+EAS writes `extra.eas.projectId` into `app.json` after the first build — this is expected, leave it in place.
 
 ---
 
-## Part 2 — Distribute to testers
-
-### Option A — Direct APK link (recommended for 10 people)
-
-Send each tester the EAS download URL. They open it in their phone's browser and download the APK directly.
-
-### Option B — Download and share via WhatsApp / Google Drive
-
-1. Download the APK to your computer from the EAS link
-2. Upload it to Google Drive, Dropbox, or send directly via WhatsApp/email
-3. Testers download from there
-
----
-
-## Part 3 — Tester installation instructions
-
-**Send this section to your beta testers.**
-
----
-
-### Installing DAG Coach Beta on Android
-
-DAG Coach is distributed as a direct APK (it's not on the Play Store yet). You need to allow your phone to install apps from outside the Play Store. This is safe — it's a standard process for beta testing.
-
-#### Step 1 — Allow installation from your browser
-
-**Android 8 or newer (most phones since 2018):**
-
-1. Open **Settings**
-2. Tap **Apps** (or Application Manager)
-3. Tap the three-dot menu → **Special app access** → **Install unknown apps**
-4. Find your browser (Chrome, Firefox, or Samsung Internet)
-5. Toggle **"Allow from this source"** to ON
-
-**Older Android (before 8):**
-
-1. Open **Settings**
-2. Tap **Security** or **Privacy**
-3. Toggle **"Unknown sources"** to ON
-
-#### Step 2 — Download and install
-
-1. Open the link sent by your coach in your phone's browser
-2. Tap **Download** — the APK file saves to your Downloads folder
-3. When the download finishes, tap **Open** (or find `dagcoach.apk` in your Downloads)
-4. Tap **Install**
-5. If Google Play Protect shows a warning, tap **Install anyway** — this is normal for apps outside the Play Store
-
-#### Step 3 — Open DAG Coach
-
-Find **DAG Coach** in your app drawer. Tap to open.
-
-#### Step 4 — Create your account
-
-1. Tap **New rider? Create an account**
-2. Enter an email address (any email — this is stored locally, no verification email is sent)
-3. Enter a password (6+ characters — stored locally only)
-4. Tap **Create Account**
-5. Complete the short onboarding (name, goal, training days, hours per week)
-6. Your personalised training plan is generated immediately
-
----
-
-## Part 4 — Data storage and persistence
+## Part 3 — User Data Storage
 
 | Question | Answer |
-|---|---|
-| Where is data stored? | On your device only. Uses Android's AsyncStorage (app-private database) |
-| Does data survive closing the app? | Yes — persists indefinitely |
-| Does data survive a device restart? | Yes |
-| Does data survive installing a new APK (same package name)? | Yes — updates preserve all data |
-| Can two testers see each other's data? | No — each device is completely independent |
-| Is anything sent to a server? | No — no network calls, no analytics, no crash reporting |
-| What deletes data? | Uninstalling the app, or Settings → Apps → DAG Coach → Clear Data |
+|----------|--------|
+| Where is data stored? | `AsyncStorage` on the device (SQLite-backed, private to the app) |
+| Persists after app close? | ✅ Yes |
+| Persists after device restart? | ✅ Yes |
+| Persists after app update (same package)? | ✅ Yes |
+| Lost if app is uninstalled? | ✅ Yes — that clears the storage |
+| Shared between testers? | ❌ No — each device is completely independent |
+| Backed up to a server? | ❌ No — all data stays on-device |
 
-**Fresh user confirmation checklist:**
-1. Create account with any email + password ✓
-2. Complete 5-step onboarding (name, goal, days, hours) ✓
-3. Training plan generated immediately ✓
-4. Close app completely (swipe away from recents) ✓
-5. Reopen app — account and plan intact ✓
-6. Restart phone ✓
-7. Reopen app — still intact ✓
+### Confirming data persistence (fresh user flow)
+
+1. Open the app → complete onboarding (name, goal, training days, hours)
+2. Check the Home tab — training plan and next workout shown ✓
+3. Force-close the app
+4. Reopen — profile, plan, and history intact ✓
 
 ---
 
-## Part 5 — Limitations testers should know
+## Part 4 — Known Limitations
 
-| Limitation | Detail |
-|---|---|
-| **Local auth only** | Email/password is stored locally. Any password works to log back in — there is no server authentication. Don't use a real password you use elsewhere. |
-| **FTP defaults to 200w** | The onboarding sets FTP (cycling power baseline) to 200w. Testers can update it in Settings → Update my profile. |
-| **No plan regeneration UI** | Changing your goal or available days in Settings regenerates the plan automatically, but there's no explicit "regenerate" button. |
-| **Zwift export (workout details)** | The "Export to Zwift (.zwo)" button works on Android. It uses the Android share sheet to save or send the file. |
-| **No notifications** | Training reminders are not implemented in this beta. |
-| **No iCloud/Google account sync** | Data is device-only. If you reset or lose your phone, data is gone. |
-| **Beta APK link expires in 30 days** | The EAS download URL is valid for 30 days. Build a new one before it expires if needed. |
+Tell testers upfront:
+
+1. **Auth is simulated** — any password works for login; no server validates it. Ask testers not to reuse a real password
+2. **FTP defaults to 200w** — can be changed in Settings → Update my profile after onboarding
+3. **No push notifications** — testers won't receive training reminders
+4. **Expo Go branding** (Method A only) — the task-switcher shows "Expo Go" rather than "DAG Coach"; the APK method (Method B) shows proper branding
+5. **APK link expires in 30 days** (Method B) — re-run `eas build` to get a fresh link; tester data survives updates
+6. **Android only for APK** — iOS requires an Apple Developer account ($99/yr); iOS testers can use Method A (Expo Go)
 
 ---
 
-## Part 6 — Future builds
+## Part 5 — EAS Build Config Reference
 
-When you make changes and want to push an update:
-
-```bash
-cd artifacts/dag-coach
-eas build --platform android --profile preview
+```
+eas.json profile:  preview
+Build type:        APK (direct install)
+Distribution:      internal
+Platform:          android
+Package:           app.dagcoach.beta
+Version:           0.1.0
+versionCode:       1
 ```
 
-A new APK is produced. Testers download and install it on top of the existing install — **all their data is preserved** because the package name (`app.dagcoach.beta`) stays the same.
-
-To increment the version for a new build, update these two values in `app.json`:
-- `"version"` → e.g. `"0.2.0"`
-- `"android.versionCode"` → increment by 1 (e.g. `2`, `3`, etc.)
-
----
-
-## Troubleshooting
-
-**"App not installed" error on Android**  
-The APK may have downloaded incompletely. Delete it and re-download.
-
-**"Parse error" on install**  
-Same cause as above — corrupted download. Try again.
-
-**Play Protect blocks installation**  
-Tap "More details" → "Install anyway". This is normal for non-Play-Store apps.
-
-**Tester forgot their password**  
-Since auth is local, they can enter any password and it will work (authentication is simulated for this offline beta). They'll land on the same profile.
-
-**App crashes on launch**  
-Uninstall and reinstall. If it persists, capture a screenshot of the error and send to the developer.
-
----
-
-## App identifier summary
-
-| Field | Value |
-|---|---|
-| App name | DAG Coach |
-| Android package | `app.dagcoach.beta` |
-| Version | 0.1.0 Beta |
-| Version code | 1 |
-| EAS build profile | `preview` |
-| Build output | `.apk` (direct install) |
+Production AAB (Play Store) is pre-configured in the `production` profile when you're ready.
