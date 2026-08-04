@@ -15,6 +15,7 @@ import {
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { AppProvider, useApp } from '@/context/AppContext';
+import { ThemeProvider } from '@/context/ThemeContext';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -33,24 +34,20 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!mounted || isLoading) return;
     const seg = segments[0] as string | undefined;
-    const inTabs = seg === '(tabs)';
-    const inAuth = seg === 'login' || seg === 'create-account';
-    const inProfile = seg === 'rider-profile';
-    const inStack = STACK_SCREENS.includes(seg ?? '');
+    const inTabs       = seg === '(tabs)';
+    const inAuth       = seg === 'login' || seg === 'create-account';
+    const inOnboarding = seg === 'onboarding';
+    const inProfile    = seg === 'rider-profile';
+    const inStack      = STACK_SCREENS.includes(seg ?? '');
 
     if (!isLoggedIn && !inAuth) {
-      // Not logged in and not on an auth screen → send to login
+      // Not logged in → send to login
       router.replace('/login');
-    } else if (isLoggedIn && !profile && !inProfile) {
-      // Logged in but no profile completed — redirect unconditionally.
-      // This covers the race where expo-router restores (tabs) as the initial
-      // segment before isLoading clears, which previously bypassed the guard.
-      router.replace('/rider-profile');
+    } else if (isLoggedIn && !profile && !inOnboarding && !inProfile) {
+      // Logged in, no profile → new user onboarding
+      router.replace('/onboarding');
     } else if (isLoggedIn && profile && !inTabs && !inStack) {
-      // Profile exists but not yet on the main tab navigator → go home.
-      // This also handles first-time save: saveProfile() sets profile state,
-      // AuthGate fires while the user is still on /rider-profile, and this
-      // condition navigates them to (tabs) — no race condition.
+      // Profile complete, not yet on main tab navigator → go home
       router.replace('/(tabs)');
     }
   }, [mounted, isLoading, isLoggedIn, profile]);
@@ -58,7 +55,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   if (isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: '#0D0D0D', justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator color="#E85D04" size="large" />
+        <ActivityIndicator color="#FF2D8A" size="large" />
       </View>
     );
   }
@@ -69,7 +66,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 function RootLayoutNav() {
   return (
     <Stack>
-      <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="login"          options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding"     options={{ headerShown: false }} />
       <Stack.Screen
         name="create-account"
         options={{
@@ -147,11 +145,13 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
-              <AppProvider>
-                <AuthGate>
-                  <RootLayoutNav />
-                </AuthGate>
-              </AppProvider>
+              <ThemeProvider>
+                <AppProvider>
+                  <AuthGate>
+                    <RootLayoutNav />
+                  </AuthGate>
+                </AppProvider>
+              </ThemeProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>
