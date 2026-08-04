@@ -125,7 +125,7 @@ export default function HomeScreen() {
         </View>
         {profile && (
           <View style={s.ftpBadge}>
-            <Text style={s.ftpLabel}>FTP</Text>
+            <Text style={s.ftpLabel}>BASE</Text>
             <Text style={s.ftpValue}>{profile.ftp}w</Text>
           </View>
         )}
@@ -207,9 +207,9 @@ export default function HomeScreen() {
               <View style={s.stats}>
                 <StatBox label="Duration" value={formatDuration(todayWorkout.durationMins)} colors={c} />
                 <View style={s.statDivider} />
-                <StatBox label="TSS" value={String(todayWorkout.tss)} colors={c} />
+                <StatBox label="Load" value={String(todayWorkout.tss)} colors={c} />
                 <View style={s.statDivider} />
-                <StatBox label="IF" value={todayWorkout.estimatedIF.toFixed(2)} colors={c} />
+                <StatBox label="Intensity" value={todayWorkout.estimatedIF.toFixed(2)} colors={c} />
               </View>
               <View style={s.coachNote}>
                 <Feather name="message-square" size={14} color={c.primary} style={{ marginTop: 1 }} />
@@ -253,7 +253,7 @@ export default function HomeScreen() {
             <View style={s.nextStats}>
               <Text style={s.nextStat}>{formatDuration(nextWorkout.durationMins)}</Text>
               <Text style={s.nextStatDot}>·</Text>
-              <Text style={s.nextStat}>{nextWorkout.tss} TSS</Text>
+              <Text style={s.nextStat}>{nextWorkout.tss} load</Text>
             </View>
           </View>
         </>

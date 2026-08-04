@@ -462,7 +462,7 @@ export default function OnboardingScreen() {
 
 // ── Styles ─────────────────────────────────────────────────────────────────
 
-function makeStyles(c: ReturnType<typeof import('@/hooks/useColors').useColors>, insets: any) {
+function makeStyles(c: any, insets: any) {
   return StyleSheet.create({
     root: {
       flex: 1,

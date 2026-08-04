@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
@@ -40,6 +41,10 @@ export default function CompleteRideScreen() {
       <View style={s.empty}>
         <Feather name="calendar" size={40} color={c.mutedForeground} />
         <Text style={s.emptyTitle}>No workout found</Text>
+        <Text style={s.emptySub}>We couldn't find a workout for this day. Head back and try again.</Text>
+        <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
+          <Text style={s.backBtnText}>Go Back</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -70,6 +75,7 @@ export default function CompleteRideScreen() {
   }
 
   return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
       {/* Ride summary */}
       <View style={s.rideSummary}>
@@ -140,6 +146,7 @@ export default function CompleteRideScreen() {
 
       <View style={{ height: 32 }} />
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

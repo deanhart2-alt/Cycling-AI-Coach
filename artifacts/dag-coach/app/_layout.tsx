@@ -15,7 +15,7 @@ import {
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { AppProvider, useApp } from '@/context/AppContext';
-import { ThemeProvider } from '@/context/ThemeContext';
+import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -25,6 +25,7 @@ const STACK_SCREENS = ['todays-ride', 'workout-details', 'complete-ride'];
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { isLoading, isLoggedIn, profile } = useApp();
+  const { isDark } = useTheme();
   const segments = useSegments();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -41,20 +42,17 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     const inStack      = STACK_SCREENS.includes(seg ?? '');
 
     if (!isLoggedIn && !inAuth) {
-      // Not logged in → send to login
       router.replace('/login');
     } else if (isLoggedIn && !profile && !inOnboarding && !inProfile) {
-      // Logged in, no profile → new user onboarding
       router.replace('/onboarding');
     } else if (isLoggedIn && profile && !inTabs && !inStack) {
-      // Profile complete, not yet on main tab navigator → go home
       router.replace('/(tabs)');
     }
   }, [mounted, isLoading, isLoggedIn, profile]);
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#0D0D0D', justifyContent: 'center', alignItems: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: isDark ? '#0D0D0D' : '#F4F4F6', justifyContent: 'center', alignItems: 'center' }}>
         <ActivityIndicator color="#FF2D8A" size="large" />
       </View>
     );
@@ -64,61 +62,27 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 }
 
 function RootLayoutNav() {
+  const { isDark } = useTheme();
+  const headerBg   = isDark ? '#0D0D0D' : '#F4F4F6';
+  const headerTint = isDark ? '#FFFFFF' : '#1A1A1A';
+
   return (
-    <Stack>
-      <Stack.Screen name="login"          options={{ headerShown: false }} />
-      <Stack.Screen name="onboarding"     options={{ headerShown: false }} />
-      <Stack.Screen
-        name="create-account"
-        options={{
-          title: 'Create Account',
-          headerStyle: { backgroundColor: '#0D0D0D' },
-          headerTintColor: '#FFFFFF',
-          headerBackTitle: 'Back',
-          headerShadowVisible: false,
-        }}
-      />
-      <Stack.Screen
-        name="rider-profile"
-        options={{
-          title: 'Your Profile',
-          headerStyle: { backgroundColor: '#0D0D0D' },
-          headerTintColor: '#FFFFFF',
-          headerBackTitle: 'Back',
-          headerShadowVisible: false,
-        }}
-      />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="todays-ride"
-        options={{
-          title: "Today's Ride",
-          headerStyle: { backgroundColor: '#0D0D0D' },
-          headerTintColor: '#FFFFFF',
-          headerBackTitle: 'Back',
-          headerShadowVisible: false,
-        }}
-      />
-      <Stack.Screen
-        name="workout-details"
-        options={{
-          title: 'Workout Details',
-          headerStyle: { backgroundColor: '#0D0D0D' },
-          headerTintColor: '#FFFFFF',
-          headerBackTitle: 'Back',
-          headerShadowVisible: false,
-        }}
-      />
-      <Stack.Screen
-        name="complete-ride"
-        options={{
-          title: 'Complete Ride',
-          headerStyle: { backgroundColor: '#0D0D0D' },
-          headerTintColor: '#FFFFFF',
-          headerBackTitle: 'Back',
-          headerShadowVisible: false,
-        }}
-      />
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: headerBg },
+        headerTintColor: headerTint,
+        headerBackTitle: 'Back',
+        headerShadowVisible: false,
+      }}
+    >
+      <Stack.Screen name="login"           options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding"      options={{ headerShown: false }} />
+      <Stack.Screen name="create-account"  options={{ title: 'Create Account' }} />
+      <Stack.Screen name="rider-profile"   options={{ title: 'Your Profile' }} />
+      <Stack.Screen name="(tabs)"          options={{ headerShown: false }} />
+      <Stack.Screen name="todays-ride"     options={{ title: "Today's Ride" }} />
+      <Stack.Screen name="workout-details" options={{ title: 'Workout Details' }} />
+      <Stack.Screen name="complete-ride"   options={{ title: 'Log Ride' }} />
     </Stack>
   );
 }

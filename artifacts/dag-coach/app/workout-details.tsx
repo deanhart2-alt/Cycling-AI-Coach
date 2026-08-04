@@ -52,12 +52,22 @@ export default function WorkoutDetailsScreen() {
 
   const s = makeStyles(c);
 
-  if (!workout || workout.type === 'rest') {
+  if (!workout) {
+    return (
+      <View style={s.empty}>
+        <Feather name="calendar" size={40} color={c.mutedForeground} />
+        <Text style={s.emptyTitle}>Nothing here</Text>
+        <Text style={s.emptySub}>No workout found for this day.</Text>
+      </View>
+    );
+  }
+
+  if (workout.type === 'rest') {
     return (
       <View style={s.empty}>
         <Feather name="moon" size={40} color={c.mutedForeground} />
         <Text style={s.emptyTitle}>Rest Day</Text>
-        <Text style={s.emptySub}>Nothing here — it's a rest day. Step away from the app and enjoy it.</Text>
+        <Text style={s.emptySub}>Nothing to do here — it's a rest day. Step away from the app and enjoy it.</Text>
       </View>
     );
   }
