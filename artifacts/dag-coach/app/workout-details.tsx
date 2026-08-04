@@ -225,7 +225,7 @@ function IntervalStat({ icon, label, value, colors: c }: { icon: string; label: 
 function makeStyles(c: any) {
   return StyleSheet.create({
     root:    { flex: 1, backgroundColor: c.background },
-    content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
+    content: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 40 },
     empty: {
       flex: 1, backgroundColor: c.background,
       alignItems: 'center', justifyContent: 'center',
@@ -264,11 +264,11 @@ function makeStyles(c: any) {
     },
 
     intervalCard: {
-      flexDirection: 'row', backgroundColor: c.card, borderRadius: 12,
+      flexDirection: 'row', backgroundColor: c.card, borderRadius: 14,
       borderWidth: 1, borderColor: c.border, marginBottom: 10, overflow: 'hidden',
     },
     intervalBar:     { width: 4 },
-    intervalContent: { flex: 1, padding: 14 },
+    intervalContent: { flex: 1, padding: 16 },
     intervalHeader: {
       flexDirection: 'row', justifyContent: 'space-between',
       alignItems: 'flex-start', marginBottom: 6,
@@ -286,9 +286,9 @@ function makeStyles(c: any) {
     intervalStats:   { flexDirection: 'row', gap: 24 },
 
     nutritionCard: {
-      flexDirection: 'row', gap: 10, backgroundColor: c.card,
-      borderRadius: 12, padding: 14, borderWidth: 1, borderColor: c.border,
-      marginBottom: 14,
+      flexDirection: 'row', gap: 12, backgroundColor: c.card,
+      borderRadius: 14, padding: 16, borderWidth: 1, borderColor: c.border,
+      marginBottom: 16,
     },
     nutritionText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: 19 },
   });

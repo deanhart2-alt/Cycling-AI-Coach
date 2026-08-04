@@ -98,7 +98,7 @@ export default function SettingsScreen() {
       <View style={s.section}>
         <SettingRow
           icon="user"
-          label="Edit Rider Profile"
+          label="Update my profile"
           onPress={() => router.push('/rider-profile')}
           colors={c}
           showChevron
@@ -198,8 +198,8 @@ function makeStyles(c: any, insets: any) {
     screenTitle: { fontSize: 26, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginBottom: 24 },
     profileCard: {
       flexDirection: 'row', alignItems: 'center', backgroundColor: c.card,
-      borderRadius: 14, padding: 16, marginBottom: 12,
-      borderWidth: 1, borderColor: c.border, gap: 14,
+      borderRadius: 16, padding: 20, marginBottom: 16,
+      borderWidth: 1, borderColor: c.border, gap: 16,
     },
     profileAvatar: {
       width: 52, height: 52, borderRadius: 26,
@@ -210,8 +210,8 @@ function makeStyles(c: any, insets: any) {
     profileName: { fontSize: 18, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' },
     profileMeta: { fontSize: 13, color: c.mutedForeground, marginTop: 2, fontFamily: 'Inter_400Regular' },
     statsRow: {
-      flexDirection: 'row', backgroundColor: c.card, borderRadius: 12,
-      marginBottom: 24, borderWidth: 1, borderColor: c.border, paddingVertical: 14,
+      flexDirection: 'row', backgroundColor: c.card, borderRadius: 14,
+      marginBottom: 28, borderWidth: 1, borderColor: c.border, paddingVertical: 18,
     },
     statBox: { flex: 1, alignItems: 'center' },
     statValue: { fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' },
@@ -219,19 +219,19 @@ function makeStyles(c: any, insets: any) {
     statDivider: { width: 1, backgroundColor: c.border },
     sectionLabel: {
       fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
-      letterSpacing: 1.5, marginBottom: 8, fontFamily: 'Inter_600SemiBold',
+      letterSpacing: 1.5, marginBottom: 12, fontFamily: 'Inter_600SemiBold',
     },
     section: {
-      backgroundColor: c.card, borderRadius: 12,
-      borderWidth: 1, borderColor: c.border, overflow: 'hidden', marginBottom: 20,
+      backgroundColor: c.card, borderRadius: 14,
+      borderWidth: 1, borderColor: c.border, overflow: 'hidden', marginBottom: 24,
     },
     infoCard: {
-      backgroundColor: c.card, borderRadius: 12,
-      borderWidth: 1, borderColor: c.border, overflow: 'hidden', marginBottom: 20,
+      backgroundColor: c.card, borderRadius: 14,
+      borderWidth: 1, borderColor: c.border, overflow: 'hidden', marginBottom: 24,
     },
     logoutBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-      paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: c.destructive + '44',
+      paddingVertical: 18, borderRadius: 14, borderWidth: 1, borderColor: c.destructive + '44',
       backgroundColor: c.destructive + '11', marginTop: 8,
     },
     logoutText: { fontSize: 15, color: c.destructive, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },

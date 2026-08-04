@@ -143,7 +143,7 @@ export default function PlannerScreen() {
 
   return (
     <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-      <Text style={s.screenTitle}>Weekly Planner</Text>
+      <Text style={s.screenTitle}>Your Week</Text>
 
       <Text style={s.weekLabel}>THIS WEEK</Text>
       {thisWeekDays.map(d => renderDay(d, false))}
@@ -171,7 +171,7 @@ function makeStyles(c: any, insets: any) {
     },
     screenTitle: {
       fontSize: 26, fontWeight: '700' as const, color: c.foreground,
-      fontFamily: 'Inter_700Bold', marginBottom: 24,
+      fontFamily: 'Inter_700Bold', marginBottom: 32,
     },
     weekLabel: {
       fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
@@ -186,9 +186,9 @@ function makeStyles(c: any, insets: any) {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: c.card,
-      borderRadius: 12,
-      padding: 14,
-      marginBottom: 8,
+      borderRadius: 14,
+      padding: 16,
+      marginBottom: 10,
       borderWidth: 1,
       borderColor: c.border,
     },

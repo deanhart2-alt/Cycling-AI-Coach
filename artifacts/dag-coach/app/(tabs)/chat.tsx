@@ -151,7 +151,7 @@ function makeStyles(c: any, insets: any) {
     root: { flex: 1, backgroundColor: c.background },
     header: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 20, paddingBottom: 14,
+      paddingHorizontal: 20, paddingBottom: 16,
       borderBottomWidth: 1, borderBottomColor: c.border,
       backgroundColor: c.background,
     },
@@ -166,12 +166,12 @@ function makeStyles(c: any, insets: any) {
     onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.success },
     listContent: {
       paddingHorizontal: 16,
-      paddingTop: 8,
-      paddingBottom: 8,
+      paddingTop: 12,
+      paddingBottom: 12,
     },
     msgRow: {
       flexDirection: 'row',
-      marginVertical: 4,
+      marginVertical: 6,
       alignItems: 'flex-end',
     },
     msgRowCoach: { justifyContent: 'flex-start' },
@@ -184,9 +184,9 @@ function makeStyles(c: any, insets: any) {
     avatarText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' as const, fontFamily: 'Inter_700Bold' },
     bubble: {
       maxWidth: '80%',
-      borderRadius: 16,
+      borderRadius: 18,
       paddingHorizontal: 14,
-      paddingVertical: 10,
+      paddingVertical: 12,
     },
     bubbleCoach: {
       backgroundColor: c.card,

@@ -39,7 +39,7 @@ function typeLabel(type: string): string {
 
 const CHECKIN_OPTIONS = [
   { key: 'great',         label: 'Ready to push',  color: '#30D158' },
-  { key: 'good',          label: 'Feeling good',   color: '#FF9500' },
+  { key: 'good',          label: 'Feeling good',   color: '#FF5A00' },
   { key: 'tired',         label: 'A bit tired',    color: '#FF6B35' },
   { key: 'not_feeling_it', label: 'Not feeling it', color: '#FF453A' },
 ] as const;
@@ -295,22 +295,22 @@ function makeStyles(c: any, insets: any) {
     ftpValue: { fontSize: 16, fontWeight: '700' as const, color: c.primary, fontFamily: 'Inter_700Bold' },
     sectionTitle: {
       fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
-      letterSpacing: 1.5, marginBottom: 12, fontFamily: 'Inter_600SemiBold',
+      letterSpacing: 1.5, marginBottom: 14, fontFamily: 'Inter_600SemiBold',
     },
 
     // ── Check-in ─────────────────────────────────────────────────────────
     checkinCard: {
-      backgroundColor: c.card, borderRadius: 14, padding: 16,
-      borderWidth: 1, borderColor: c.border, marginBottom: 24,
+      backgroundColor: c.card, borderRadius: 16, padding: 20,
+      borderWidth: 1, borderColor: c.border, marginBottom: 28,
     },
     checkinPrompt: {
       fontSize: 14, color: c.foreground, fontFamily: 'Inter_500Medium',
       fontWeight: '500' as const, marginBottom: 12,
     },
-    checkinOptions: { gap: 8 },
+    checkinOptions: { gap: 10 },
     checkinOption: {
       flexDirection: 'row', alignItems: 'center', gap: 10,
-      backgroundColor: c.secondary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14,
+      backgroundColor: c.secondary, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 16,
       borderWidth: 1,
     },
     checkinOptionDot: { width: 10, height: 10, borderRadius: 5 },

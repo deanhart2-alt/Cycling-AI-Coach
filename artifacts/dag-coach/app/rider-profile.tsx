@@ -209,10 +209,10 @@ export default function RiderProfileScreen() {
     <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
 
       {/* Header */}
-      <Text style={s.pageTitle}>{isEditing ? 'Edit your profile' : 'Tell your coach about yourself'}</Text>
+      <Text style={s.pageTitle}>{isEditing ? 'Update your profile' : 'Tell your coach about yourself'}</Text>
       <Text style={s.pageSub}>
         {isEditing
-          ? 'Update your details and your plan will refresh.'
+          ? 'Make any changes below and your plan will update automatically.'
           : 'Your answers shape a plan built around your real life — not a perfect version of it.'}
       </Text>
 
@@ -489,7 +489,7 @@ function SectionHeader({ title, subtitle, icon, colors }: {
   title: string; subtitle?: string; icon?: string; colors: any;
 }) {
   return (
-    <View style={{ marginTop: 28, marginBottom: 10 }}>
+    <View style={{ marginTop: 36, marginBottom: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {icon && <Feather name={icon as any} size={13} color={colors.primary} />}
         <Text style={{
@@ -523,7 +523,7 @@ function FieldRow({ label, children, colors, last }: {
 }) {
   return (
     <View style={{
-      padding: 14,
+      padding: 18,
       borderBottomWidth: last ? 0 : 1,
       borderBottomColor: colors.border,
     }}>
@@ -590,16 +590,16 @@ function makeStyles(colors: any, insets: any) {
     root: { flex: 1, backgroundColor: colors.background },
     content: {
       paddingHorizontal: 20,
-      paddingTop: 20,
+      paddingTop: 28,
       paddingBottom: Platform.OS === 'web' ? 34 : insets.bottom + 20,
     },
     pageTitle: {
       fontSize: 26, fontWeight: '700' as const, color: colors.foreground,
-      fontFamily: 'Inter_700Bold', marginBottom: 8,
+      fontFamily: 'Inter_700Bold', marginBottom: 10,
     },
     pageSub: {
       fontSize: 14, color: colors.mutedForeground, fontFamily: 'Inter_400Regular',
-      lineHeight: 20, marginBottom: 4,
+      lineHeight: 20, marginBottom: 10,
     },
     input: {
       color: colors.foreground, fontSize: 15, fontFamily: 'Inter_400Regular', paddingVertical: 2,
@@ -616,10 +616,10 @@ function makeStyles(colors: any, insets: any) {
     unitBtnActive: { backgroundColor: colors.primary },
     unitBtnText: { fontSize: 13, color: colors.mutedForeground, fontFamily: 'Inter_500Medium' },
     unitBtnTextActive: { color: colors.primaryForeground, fontWeight: '600' as const },
-    radioList: { gap: 8 },
+    radioList: { gap: 12 },
     radioCard: {
       flexDirection: 'row', alignItems: 'flex-start', gap: 14,
-      backgroundColor: colors.card, borderRadius: 12, padding: 14,
+      backgroundColor: colors.card, borderRadius: 14, padding: 18,
       borderWidth: 1, borderColor: colors.border,
     },
     radioCardSelected: { borderColor: colors.primary, backgroundColor: colors.primary + '0D' },
@@ -637,8 +637,8 @@ function makeStyles(colors: any, insets: any) {
     inlineRadio: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     inlineRadioText: { fontSize: 14, color: colors.mutedForeground, fontFamily: 'Inter_400Regular', flex: 1 },
     saveBtn: {
-      backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 16,
-      alignItems: 'center', marginTop: 28,
+      backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 20,
+      alignItems: 'center', marginTop: 36,
     },
     saveBtnDisabled: { opacity: 0.6 },
     saveBtnText: { color: colors.primaryForeground, fontSize: 16, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold' },

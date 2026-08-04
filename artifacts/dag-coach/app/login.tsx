@@ -102,7 +102,7 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     },
     header: {
       alignItems: 'center',
-      marginBottom: 52,
+      marginBottom: 64,
     },
     logo: {
       fontSize: 52,
@@ -126,10 +126,10 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       fontFamily: 'Inter_400Regular',
     },
     form: {
-      gap: 14,
+      gap: 20,
     },
     field: {
-      gap: 6,
+      gap: 8,
     },
     label: {
       fontSize: 13,
@@ -142,7 +142,7 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       color: colors.foreground,
       borderRadius: 10,
       paddingHorizontal: 16,
-      paddingVertical: 14,
+      paddingVertical: 16,
       fontSize: 16,
       borderWidth: 1,
       borderColor: colors.border,
@@ -150,8 +150,8 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     },
     btn: {
       backgroundColor: colors.primary,
-      borderRadius: 10,
-      paddingVertical: 16,
+      borderRadius: 12,
+      paddingVertical: 18,
       alignItems: 'center',
       marginTop: 6,
     },

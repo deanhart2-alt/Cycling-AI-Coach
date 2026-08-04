@@ -155,7 +155,7 @@ function StatItem({ label, value, colors: c }: { label: string; value: string; c
 function makeStyles(c: any) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: c.background },
-    content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
+    content: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 40 },
     empty: { flex: 1, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 },
     emptyTitle: { fontSize: 20, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
     emptySub: { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular', lineHeight: 20 },
@@ -174,20 +174,20 @@ function makeStyles(c: any) {
     },
     statDivider: { width: 1, backgroundColor: c.border },
     notesCard: {
-      backgroundColor: c.card, borderRadius: 14, padding: 16,
-      borderWidth: 1, borderColor: c.border, marginBottom: 12,
+      backgroundColor: c.card, borderRadius: 16, padding: 20,
+      borderWidth: 1, borderColor: c.border, marginBottom: 14,
     },
     notesHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
     notesLabel: { fontSize: 13, fontWeight: '600' as const, color: c.primary, fontFamily: 'Inter_600SemiBold' },
     notesText: { fontSize: 14, color: c.foreground, lineHeight: 21, fontFamily: 'Inter_400Regular' },
     detailsBtn: {
       flexDirection: 'row', alignItems: 'center', backgroundColor: c.card,
-      borderRadius: 14, padding: 16, gap: 12, borderWidth: 1, borderColor: c.border, marginBottom: 12,
+      borderRadius: 16, padding: 18, gap: 12, borderWidth: 1, borderColor: c.border, marginBottom: 14,
     },
     detailsBtnText: { flex: 1, fontSize: 15, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
     completeBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-      backgroundColor: c.primary, borderRadius: 14, paddingVertical: 16, gap: 10, marginTop: 4,
+      backgroundColor: c.primary, borderRadius: 16, paddingVertical: 20, gap: 10, marginTop: 4,
     },
     completeBtnText: { fontSize: 16, fontWeight: '600' as const, color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' },
     completedStub: {

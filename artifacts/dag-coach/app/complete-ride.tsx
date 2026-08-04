@@ -148,8 +148,8 @@ function makeStyles(c: any) {
     root: { flex: 1, backgroundColor: c.background },
     content: {
       paddingHorizontal: 20,
-      paddingTop: 20,
-      paddingBottom: Platform.OS === 'web' ? 34 : 20,
+      paddingTop: 28,
+      paddingBottom: Platform.OS === 'web' ? 40 : 28,
     },
     empty: {
       flex: 1, backgroundColor: c.background,
@@ -169,10 +169,10 @@ function makeStyles(c: any) {
     rideSummaryText: { fontSize: 14, color: c.primary, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
     question: { fontSize: 19, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginBottom: 4 },
     questionSub: { fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginBottom: 16 },
-    feelingList: { gap: 8, marginBottom: 28 },
+    feelingList: { gap: 10, marginBottom: 32 },
     feelingCard: {
       flexDirection: 'row', alignItems: 'center', gap: 14,
-      backgroundColor: c.card, borderRadius: 12, padding: 14,
+      backgroundColor: c.card, borderRadius: 14, padding: 16,
       borderWidth: 1, borderColor: c.border,
     },
     feelingCardSelected: { borderColor: c.primary, backgroundColor: c.primary + '0D' },
@@ -193,7 +193,7 @@ function makeStyles(c: any) {
     charCount: { fontSize: 11, color: c.mutedForeground, textAlign: 'right' as const, marginTop: 4, marginBottom: 24, fontFamily: 'Inter_400Regular' },
     submitBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-      backgroundColor: c.primary, borderRadius: 14, paddingVertical: 16,
+      backgroundColor: c.primary, borderRadius: 16, paddingVertical: 20,
     },
     submitBtnDisabled: { opacity: 0.5 },
     submitBtnText: { fontSize: 16, fontWeight: '600' as const, color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' },
