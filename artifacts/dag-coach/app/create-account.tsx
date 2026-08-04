@@ -35,7 +35,7 @@ export default function CreateAccountScreen() {
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
         <Text style={s.title}>Create your account</Text>
-        <Text style={s.sub}>You'll set up your rider profile next.</Text>
+        <Text style={s.sub}>Next, we'll ask a few questions and build your first training plan around your life.</Text>
 
         <View style={s.form}>
           <View style={s.field}>

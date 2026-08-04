@@ -49,7 +49,7 @@ export default function CompleteRideScreen() {
       <View style={s.empty}>
         <Feather name="check-circle" size={48} color={c.success} />
         <Text style={s.emptyTitle}>Ride already logged</Text>
-        <Text style={s.emptySub}>This workout has been marked complete. Great work!</Text>
+        <Text style={s.emptySub}>You've already logged this one. Great work — enjoy the rest of your day.</Text>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
           <Text style={s.backBtnText}>Go Back</Text>
         </TouchableOpacity>

@@ -213,7 +213,7 @@ export default function RiderProfileScreen() {
       <Text style={s.pageSub}>
         {isEditing
           ? 'Make any changes below and your plan will update automatically.'
-          : 'Your answers shape a plan built around your real life — not a perfect version of it.'}
+          : 'Takes a few minutes. Your answers shape a plan built around your real life — not a perfect version of it.'}
       </Text>
 
       {/* ── About you ── */}
@@ -280,7 +280,7 @@ export default function RiderProfileScreen() {
       {/* ── FTP ── */}
       <SectionHeader title="Your power (optional)" colors={colors} />
       <Card colors={colors}>
-        <FieldRow label="FTP — Functional Threshold Power (watts)" colors={colors} last>
+        <FieldRow label="FTP — your one-hour power (watts)" colors={colors} last>
           <TextInput style={s.input} placeholder="e.g. 220 — leave at 200 if you're not sure"
             placeholderTextColor={colors.mutedForeground}
             value={ftp} onChangeText={setFtp} keyboardType="number-pad" returnKeyType="next" />

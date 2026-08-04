@@ -77,18 +77,18 @@ export default function TodaysRideScreen() {
       <View style={s.statsCard}>
         <StatItem label="Duration" value={formatDuration(workout.durationMins)} colors={c} />
         <View style={s.statDivider} />
-        <StatItem label="TSS" value={String(workout.tss)} colors={c} />
+        <StatItem label="Load" value={String(workout.tss)} colors={c} />
         <View style={s.statDivider} />
-        <StatItem label="IF" value={workout.estimatedIF.toFixed(2)} colors={c} />
+        <StatItem label="Intensity" value={workout.estimatedIF.toFixed(2)} colors={c} />
         <View style={s.statDivider} />
-        <StatItem label="FTP %" value={`${Math.round(workout.estimatedIF * 100)}%`} colors={c} />
+        <StatItem label="Effort" value={`${Math.round(workout.estimatedIF * 100)}%`} colors={c} />
       </View>
 
       {/* Session Objective */}
       <View style={s.notesCard}>
         <View style={s.notesHeader}>
           <Feather name="target" size={16} color={c.mutedForeground} />
-          <Text style={[s.notesLabel, { color: c.mutedForeground }]}>Session Objective</Text>
+          <Text style={[s.notesLabel, { color: c.mutedForeground }]}>What this session trains</Text>
         </View>
         <Text style={s.notesText}>{workout.coachingObjective}</Text>
       </View>

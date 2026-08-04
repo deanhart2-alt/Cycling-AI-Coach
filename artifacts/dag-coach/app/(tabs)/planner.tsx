@@ -123,7 +123,7 @@ export default function PlannerScreen() {
             <View style={s.dayStats}>
               <Text style={[s.dayStat, isPast && !done && s.dayStatPast]}>{formatDuration(workout.durationMins)}</Text>
               <Text style={s.dayStatDot}>·</Text>
-              <Text style={[s.dayStat, isPast && !done && s.dayStatPast]}>{workout.tss} TSS</Text>
+              <Text style={[s.dayStat, isPast && !done && s.dayStatPast]}>{workout.tss} load</Text>
             </View>
           )}
         </View>

@@ -90,9 +90,9 @@ export default function WorkoutDetailsScreen() {
       <View style={s.summaryCard}>
         <SummaryItem label="Duration" value={formatDuration(workout.durationMins)} colors={c} />
         <View style={s.summaryDivider} />
-        <SummaryItem label="Est. TSS" value={String(workout.tss)} colors={c} />
+        <SummaryItem label="Est. Load" value={String(workout.tss)} colors={c} />
         <View style={s.summaryDivider} />
-        <SummaryItem label="Est. IF" value={workout.estimatedIF.toFixed(2)} colors={c} />
+        <SummaryItem label="Intensity" value={workout.estimatedIF.toFixed(2)} colors={c} />
       </View>
 
       {/* Export to Zwift */}
@@ -135,7 +135,7 @@ export default function WorkoutDetailsScreen() {
       </View>
 
       {/* Intervals */}
-      <Text style={s.sectionTitle}>WORKOUT STRUCTURE</Text>
+      <Text style={s.sectionTitle}>YOUR SESSION</Text>
 
       {allIntervals.map((item, idx) => {
         const { interval, kind } = item;

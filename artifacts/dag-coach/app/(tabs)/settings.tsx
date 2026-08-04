@@ -88,7 +88,7 @@ export default function SettingsScreen() {
           <View style={s.statDivider} />
           <View style={s.statBox}>
             <Text style={s.statValue}>{totalTSS}</Text>
-            <Text style={s.statLabel}>Total TSS</Text>
+            <Text style={s.statLabel}>Total Load</Text>
           </View>
         </View>
       )}
