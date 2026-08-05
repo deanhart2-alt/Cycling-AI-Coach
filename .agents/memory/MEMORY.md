@@ -1,4 +1,4 @@
 - [Theme context and color system](theme-context.md) — ThemeProvider must wrap entire app; useColors() depends on it; both dark/light palettes live in colors.ts
 - [Onboarding flow architecture](onboarding-flow.md) — 5-step wizard collects name/goal/days/hours with sensible defaults for the rest; rider-profile.tsx stays for full edit from Settings
 - [Supabase + Expo setup](supabase-expo-setup.md) — createClient crashes on empty URL; guard with isSupabaseConfigured; restart workflow after adding secrets; auth via onAuthStateChange only
-- [Design token system](design-tokens.md) — constants/design.ts exports D object; all screens import it for consistent radius/spacing/typography
+- [DAG Design System](dag-design-system.md) — theme.ts + components/dag/ barrel; colour hierarchy rules, AppContext/ThemeContext confirmed APIs, secondary screens still on old system

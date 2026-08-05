@@ -1,0 +1,95 @@
+/**
+ * ProfileCard — hero gradient card showing rider identity.
+ *
+ * Rules:
+ *   • Uses HeroCard styling (gradient background).
+ *   • Counts as the one HeroCard on the Settings screen.
+ */
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Feather } from '@expo/vector-icons';
+import { T } from '@/constants/theme';
+
+interface ProfileCardProps {
+  name:    string;
+  goal:    string;
+  onEdit?: () => void;
+}
+
+export function ProfileCard({ name, goal, onEdit }: ProfileCardProps) {
+  const initial = name ? name.charAt(0).toUpperCase() : '?';
+
+  return (
+    <LinearGradient
+      colors={T.colors.gradient as [string, string, string]}
+      start={T.colors.gradientStart}
+      end={T.colors.gradientEnd}
+      style={s.card}
+    >
+      <View style={s.avatar}>
+        <Text style={s.avatarText}>{initial}</Text>
+      </View>
+      <View style={s.info}>
+        <Text style={s.name}>{name}</Text>
+        <Text style={s.goal}>{goal}</Text>
+      </View>
+      {onEdit ? (
+        <TouchableOpacity style={s.editBtn} onPress={onEdit} hitSlop={8}>
+          <Feather name="edit-2" size={15} color={T.colors.white} />
+        </TouchableOpacity>
+      ) : null}
+    </LinearGradient>
+  );
+}
+
+const s = StyleSheet.create({
+  card: {
+    borderRadius:  T.radius.xl,
+    padding:       T.space.lg,
+    flexDirection: 'row',
+    alignItems:    'center',
+    gap:           T.space.md,
+    marginBottom:  T.space.md,
+    shadowColor:   T.shadow.hero.shadowColor,
+    shadowOffset:  T.shadow.hero.shadowOffset,
+    shadowOpacity: T.shadow.hero.shadowOpacity,
+    shadowRadius:  T.shadow.hero.shadowRadius,
+    elevation:     T.shadow.hero.elevation,
+  },
+  avatar: {
+    width:           54,
+    height:          54,
+    borderRadius:    27,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    alignItems:      'center',
+    justifyContent:  'center',
+  },
+  avatarText: {
+    fontSize:   22,
+    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
+    color:      T.colors.white,
+  },
+  info: { flex: 1 },
+  name: {
+    fontSize:   18,
+    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
+    color:      T.colors.white,
+  },
+  goal: {
+    fontSize:   13,
+    fontFamily: 'Inter_400Regular',
+    color:      'rgba(255,255,255,0.8)',
+    marginTop:  2,
+  },
+  editBtn: {
+    width:           36,
+    height:          36,
+    borderRadius:    18,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+    alignItems:      'center',
+    justifyContent:  'center',
+  },
+});

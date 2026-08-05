@@ -1,165 +1,114 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TextInput,
-  TouchableOpacity, Platform, ActivityIndicator, Keyboard,
+  View, Text, TextInput, TouchableOpacity, FlatList,
+  KeyboardAvoidingView, Platform, StyleSheet, ActivityIndicator,
 } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import { useColors } from '@/hooks/useColors';
+import {
+  useFonts,
+  Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
+} from '@expo-google-fonts/inter';
+
 import { useApp, ChatMessage } from '@/context/AppContext';
-import * as Haptics from 'expo-haptics';
-import { D, DAG } from '@/constants/design';
+import { T } from '@/constants/theme';
+import { CoachBubble, StatusBadge } from '@/components/dag';
 
-/**
- * Brand colour roles in Chat:
- *   Rider bubbles → solid orange fill (#FF6A00)
- *   Coach bubbles → dark filled card with pink left accent edge
- *   Coach avatar  → pink (#FF007F)
- *   Online dot    → yellow (#FFD400) — no green
- *   Send button   → pink (#FF007F) when active
- */
-
-const WELCOME: ChatMessage = {
-  id: 'welcome',
-  role: 'coach',
-  content: "Hi — I'm your DAG Coach. Talk to me about training, how your legs are feeling, or anything else that's on your mind. I'm always here.",
-  timestamp: 0,
-};
-
-const TAB_BAR_BASE = Platform.select({ web: 84, default: 49 }) ?? 49;
-
-function formatTime(ts: number): string {
-  if (ts === 0) return '';
-  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
+// ── Screen ────────────────────────────────────────────────────────────────────
 
 export default function ChatScreen() {
-  const c = useColors();
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
+  });
   const insets = useSafeAreaInsets();
-  const { chatMessages, sendMessage, profile } = useApp();
-  const [text, setText] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
-  const listRef = useRef<FlatList>(null);
+  const { chatMessages: messages, sendMessage, isLoading } = useApp();
 
-  const allMessages: ChatMessage[] = [WELCOME, ...chatMessages];
-  const reversed = [...allMessages].reverse();
+  const [text, setText]       = useState('');
+  const listRef               = useRef<FlatList<ChatMessage>>(null);
+  const inputRef              = useRef<TextInput>(null);
 
-  const scrollToLatest = (animated = true) => {
-    listRef.current?.scrollToOffset({ offset: 0, animated });
-  };
-
+  // Scroll to bottom when new messages arrive
   useEffect(() => {
-    const willShow = Keyboard.addListener('keyboardWillShow', () => scrollToLatest(true));
-    const didShow  = Keyboard.addListener('keyboardDidShow',  () => scrollToLatest(true));
-    return () => { willShow.remove(); didShow.remove(); };
-  }, []);
-
-  const prevLenRef = useRef(chatMessages.length);
-  useEffect(() => {
-    if (chatMessages.length !== prevLenRef.current) {
-      const last = chatMessages[chatMessages.length - 1];
-      if (last?.role === 'coach') setIsTyping(false);
-      scrollToLatest(true);
+    if (messages.length > 0) {
+      setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
     }
-    prevLenRef.current = chatMessages.length;
-  }, [chatMessages]);
+  }, [messages.length]);
 
   async function handleSend() {
-    const msg = text.trim();
-    if (!msg) return;
+    const trimmed = text.trim();
+    if (!trimmed || isLoading) return;
     setText('');
-    setIsTyping(true);
-    scrollToLatest(true);
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    await sendMessage(msg);
+    await sendMessage(trimmed);
   }
 
-  const inputBarBottom =
-    TAB_BAR_BASE + (Platform.OS !== 'web' ? insets.bottom : 0) + 8;
-
-  const s = makeStyles(c, insets);
-
-  function renderMessage({ item }: { item: ChatMessage }) {
-    const isCoach = item.role === 'coach';
-    return (
-      <View style={[s.msgRow, isCoach ? s.msgRowCoach : s.msgRowUser]}>
-        {isCoach && (
-          <View style={s.coachAvatar}>
-            <Text style={s.coachAvatarText}>D</Text>
-          </View>
-        )}
-        <View style={[s.bubble, isCoach ? s.bubbleCoach : s.bubbleUser]}>
-          <Text style={[s.bubbleText, isCoach ? s.bubbleTextCoach : s.bubbleTextUser]}>
-            {item.content}
-          </Text>
-          {item.timestamp > 0 && (
-            <Text style={[s.timestamp, !isCoach && s.timestampUser]}>
-              {formatTime(item.timestamp)}
-            </Text>
-          )}
-        </View>
-      </View>
-    );
-  }
-
-  const TypingIndicator = () => (
-    <View style={[s.msgRow, s.msgRowCoach]}>
-      <View style={s.coachAvatar}>
-        <Text style={s.coachAvatarText}>D</Text>
-      </View>
-      <View style={[s.bubble, s.bubbleCoach, s.typingBubble]}>
-        <ActivityIndicator size="small" color={DAG.orange} />
-      </View>
-    </View>
-  );
+  if (!fontsLoaded) return null;
 
   return (
     <KeyboardAvoidingView
-      style={s.root}
-      behavior={Platform.OS === 'android' ? 'height' : 'padding'}
+      style={[s.root, { backgroundColor: T.colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={0}
     >
-      {/* ── Header ── */}
-      <View style={[s.header, { paddingTop: Platform.OS === 'web' ? 67 : insets.top + 10 }]}>
-        <View style={s.headerLeft}>
-          <View style={s.headerAvatar}>
-            <Text style={s.headerAvatarText}>D</Text>
-          </View>
-          <View>
-            <Text style={s.headerTitle}>DAG Coach</Text>
-            <Text style={s.headerSub}>Your cycling coach</Text>
-          </View>
+      {/* ── Header ──────────────────────────────────────────────────────── */}
+      <View style={[s.header, { paddingTop: insets.top + 12 }]}>
+        <View style={s.headerAvatar}>
+          <Text style={s.headerAvatarText}>D</Text>
         </View>
-        {/* Online indicator — yellow, not green */}
-        <View style={s.onlineIndicator}>
-          <View style={s.onlineDot} />
-          <Text style={s.onlineText}>Online</Text>
+        <View style={s.headerInfo}>
+          <Text style={s.headerName}>DAG Coach</Text>
+          <StatusBadge label="Online" dot />
         </View>
       </View>
 
-      {/* ── Messages ── */}
-      <FlatList
-        ref={listRef}
-        data={reversed}
-        keyExtractor={item => item.id}
-        renderItem={renderMessage}
-        inverted
-        contentContainerStyle={s.listContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="none"
-        ListHeaderComponent={isTyping ? <TypingIndicator /> : null}
-      />
+      {/* ── Messages ────────────────────────────────────────────────────── */}
+      {messages.length === 0 ? (
+        <View style={s.empty}>
+          <View style={s.emptyAvatar}>
+            <Text style={s.emptyAvatarText}>D</Text>
+          </View>
+          <Text style={s.emptyTitle}>Your DAG Coach</Text>
+          <Text style={s.emptySub}>
+            Ask me anything about your training — pacing, recovery, nutrition, goals.
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          ref={listRef}
+          data={messages}
+          keyExtractor={m => m.id}
+          contentContainerStyle={s.list}
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item }) => (
+            <CoachBubble
+              role={item.role as 'coach' | 'user'}
+              content={item.content}
+              timestamp={item.timestamp}
+            />
+          )}
+          ListFooterComponent={
+            isLoading ? (
+              <View style={s.typingRow}>
+                <View style={s.typingAvatar}>
+                  <Text style={s.typingAvatarText}>D</Text>
+                </View>
+                <View style={s.typingBubble}>
+                  <ActivityIndicator size="small" color={T.colors.orange} />
+                </View>
+              </View>
+            ) : null
+          }
+        />
+      )}
 
-      {/* ── Input bar ── */}
-      <View style={[s.inputBar, { paddingBottom: inputBarBottom }]}>
+      {/* ── Input ───────────────────────────────────────────────────────── */}
+      <View style={[s.inputRow, { paddingBottom: insets.bottom + 8 }]}>
         <TextInput
+          ref={inputRef}
           style={s.input}
-          placeholder={`Ask your coach, ${profile?.name?.split(' ')[0] ?? 'rider'}…`}
-          placeholderTextColor={c.mutedForeground}
           value={text}
           onChangeText={setText}
+          placeholder="Message your coach…"
+          placeholderTextColor={T.colors.textDim}
           multiline
           maxLength={500}
           returnKeyType="send"
@@ -167,106 +116,146 @@ export default function ChatScreen() {
           blurOnSubmit={false}
         />
         <TouchableOpacity
-          style={[s.sendBtn, text.trim() ? s.sendBtnActive : s.sendBtnDisabled]}
+          style={[s.sendBtn, text.trim() ? s.sendBtnActive : s.sendBtnInactive]}
           onPress={handleSend}
-          disabled={!text.trim()}
-          activeOpacity={0.75}
+          disabled={!text.trim() || isLoading}
+          activeOpacity={0.8}
         >
-          <Feather name="send" size={17} color={text.trim() ? '#FFFFFF' : c.mutedForeground} />
+          <Feather name="send" size={17} color={T.colors.white} />
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
   );
 }
 
-function makeStyles(c: any, insets: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: c.background },
+// ── Styles ────────────────────────────────────────────────────────────────────
 
-    // ── Header ────────────────────────────────────────────────────────────
-    header: {
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 20, paddingBottom: 14,
-      borderBottomWidth: 1, borderBottomColor: c.border,
-      backgroundColor: c.card,
-    },
-    headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    headerAvatar: {
-      width: 42, height: 42, borderRadius: 21,
-      backgroundColor: DAG.orange,      // orange surface — avatar is not interactive
-      alignItems: 'center', justifyContent: 'center',
-    },
-    headerAvatarText: {
-      color: '#FFFFFF', fontSize: 17, fontWeight: '700' as const, fontFamily: 'Inter_700Bold',
-    },
-    headerTitle: { fontSize: 15, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
-    headerSub:   { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
-    onlineIndicator: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    onlineDot:   { width: 8, height: 8, borderRadius: 4, backgroundColor: DAG.yellow },
-    onlineText:  { fontSize: 12, color: DAG.yellow, fontFamily: 'Inter_600SemiBold', fontWeight: '600' as const },
+const s = StyleSheet.create({
+  root: { flex: 1 },
 
-    // ── Message list ──────────────────────────────────────────────────────
-    listContent: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 },
-    msgRow: { flexDirection: 'row', marginVertical: 5, alignItems: 'flex-end' },
-    msgRowCoach: { justifyContent: 'flex-start' },
-    msgRowUser:  { justifyContent: 'flex-end'   },
+  // Header
+  header: {
+    flexDirection: 'row',
+    alignItems:    'center',
+    gap:           T.space.md,
+    paddingHorizontal: T.space.lg,
+    paddingBottom: T.space.md,
+    borderBottomWidth:  StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(255,255,255,0.06)',
+  },
+  headerAvatar: {
+    width:           42,
+    height:          42,
+    borderRadius:    21,
+    backgroundColor: T.colors.orange,   // orange surface — not interactive
+    alignItems:      'center',
+    justifyContent:  'center',
+  },
+  headerAvatarText: {
+    fontSize:   16,
+    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
+    color:      T.colors.white,
+  },
+  headerInfo: { gap: 3 },
+  headerName: {
+    ...T.type.body,
+    fontFamily: 'Inter_600SemiBold',
+    fontWeight: '600',
+    lineHeight: 18,
+  },
 
-    // Coach avatar — orange surface (not interactive, so not pink)
-    coachAvatar: {
-      width: 30, height: 30, borderRadius: 15,
-      backgroundColor: DAG.orange,
-      alignItems: 'center', justifyContent: 'center',
-      marginRight: 8, marginBottom: 2,
-    },
-    coachAvatarText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' as const, fontFamily: 'Inter_700Bold' },
+  // Empty state
+  empty: {
+    flex:            1,
+    alignItems:      'center',
+    justifyContent:  'center',
+    gap:             T.space.md,
+    paddingHorizontal: 40,
+  },
+  emptyAvatar: {
+    width:           72,
+    height:          72,
+    borderRadius:    36,
+    backgroundColor: T.colors.orange,
+    alignItems:      'center',
+    justifyContent:  'center',
+    marginBottom:    T.space.sm,
+  },
+  emptyAvatarText: {
+    fontSize:   28,
+    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
+    color:      T.colors.white,
+  },
+  emptyTitle: { ...T.type.heading, textAlign: 'center' },
+  emptySub:   { ...T.type.body, textAlign: 'center', color: T.colors.textMuted, lineHeight: 22 },
 
-    // Bubbles
-    bubble: { maxWidth: '80%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 11 },
+  // Messages list
+  list: { paddingVertical: T.space.lg },
 
-    // Coach bubble — dark card with pink left accent
-    bubbleCoach: {
-      backgroundColor: '#181818',
-      borderLeftWidth: 3,
-      borderLeftColor: DAG.pink,
-      borderBottomLeftRadius: 4,
-    },
+  // Typing indicator
+  typingRow: {
+    flexDirection:     'row',
+    alignItems:        'flex-end',
+    gap:               8,
+    paddingHorizontal: T.space.lg,
+    marginBottom:      T.space.md,
+  },
+  typingAvatar: {
+    width:           30,
+    height:          30,
+    borderRadius:    15,
+    backgroundColor: T.colors.orange,
+    alignItems:      'center',
+    justifyContent:  'center',
+  },
+  typingAvatarText: {
+    fontSize:   12,
+    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
+    color:      T.colors.white,
+  },
+  typingBubble: {
+    backgroundColor:       '#1A1A1A',
+    borderRadius:          T.radius.md,
+    borderBottomLeftRadius: T.radius.xs,
+    padding:               T.space.md,
+    borderLeftWidth:       3,
+    borderLeftColor:       T.colors.orange,
+    minWidth:              60,
+    alignItems:            'center',
+  },
 
-    // Rider bubble — solid orange
-    bubbleUser: {
-      backgroundColor: DAG.orange,
-      borderBottomRightRadius: 4,
-    },
-
-    typingBubble: { paddingVertical: 14, paddingHorizontal: 18 },
-    bubbleText:       { fontSize: 14, lineHeight: 21, fontFamily: 'Inter_400Regular' },
-    bubbleTextCoach:  { color: '#FFFFFF' },
-    bubbleTextUser:   { color: '#FFFFFF' },
-    timestamp:        { fontSize: 10, color: c.mutedForeground, marginTop: 5, fontFamily: 'Inter_400Regular' },
-    timestampUser:    { textAlign: 'right' as const, color: 'rgba(255,255,255,0.6)' },
-
-    // ── Input bar ─────────────────────────────────────────────────────────
-    inputBar: {
-      flexDirection: 'row', alignItems: 'flex-end',
-      paddingHorizontal: 16, paddingTop: 10,
-      borderTopWidth: 1, borderTopColor: DAG.orange + '55',  // orange border — no grey
-      backgroundColor: c.card,
-      gap: 10,
-    },
-    input: {
-      flex: 1,
-      backgroundColor: '#1A1A1A',
-      borderRadius: D.radius.xl,
-      paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
-      color: '#FFFFFF',
-      fontSize: 15, maxHeight: 100,
-      borderWidth: 1, borderColor: DAG.orange + '44',  // subtle orange border
-      fontFamily: 'Inter_400Regular',
-    },
-    sendBtn: {
-      width: 42, height: 42, borderRadius: 21,
-      alignItems: 'center', justifyContent: 'center',
-    },
-    sendBtnActive:   { backgroundColor: DAG.pink },
-    sendBtnDisabled: { backgroundColor: '#1A1A1A' },
-  });
-}
+  // Input
+  inputRow: {
+    flexDirection:     'row',
+    alignItems:        'flex-end',
+    gap:               T.space.sm,
+    paddingHorizontal: T.space.lg,
+    paddingTop:        T.space.sm,
+    borderTopWidth:    StyleSheet.hairlineWidth,
+    borderTopColor:    'rgba(255,255,255,0.06)',
+  },
+  input: {
+    flex:            1,
+    backgroundColor: T.colors.surface,
+    borderRadius:    T.radius.lg,
+    paddingHorizontal: T.space.md,
+    paddingVertical: T.space.sm,
+    color:           T.colors.white,
+    fontFamily:      'Inter_400Regular',
+    fontSize:        15,
+    maxHeight:       100,
+    minHeight:       44,
+  },
+  sendBtn: {
+    width:           44,
+    height:          44,
+    borderRadius:    T.radius.md,
+    alignItems:      'center',
+    justifyContent:  'center',
+  },
+  sendBtnActive:   { backgroundColor: T.colors.pink   },    // pink = interactive action
+  sendBtnInactive: { backgroundColor: T.colors.surface },
+});
