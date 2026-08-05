@@ -9,13 +9,16 @@ import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp, ChatMessage } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
-import { D } from '@/constants/design';
+import { D, DAG } from '@/constants/design';
 
-// Brand colour roles:
-//  Rider bubbles → c.primary  (#FF2D8A — pink)
-//  Coach bubbles → orange left-accent on elevated charcoal
-//  Coach avatar  → c.accent   (#FF5A00 — orange)
-//  Online / send → c.success  (#30D158 — green)
+/**
+ * Brand colour roles in Chat:
+ *   Rider bubbles → solid orange fill (#FF6A00)
+ *   Coach bubbles → dark filled card with pink left accent edge
+ *   Coach avatar  → pink (#FF007F)
+ *   Online dot    → yellow (#FFD400) — no green
+ *   Send button   → pink (#FF007F) when active
+ */
 
 const WELCOME: ChatMessage = {
   id: 'welcome',
@@ -28,8 +31,7 @@ const TAB_BAR_BASE = Platform.select({ web: 84, default: 49 }) ?? 49;
 
 function formatTime(ts: number): string {
   if (ts === 0) return '';
-  const d = new Date(ts);
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
 export default function ChatScreen() {
@@ -107,7 +109,7 @@ export default function ChatScreen() {
         <Text style={s.coachAvatarText}>D</Text>
       </View>
       <View style={[s.bubble, s.bubbleCoach, s.typingBubble]}>
-        <ActivityIndicator size="small" color={c.accent} />
+        <ActivityIndicator size="small" color={DAG.orange} />
       </View>
     </View>
   );
@@ -129,6 +131,7 @@ export default function ChatScreen() {
             <Text style={s.headerSub}>Your cycling coach</Text>
           </View>
         </View>
+        {/* Online indicator — yellow, not green */}
         <View style={s.onlineIndicator}>
           <View style={s.onlineDot} />
           <Text style={s.onlineText}>Online</Text>
@@ -185,110 +188,85 @@ function makeStyles(c: any, insets: any) {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
       paddingHorizontal: 20, paddingBottom: 14,
       borderBottomWidth: 1, borderBottomColor: c.border,
-      backgroundColor: c.card,              // slightly elevated from bg
+      backgroundColor: c.card,
     },
     headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     headerAvatar: {
       width: 42, height: 42, borderRadius: 21,
-      backgroundColor: c.accent,            // orange — coach colour
+      backgroundColor: DAG.pink,        // pink — primary brand colour
       alignItems: 'center', justifyContent: 'center',
-      borderWidth: 2, borderColor: c.accent + '60',
     },
     headerAvatarText: {
       color: '#FFFFFF', fontSize: 17, fontWeight: '700' as const, fontFamily: 'Inter_700Bold',
     },
-    headerTitle: {
-      fontSize: 15, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold',
-    },
-    headerSub: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
+    headerTitle: { fontSize: 15, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
+    headerSub:   { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
     onlineIndicator: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.success },
-    onlineText: { fontSize: 12, color: c.success, fontFamily: 'Inter_500Medium' },
+    onlineDot:   { width: 8, height: 8, borderRadius: 4, backgroundColor: DAG.yellow },
+    onlineText:  { fontSize: 12, color: DAG.yellow, fontFamily: 'Inter_600SemiBold', fontWeight: '600' as const },
 
     // ── Message list ──────────────────────────────────────────────────────
-    listContent: {
-      paddingHorizontal: 16,
-      paddingTop: 16,
-      paddingBottom: 12,
-    },
-    msgRow: {
-      flexDirection: 'row',
-      marginVertical: 5,
-      alignItems: 'flex-end',
-    },
+    listContent: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 },
+    msgRow: { flexDirection: 'row', marginVertical: 5, alignItems: 'flex-end' },
     msgRowCoach: { justifyContent: 'flex-start' },
     msgRowUser:  { justifyContent: 'flex-end'   },
 
-    // Coach avatar (inline) — orange
+    // Coach avatar — pink
     coachAvatar: {
       width: 30, height: 30, borderRadius: 15,
-      backgroundColor: c.accent,
+      backgroundColor: DAG.pink,
       alignItems: 'center', justifyContent: 'center',
       marginRight: 8, marginBottom: 2,
     },
-    coachAvatarText: {
-      color: '#FFFFFF', fontSize: 13, fontWeight: '700' as const, fontFamily: 'Inter_700Bold',
-    },
+    coachAvatarText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' as const, fontFamily: 'Inter_700Bold' },
 
     // Bubbles
-    bubble: {
-      maxWidth: '78%',
-      borderRadius: 18,
-      paddingHorizontal: 14,
-      paddingVertical: 11,
-    },
+    bubble: { maxWidth: '80%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 11 },
+
+    // Coach bubble — dark card with pink left accent
     bubbleCoach: {
-      backgroundColor: c.secondary,        // elevated charcoal
-      borderWidth: 1,
-      borderColor: c.border,
+      backgroundColor: '#181818',
       borderLeftWidth: 3,
-      borderLeftColor: c.accent,           // orange left-accent bar
+      borderLeftColor: DAG.pink,
       borderBottomLeftRadius: 4,
-      borderTopLeftRadius: 14,
     },
+
+    // Rider bubble — solid orange
     bubbleUser: {
-      backgroundColor: c.primary,          // pink — rider colour
+      backgroundColor: DAG.orange,
       borderBottomRightRadius: 4,
     },
+
     typingBubble: { paddingVertical: 14, paddingHorizontal: 18 },
-    bubbleText: { fontSize: 14, lineHeight: 21, fontFamily: 'Inter_400Regular' },
-    bubbleTextCoach: { color: c.foreground },
-    bubbleTextUser:  { color: '#FFFFFF' },
-    timestamp: {
-      fontSize: 10, color: c.mutedForeground, marginTop: 5, fontFamily: 'Inter_400Regular',
-    },
-    timestampUser: { textAlign: 'right' as const, color: 'rgba(255,255,255,0.55)' },
+    bubbleText:       { fontSize: 14, lineHeight: 21, fontFamily: 'Inter_400Regular' },
+    bubbleTextCoach:  { color: '#FFFFFF' },
+    bubbleTextUser:   { color: '#FFFFFF' },
+    timestamp:        { fontSize: 10, color: c.mutedForeground, marginTop: 5, fontFamily: 'Inter_400Regular' },
+    timestampUser:    { textAlign: 'right' as const, color: 'rgba(255,255,255,0.6)' },
 
     // ── Input bar ─────────────────────────────────────────────────────────
     inputBar: {
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      paddingHorizontal: 16,
-      paddingTop: 10,
-      borderTopWidth: 1,
-      borderTopColor: c.border,
-      backgroundColor: c.card,            // elevated charcoal above bg
+      flexDirection: 'row', alignItems: 'flex-end',
+      paddingHorizontal: 16, paddingTop: 10,
+      borderTopWidth: 1, borderTopColor: DAG.orange + '55',  // orange border — no grey
+      backgroundColor: c.card,
       gap: 10,
     },
     input: {
       flex: 1,
-      backgroundColor: c.secondary,
+      backgroundColor: '#1A1A1A',
       borderRadius: D.radius.xl,
-      paddingHorizontal: 16,
-      paddingTop: 10,
-      paddingBottom: 10,
-      color: c.foreground,
-      fontSize: 15,
-      maxHeight: 100,
-      borderWidth: 1,
-      borderColor: c.border,
+      paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
+      color: '#FFFFFF',
+      fontSize: 15, maxHeight: 100,
+      borderWidth: 1, borderColor: DAG.orange + '44',  // subtle orange border
       fontFamily: 'Inter_400Regular',
     },
     sendBtn: {
       width: 42, height: 42, borderRadius: 21,
       alignItems: 'center', justifyContent: 'center',
     },
-    sendBtnActive:   { backgroundColor: c.primary },  // pink when ready
-    sendBtnDisabled: { backgroundColor: c.secondary },
+    sendBtnActive:   { backgroundColor: DAG.pink },
+    sendBtnDisabled: { backgroundColor: '#1A1A1A' },
   });
 }

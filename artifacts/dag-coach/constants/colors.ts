@@ -1,58 +1,71 @@
+/**
+ * DAG Coach brand palette.
+ * Approved colours: Black · White · Pink · Orange · Yellow
+ * Gradient: #FF007F → #FF6A00 → #FFD400
+ *
+ * NEVER use: green, blue, purple, red, or grey as a feature colour.
+ * Grey is permitted ONLY for disabled/secondary text (mutedForeground).
+ */
+
 const colors = {
-  /** Light palette — clean, premium, white-card surface */
+  /** Light palette */
   light: {
-    text:                 '#1A1A1A',
-    tint:                 '#FF2D8A',
-    background:           '#F4F4F6',
-    foreground:           '#1A1A1A',
+    text:                 '#050505',
+    tint:                 '#FF007F',
+    background:           '#F5F5F5',
+    foreground:           '#050505',
     card:                 '#FFFFFF',
-    cardForeground:       '#1A1A1A',
-    primary:              '#FF2D8A',
+    cardForeground:       '#050505',
+    primary:              '#FF007F',   // pink
     primaryForeground:    '#FFFFFF',
-    secondary:            '#EFEFEF',
-    secondaryForeground:  '#1A1A1A',
-    muted:                '#EFEFEF',
-    mutedForeground:      '#6B6B6B',
-    accent:               '#FF5A00',
+    secondary:            '#F0F0F0',
+    secondaryForeground:  '#050505',
+    muted:                '#EEEEEE',
+    mutedForeground:      '#666666',   // grey — secondary/disabled only
+    accent:               '#FF6A00',   // orange
     accentForeground:     '#FFFFFF',
-    destructive:          '#FF3B30',
-    destructiveForeground:'#FFFFFF',
-    border:               '#E4E4E7',
-    input:                '#EFEFEF',
-    success:              '#34C759',
+    yellow:               '#FFD400',   // yellow
+    yellowForeground:     '#050505',   // dark text on yellow
+    border:               '#E8E8E8',
+    input:                '#F0F0F0',
+    // Alias tokens — map to brand colours so existing screens compile
+    success:              '#FF6A00',   // orange (replaces green for completion states)
+    destructive:          '#FF007F',   // pink (replaces red for error states)
   },
 
-  /** Dark palette — DAG brand: layered charcoal, white text, pink/orange/green accents */
+  /** Dark palette — DAG premium dark */
   dark: {
     text:                 '#FFFFFF',
-    tint:                 '#FF2D8A',
-    background:           '#111113',   // layered charcoal — not pure black
+    tint:                 '#FF007F',
+    background:           '#050505',   // near-black
     foreground:           '#FFFFFF',
-    card:                 '#1C1C1E',   // elevated charcoal card
+    card:                 '#111111',   // filled dark card
     cardForeground:       '#FFFFFF',
-    primary:              '#FF2D8A',   // brand colour 1 — hot pink
+    primary:              '#FF007F',   // brand pink
     primaryForeground:    '#FFFFFF',
-    secondary:            '#252527',   // secondary surface
-    secondaryForeground:  '#E5E5E5',
-    muted:                '#1C1C1E',
-    mutedForeground:      '#9A9A9E',   // improved contrast vs #888
-    accent:               '#FF5A00',   // brand colour 2 — orange
+    secondary:            '#1A1A1A',   // secondary surface
+    secondaryForeground:  '#FFFFFF',
+    muted:                '#1A1A1A',
+    mutedForeground:      '#888888',   // grey — secondary/disabled text only
+    accent:               '#FF6A00',   // brand orange
     accentForeground:     '#FFFFFF',
-    destructive:          '#FF453A',
-    destructiveForeground:'#FFFFFF',
-    border:               '#2D2D30',   // slightly lighter charcoal border
-    input:                '#1C1C1E',
-    success:              '#30D158',   // brand colour 3 — green
+    yellow:               '#FFD400',   // brand yellow
+    yellowForeground:     '#050505',   // dark text on yellow
+    border:               '#1E1E1E',   // very subtle — use sparingly
+    input:                '#151515',
+    // Alias tokens — map to brand colours so existing screens compile
+    success:              '#FF6A00',   // orange (replaces green for completion states)
+    destructive:          '#FF007F',   // pink (replaces red for error states)
   },
 
-  /** Training zone colours — used for interval bars, legend chips */
+  /** Training zone colours — interval bars only, not used for card backgrounds */
   zones: {
-    recovery:  '#60A5FA',
-    endurance: '#4ADE80',
-    tempo:     '#FFEA00',
-    threshold: '#FF5A00',
-    vo2max:    '#FF2D8A',
-    rest:      '#3A3A3C',
+    recovery:  '#FF6A00',   // orange (no blue)
+    endurance: '#FF007F',   // pink (no green)
+    tempo:     '#FFD400',   // yellow
+    threshold: '#FF6A00',   // orange
+    vo2max:    '#FF007F',   // pink
+    rest:      '#333333',   // dark neutral
   },
 
   radius: 12,

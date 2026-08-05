@@ -11,7 +11,7 @@ import { useColors } from '@/hooks/useColors';
 import { useTheme } from '@/context/ThemeContext';
 import { useApp } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
-import { D } from '@/constants/design';
+import { D, DAG } from '@/constants/design';
 
 const APP_VERSION = '1.0.0 Beta';
 
@@ -55,26 +55,20 @@ export default function SettingsScreen() {
 
   function handleContactSupport() {
     const email = 'support@dagcoach.app';
-    const subject = 'DAG Coach Support';
-    const url = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+    const url = `mailto:${email}?subject=${encodeURIComponent('DAG Coach Support')}`;
     Linking.canOpenURL(url).then(can => {
-      if (can) {
-        Linking.openURL(url);
-      } else {
-        Alert.alert('Contact Support', `Email us at:\n${email}`);
-      }
+      if (can) Linking.openURL(url);
+      else Alert.alert('Contact Support', `Email us at:\n${email}`);
     });
   }
 
   function handlePrivacyPolicy() {
-    Alert.alert(
-      'Privacy Policy',
+    Alert.alert('Privacy Policy',
       'DAG Coach is built with your privacy in mind.\n\n' +
-      '• All your data — profile, workouts, ride history, and chat — stays entirely on your device.\n\n' +
+      '• All your data stays entirely on your device.\n\n' +
       '• Nothing is sent to any external server.\n\n' +
-      '• We do not collect analytics, usage data, or any personal information.\n\n' +
-      '• Signing out permanently deletes all data from your device.\n\n' +
-      'If you have questions, contact us at support@dagcoach.app.',
+      '• We do not collect analytics or personal information.\n\n' +
+      '• Signing out permanently deletes all data from your device.',
       [{ text: 'Close', style: 'cancel' }]
     );
   }
@@ -98,12 +92,12 @@ export default function SettingsScreen() {
     <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
       <Text style={s.screenTitle}>Settings</Text>
 
-      {/* ── Profile card with gradient ── */}
+      {/* ── Profile card — DAG gradient hero ── */}
       {profile && (
         <LinearGradient
-          colors={[c.primary + '28', c.accent + '18', c.card]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+          colors={DAG.gradient}
+          start={DAG.start}
+          end={DAG.end}
           style={s.profileCard}
         >
           <View style={s.avatar}>
@@ -113,44 +107,41 @@ export default function SettingsScreen() {
             <Text style={s.profileName}>{profile.name}</Text>
             <Text style={s.profileGoal}>{GOAL_LABELS[profile.goal] ?? 'Cycling coach'}</Text>
           </View>
-          <TouchableOpacity
-            style={s.editBtn}
-            onPress={() => router.push('/rider-profile')}
-            hitSlop={8}
-          >
-            <Feather name="edit-2" size={15} color={c.primary} />
+          <TouchableOpacity style={s.editBtn} onPress={() => router.push('/rider-profile')} hitSlop={8}>
+            <Feather name="edit-2" size={15} color="#FFFFFF" />
           </TouchableOpacity>
         </LinearGradient>
       )}
 
-      {/* ── Stats strip ── */}
+      {/* ── Three individual stat tiles ── */}
       {profile && (
-        <View style={s.statsRow}>
-          <View style={s.statBox}>
-            <Text style={[s.statValue, { color: c.accent }]}>{profile.ftp}w</Text>
-            <Text style={s.statLabel}>Base Power</Text>
+        <View style={s.statTiles}>
+          {/* Base Power — pink */}
+          <View style={[s.statTile, { backgroundColor: DAG.pink }]}>
+            <Text style={s.statTileValue}>{profile.ftp}w</Text>
+            <Text style={s.statTileLabel}>Base Power</Text>
           </View>
-          <View style={s.statDivider} />
-          <View style={s.statBox}>
-            <Text style={[s.statValue, { color: c.primary }]}>{totalRides}</Text>
-            <Text style={s.statLabel}>Rides Done</Text>
+          {/* Rides Done — orange */}
+          <View style={[s.statTile, { backgroundColor: DAG.orange }]}>
+            <Text style={s.statTileValue}>{totalRides}</Text>
+            <Text style={s.statTileLabel}>Rides Done</Text>
           </View>
-          <View style={s.statDivider} />
-          <View style={s.statBox}>
-            <Text style={[s.statValue, { color: c.success }]}>{totalLoad}</Text>
-            <Text style={s.statLabel}>Total Load</Text>
+          {/* Total Load — yellow */}
+          <View style={[s.statTile, { backgroundColor: DAG.yellow }]}>
+            <Text style={[s.statTileValue, { color: DAG.black }]}>{totalLoad}</Text>
+            <Text style={[s.statTileLabel, { color: DAG.black + 'CC' }]}>Total Load</Text>
           </View>
         </View>
       )}
 
-      {/* ── Plan summary ── */}
+      {/* ── Your Plan — separate filled cards ── */}
       {profile && (
         <>
           <Text style={s.sectionLabel}>YOUR PLAN</Text>
-          <View style={s.infoCard}>
-            <InfoRow label="Goal"          value={GOAL_LABELS[profile.goal] ?? profile.goal} accent={c.primary} colors={c} />
-            <InfoRow label="Weekly hours"  value={`${profile.weeklyHours}h`}                  accent={c.accent}  colors={c} />
-            <InfoRow label="Training days" value={`${profile.daysAvailable.length} days`}      accent={c.success} colors={c} last />
+          <View style={s.planCards}>
+            <PlanCard label="Goal"          value={GOAL_LABELS[profile.goal] ?? profile.goal} accent={DAG.pink} />
+            <PlanCard label="Weekly hours"  value={`${profile.weeklyHours}h`}                  accent={DAG.orange} />
+            <PlanCard label="Training days" value={`${profile.daysAvailable.length} days`}      accent={DAG.yellow} dark />
           </View>
         </>
       )}
@@ -159,13 +150,11 @@ export default function SettingsScreen() {
       <Text style={s.sectionLabel}>TRAINING</Text>
       <View style={s.section}>
         <SettingRow
-          icon="user"
-          iconColor={c.primary}
+          icon="user" iconBg={DAG.pink}
           label="Update my profile"
           sub="Edit your goal, availability and power"
           onPress={() => router.push('/rider-profile')}
-          colors={c}
-          showChevron
+          colors={c} showChevron
         />
       </View>
 
@@ -174,8 +163,8 @@ export default function SettingsScreen() {
       <View style={s.section}>
         <View style={s.preferenceRow}>
           <View style={s.prefLeft}>
-            <View style={[s.iconBox, { backgroundColor: c.accent + '22' }]}>
-              <Feather name="moon" size={15} color={c.accent} />
+            <View style={[s.iconBox, { backgroundColor: DAG.orange + '30' }]}>
+              <Feather name="moon" size={15} color={DAG.orange} />
             </View>
             <View style={s.prefText}>
               <Text style={s.prefLabel}>Dark mode</Text>
@@ -185,15 +174,15 @@ export default function SettingsScreen() {
           <Switch
             value={isDark}
             onValueChange={toggleDarkMode}
-            trackColor={{ true: c.primary, false: c.border }}
+            trackColor={{ true: DAG.pink, false: '#333333' }}
             thumbColor="#FFFFFF"
           />
         </View>
 
         <View style={[s.preferenceRow, s.prefLast]}>
           <View style={s.prefLeft}>
-            <View style={[s.iconBox, { backgroundColor: c.accent + '22' }]}>
-              <Feather name="sliders" size={15} color={c.accent} />
+            <View style={[s.iconBox, { backgroundColor: DAG.orange + '30' }]}>
+              <Feather name="sliders" size={15} color={DAG.orange} />
             </View>
             <View style={s.prefText}>
               <Text style={s.prefLabel}>Units</Text>
@@ -220,33 +209,16 @@ export default function SettingsScreen() {
       {/* ── Support ── */}
       <Text style={s.sectionLabel}>SUPPORT</Text>
       <View style={s.section}>
-        <SettingRow
-          icon="mail"
-          iconColor={c.primary}
-          label="Contact Support"
-          sub="Get help with the app or your training"
-          onPress={handleContactSupport}
-          colors={c}
-          showChevron
-        />
-        <SettingRow
-          icon="shield"
-          iconColor={c.success}
-          label="Privacy Policy"
-          sub="All data stays on your device"
-          onPress={handlePrivacyPolicy}
-          colors={c}
-          showChevron
-          last
-        />
+        <SettingRow icon="mail"   iconBg={DAG.pink}   label="Contact Support" sub="Get help with the app or your training" onPress={handleContactSupport} colors={c} showChevron />
+        <SettingRow icon="shield" iconBg={DAG.orange}  label="Privacy Policy"  sub="All data stays on your device"         onPress={handlePrivacyPolicy}  colors={c} showChevron last />
       </View>
 
       {/* ── App ── */}
       <Text style={s.sectionLabel}>APP</Text>
       <View style={s.section}>
         <View style={s.versionRow}>
-          <View style={[s.iconBox, { backgroundColor: c.accent + '18' }]}>
-            <Feather name="zap" size={15} color={c.accent} />
+          <View style={[s.iconBox, { backgroundColor: DAG.yellow + '30' }]}>
+            <Feather name="zap" size={15} color={DAG.yellow} />
           </View>
           <View style={s.prefText}>
             <Text style={s.prefLabel}>DAG Coach</Text>
@@ -255,7 +227,7 @@ export default function SettingsScreen() {
         </View>
       </View>
 
-      {/* ── Sign Out ── neutral, no red ── */}
+      {/* ── Sign Out — no red ── */}
       <TouchableOpacity style={s.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
         <Feather name="log-out" size={16} color={c.mutedForeground} />
         <Text style={s.logoutText}>Sign Out</Text>
@@ -268,22 +240,33 @@ export default function SettingsScreen() {
 
 // ── Sub-components ──────────────────────────────────────────────────────────
 
-function SettingRow({ icon, iconColor, label, sub, onPress, colors: c, showChevron, last }: {
-  icon: string;
-  iconColor: string;
-  label: string;
-  sub?: string;
-  onPress?: () => void;
-  colors: ReturnType<typeof useColors>;
-  showChevron?: boolean;
-  last?: boolean;
+function PlanCard({ label, value, accent, dark }: {
+  label: string; value: string; accent: string; dark?: boolean;
+}) {
+  const textColor = dark ? DAG.black : '#FFFFFF';
+  const subColor  = dark ? DAG.black + 'BB' : 'rgba(255,255,255,0.75)';
+  return (
+    <View style={{ backgroundColor: accent + '25', borderRadius: D.radius.md, padding: 14, marginBottom: 8 }}>
+      <Text style={{ fontSize: 11, fontWeight: '700' as const, color: accent, fontFamily: 'Inter_700Bold', letterSpacing: 1, marginBottom: 4 }}>
+        {label.toUpperCase()}
+      </Text>
+      <Text style={{ fontSize: 17, fontWeight: '700' as const, color: accent, fontFamily: 'Inter_700Bold' }}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+function SettingRow({ icon, iconBg, label, sub, onPress, colors: c, showChevron, last }: {
+  icon: string; iconBg: string; label: string; sub?: string;
+  onPress?: () => void; colors: any; showChevron?: boolean; last?: boolean;
 }) {
   return (
     <TouchableOpacity
       style={{
         flexDirection: 'row', alignItems: 'center',
         paddingVertical: 14, paddingHorizontal: 16,
-        borderBottomWidth: last ? 0 : 1, borderBottomColor: c.border,
+        borderBottomWidth: last ? 0 : 1, borderBottomColor: '#1E1E1E',
         gap: 14,
       }}
       onPress={onPress}
@@ -291,13 +274,13 @@ function SettingRow({ icon, iconColor, label, sub, onPress, colors: c, showChevr
     >
       <View style={{
         width: 32, height: 32, borderRadius: D.radius.sm,
-        backgroundColor: iconColor + '22',
+        backgroundColor: iconBg + '30',
         alignItems: 'center', justifyContent: 'center',
       }}>
-        <Feather name={icon as any} size={16} color={iconColor} />
+        <Feather name={icon as any} size={16} color={iconBg} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 15, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const }}>
+        <Text style={{ fontSize: 15, color: '#FFFFFF', fontFamily: 'Inter_500Medium', fontWeight: '500' as const }}>
           {label}
         </Text>
         {sub && (
@@ -311,127 +294,88 @@ function SettingRow({ icon, iconColor, label, sub, onPress, colors: c, showChevr
   );
 }
 
-function InfoRow({ label, value, accent, colors: c, last }: {
-  label: string; value: string; accent: string; colors: ReturnType<typeof useColors>; last?: boolean;
-}) {
-  return (
-    <View style={{
-      flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-      paddingVertical: 13, paddingHorizontal: 16,
-      borderBottomWidth: last ? 0 : 1, borderBottomColor: c.border,
-    }}>
-      <Text style={{ fontSize: 14, color: c.mutedForeground, fontFamily: 'Inter_400Regular' }}>
-        {label}
-      </Text>
-      <Text style={{ fontSize: 14, color: accent, fontFamily: 'Inter_600SemiBold', fontWeight: '600' as const }}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 // ── Styles ──────────────────────────────────────────────────────────────────
 
-function makeStyles(c: ReturnType<typeof useColors>, insets: any) {
+function makeStyles(c: any, insets: any) {
   return StyleSheet.create({
-    root: { flex: 1, backgroundColor: c.background },
+    root:    { flex: 1, backgroundColor: c.background },
     content: {
       paddingHorizontal: 20,
       paddingTop: Platform.OS === 'web' ? 80 : insets.top + 20,
       paddingBottom: Platform.OS === 'web' ? 34 + 84 : insets.bottom + 100,
     },
     screenTitle: {
-      fontSize: 28, fontWeight: '700' as const, color: c.foreground,
+      fontSize: 28, fontWeight: '700' as const, color: '#FFFFFF',
       fontFamily: 'Inter_700Bold', marginBottom: 24,
     },
 
-    // ── Profile card — gradient ────────────────────────────────────────────
+    // ── Profile gradient card ──────────────────────────────────────────────
     profileCard: {
       flexDirection: 'row' as const, alignItems: 'center' as const,
       borderRadius: D.radius.xl, padding: D.cardPad,
-      marginBottom: 14, borderWidth: 1, borderColor: c.primary + '35', gap: 14,
+      marginBottom: 16, gap: 14,
     },
     avatar: {
       width: 54, height: 54, borderRadius: 27,
-      backgroundColor: c.primary, alignItems: 'center' as const, justifyContent: 'center' as const,
-      borderWidth: 2, borderColor: c.primary + '60',
+      backgroundColor: 'rgba(0,0,0,0.25)',
+      alignItems: 'center' as const, justifyContent: 'center' as const,
     },
-    avatarText: {
-      fontSize: 22, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold',
-    },
-    profileInfo: { flex: 1 },
-    profileName: {
-      fontSize: 18, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold',
-    },
-    profileGoal: {
-      fontSize: 13, color: c.accent, marginTop: 2,
-      fontFamily: 'Inter_500Medium', fontWeight: '500' as const,
-    },
+    avatarText:   { fontSize: 22, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
+    profileInfo:  { flex: 1 },
+    profileName:  { fontSize: 18, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
+    profileGoal:  { fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2, fontFamily: 'Inter_500Medium' },
     editBtn: {
       width: 36, height: 36, borderRadius: 18,
-      backgroundColor: c.primary + '20',
+      backgroundColor: 'rgba(255,255,255,0.2)',
       alignItems: 'center' as const, justifyContent: 'center' as const,
-      borderWidth: 1, borderColor: c.primary + '40',
     },
 
-    // ── Stats strip ───────────────────────────────────────────────────────
-    statsRow: {
-      flexDirection: 'row' as const, backgroundColor: c.card, borderRadius: D.radius.lg,
-      marginBottom: D.sectionGap, borderWidth: 1, borderColor: c.border,
-      paddingVertical: D.statRowPad,
+    // ── Three stat tiles ───────────────────────────────────────────────────
+    statTiles: {
+      flexDirection: 'row' as const, gap: 10,
+      marginBottom: D.sectionGap,
     },
-    statBox:    { flex: 1, alignItems: 'center' as const },
-    statValue:  { fontSize: 22, fontWeight: '700' as const, fontFamily: 'Inter_700Bold' },
-    statLabel:  { fontSize: 11, color: c.mutedForeground, marginTop: 3, fontFamily: 'Inter_500Medium' },
-    statDivider:{ width: 1, backgroundColor: c.border },
+    statTile: {
+      flex: 1, borderRadius: D.radius.lg,
+      paddingVertical: 16, paddingHorizontal: 10,
+      alignItems: 'center' as const,
+    },
+    statTileValue: { fontSize: 22, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
+    statTileLabel: { fontSize: 10, color: 'rgba(255,255,255,0.8)', marginTop: 3, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.5, textAlign: 'center' as const },
 
-    // ── Section labels ────────────────────────────────────────────────────
-    sectionLabel: {
-      ...D.sectionLabel,
-      color: c.primary,
-    },
+    // ── Section label ─────────────────────────────────────────────────────
+    sectionLabel: { ...D.sectionLabel, color: DAG.orange },
+
+    // ── Plan cards ────────────────────────────────────────────────────────
+    planCards: { marginBottom: 24 },
+
+    // ── Filled section cards ──────────────────────────────────────────────
     section: {
-      backgroundColor: c.card, borderRadius: D.radius.lg,
-      borderWidth: 1, borderColor: c.border, overflow: 'hidden' as const, marginBottom: 24,
-    },
-    infoCard: {
-      backgroundColor: c.card, borderRadius: D.radius.lg,
-      borderWidth: 1, borderColor: c.border, overflow: 'hidden' as const, marginBottom: 24,
+      backgroundColor: '#111111', borderRadius: D.radius.lg,
+      overflow: 'hidden' as const, marginBottom: 24,
     },
 
     // ── Preferences ───────────────────────────────────────────────────────
     preferenceRow: {
-      flexDirection: 'row' as const,
-      alignItems: 'center' as const,
+      flexDirection: 'row' as const, alignItems: 'center' as const,
       justifyContent: 'space-between' as const,
-      paddingVertical: 14,
-      paddingHorizontal: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
+      paddingVertical: 14, paddingHorizontal: 16,
+      borderBottomWidth: 1, borderBottomColor: '#1E1E1E',
     },
-    prefLast: { borderBottomWidth: 0 },
-    prefLeft: {
-      flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14, flex: 1,
-    },
-    prefText: { flex: 1 },
-    prefLabel: {
-      fontSize: 15, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const,
-    },
-    prefSub: {
-      fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginTop: 1,
-    },
-    iconBox: {
-      width: 32, height: 32, borderRadius: D.radius.sm,
-      alignItems: 'center' as const, justifyContent: 'center' as const,
-    },
+    prefLast:  { borderBottomWidth: 0 },
+    prefLeft:  { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14, flex: 1 },
+    prefText:  { flex: 1 },
+    prefLabel: { fontSize: 15, color: '#FFFFFF', fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
+    prefSub:   { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginTop: 1 },
+    iconBox:   { width: 32, height: 32, borderRadius: D.radius.sm, alignItems: 'center' as const, justifyContent: 'center' as const },
 
     // ── Units toggle ──────────────────────────────────────────────────────
     unitToggle: {
       flexDirection: 'row' as const, borderRadius: D.radius.sm,
-      overflow: 'hidden' as const, borderWidth: 1, borderColor: c.border,
+      overflow: 'hidden' as const, borderWidth: 1, borderColor: '#2A2A2A',
     },
-    unitBtn:           { paddingHorizontal: 10, paddingVertical: 7, backgroundColor: c.secondary },
-    unitBtnActive:     { backgroundColor: c.primary },
+    unitBtn:           { paddingHorizontal: 10, paddingVertical: 7, backgroundColor: '#1E1E1E' },
+    unitBtnActive:     { backgroundColor: DAG.pink },
     unitBtnText:       { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_500Medium' },
     unitBtnTextActive: { color: '#FFFFFF', fontWeight: '600' as const },
 
@@ -446,8 +390,7 @@ function makeStyles(c: ReturnType<typeof useColors>, insets: any) {
       flexDirection: 'row' as const, alignItems: 'center' as const,
       justifyContent: 'center' as const, gap: 8,
       paddingVertical: 16, borderRadius: D.radius.lg,
-      borderWidth: 1, borderColor: c.border,
-      backgroundColor: c.secondary, marginTop: 8,
+      backgroundColor: '#111111', marginTop: 8,
     },
     logoutText: {
       fontSize: 15, color: c.mutedForeground,

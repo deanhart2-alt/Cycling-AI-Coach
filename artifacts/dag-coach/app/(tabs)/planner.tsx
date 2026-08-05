@@ -1,14 +1,22 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp } from '@/context/AppContext';
-import colors from '@/constants/colors';
-import { D } from '@/constants/design';
+import { D, DAG } from '@/constants/design';
 
-const DAY_SHORT = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+/**
+ * Visual rules:
+ *  - ALL non-today day cards → same warm dark filled card (DAG.warmCard)
+ *  - Today → pink → orange → yellow gradient card (LinearGradient)
+ *  - Completed → same warm dark card + white ✓  (no green)
+ *  - No zone-colour differentiation between card types
+ */
+
+const DAY_SHORT   = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function getMondayOfWeek(d: Date): Date {
@@ -19,14 +27,10 @@ function getMondayOfWeek(d: Date): Date {
   return r;
 }
 
-function typeColor(type: string): string {
-  return (colors.zones as Record<string, string>)[type] ?? colors.zones.rest;
-}
-
 function typeLabel(type: string): string {
   const map: Record<string, string> = {
     endurance: 'Endurance', tempo: 'Tempo', threshold: 'Threshold',
-    vo2max: 'VO2max', recovery: 'Recovery', rest: 'Rest',
+    vo2max: 'VO2max', recovery: 'Recovery', rest: 'Rest day',
   };
   return map[type] ?? type;
 }
@@ -72,111 +76,130 @@ export default function PlannerScreen() {
   function renderDay(date: Date, locked: boolean) {
     const dateStr = date.toISOString().split('T')[0];
     const isToday = dateStr === todayStr;
-    const isPast = date < today;
     const workout = getWorkoutForDate(dateStr);
-    const done = workout ? isRideCompleted(workout.id) : false;
-    const type = workout?.type ?? 'rest';
-    const zoneC = typeColor(type);
-    const isRest = type === 'rest';
+    const done    = workout ? isRideCompleted(workout.id) : false;
+    const type    = workout?.type ?? 'rest';
+    const isRest  = type === 'rest';
 
+    // ── Locked card ────────────────────────────────────────────────────────
     if (locked) {
       return (
-        <View key={dateStr} style={[s.dayCard, s.dayCardLocked]}>
-          <View style={s.dayCardLeft}>
-            <Text style={s.dayName}>{DAY_SHORT[date.getDay()]}</Text>
-            <Text style={s.dayDate}>{date.getDate()}</Text>
-            <Text style={s.dayMonth}>{MONTH_SHORT[date.getMonth()]}</Text>
+        <View key={dateStr} style={s.lockedCard}>
+          <View style={s.warmCardLeft}>
+            <Text style={s.warmDayName}>{DAY_SHORT[date.getDay()]}</Text>
+            <Text style={s.warmDayDate}>{date.getDate()}</Text>
+            <Text style={s.warmDayMonth}>{MONTH_SHORT[date.getMonth()]}</Text>
           </View>
           <View style={s.lockedRight}>
-            <Feather name="lock" size={14} color={c.mutedForeground} />
+            <Feather name="lock" size={14} color="rgba(255,255,255,0.3)" />
             <Text style={s.lockedText}>Unlocks Thursday</Text>
           </View>
         </View>
       );
     }
 
-    const cardStyle = [
-      s.dayCard,
-      isToday && s.dayCardToday,
-      done && s.dayCardDone,
-      isPast && !done && !isToday && s.dayCardPast,
-    ];
+    // ── TODAY — gradient hero card ─────────────────────────────────────────
+    if (isToday) {
+      return (
+        <TouchableOpacity
+          key={dateStr}
+          onPress={() => {
+            if (!isRest) router.push('/todays-ride');
+          }}
+          activeOpacity={isRest ? 1 : 0.88}
+        >
+          <LinearGradient
+            colors={DAG.gradient}
+            start={DAG.start}
+            end={DAG.end}
+            style={s.todayCard}
+          >
+            {/* TODAY label */}
+            <View style={s.todayLabelRow}>
+              <View style={s.todayPill}>
+                <Text style={s.todayPillText}>TODAY</Text>
+              </View>
+              {done && (
+                <View style={s.todayDoneChip}>
+                  <Feather name="check" size={13} color="#FFFFFF" />
+                  <Text style={s.todayDoneText}>Complete</Text>
+                </View>
+              )}
+            </View>
 
+            {/* Date + workout */}
+            <View style={s.todayBody}>
+              <View style={s.todayDateCol}>
+                <Text style={s.todayDayName}>{DAY_SHORT[date.getDay()]}</Text>
+                <Text style={s.todayDayDate}>{date.getDate()}</Text>
+                <Text style={s.todayDayMonth}>{MONTH_SHORT[date.getMonth()]}</Text>
+              </View>
+              <View style={s.todayWorkoutCol}>
+                <Text style={s.todayTypeLabel}>{typeLabel(type)}</Text>
+                {workout && !isRest && (
+                  <>
+                    <Text style={s.todayWorkoutName} numberOfLines={1}>{workout.title}</Text>
+                    <Text style={s.todayMeta}>
+                      {formatDuration(workout.durationMins)}  ·  {workout.tss} load
+                    </Text>
+                  </>
+                )}
+                {isRest && (
+                  <Text style={s.todayMeta}>Recovery — no ride today</Text>
+                )}
+              </View>
+              {!isRest && !done && (
+                <View style={s.todayPlayBtn}>
+                  <Feather name="play" size={16} color="#FFFFFF" />
+                </View>
+              )}
+            </View>
+          </LinearGradient>
+        </TouchableOpacity>
+      );
+    }
+
+    // ── All other days — warm dark filled card ─────────────────────────────
     return (
       <TouchableOpacity
         key={dateStr}
-        style={cardStyle}
+        style={s.warmCard}
         onPress={() => {
           if (isRest) return;
-          if (isToday) {
-            router.push('/todays-ride');
-          } else {
-            router.push(`/workout-details?date=${dateStr}`);
-          }
+          router.push(`/workout-details?date=${dateStr}`);
         }}
         activeOpacity={isRest ? 1 : 0.8}
       >
-        {/* Left: date column */}
-        <View style={[s.dayCardLeft, isToday && s.dayCardLeftToday]}>
-          <Text style={[s.dayName, isToday && s.dayNameToday, done && s.dayNameDone]}>
-            {DAY_SHORT[date.getDay()]}
-          </Text>
-          <Text style={[s.dayDate, isToday && s.dayDateToday, done && s.dayDateDone]}>
-            {date.getDate()}
-          </Text>
-          <Text style={[s.dayMonth, isToday && s.dayMonthToday]}>
-            {MONTH_SHORT[date.getMonth()]}
-          </Text>
+        {/* Date column */}
+        <View style={s.warmCardLeft}>
+          <Text style={s.warmDayName}>{DAY_SHORT[date.getDay()]}</Text>
+          <Text style={s.warmDayDate}>{date.getDate()}</Text>
+          <Text style={s.warmDayMonth}>{MONTH_SHORT[date.getMonth()]}</Text>
         </View>
 
-        {/* Middle: workout info */}
-        <View style={s.dayCardMiddle}>
-          <View style={[
-            s.typeBar,
-            { backgroundColor: zoneC + (isRest ? '18' : '30') },
-          ]}>
-            <Text style={[s.typeBarText, { color: isRest ? c.mutedForeground : zoneC }]}>
-              {typeLabel(type)}
-            </Text>
-          </View>
+        {/* Workout info */}
+        <View style={s.warmCardMiddle}>
+          <Text style={s.warmTypeLabel}>{typeLabel(type)}</Text>
           {workout && !isRest && (
             <>
-              <Text
-                style={[s.workoutName, done && s.workoutNameDone]}
-                numberOfLines={1}
-              >
-                {workout.title}
+              <Text style={s.warmWorkoutName} numberOfLines={1}>{workout.title}</Text>
+              <Text style={s.warmMeta}>
+                {formatDuration(workout.durationMins)}  ·  {workout.tss} load
               </Text>
-              <View style={s.dayStats}>
-                <Text style={[s.dayStat, done && s.dayStatDone, isPast && !done && !isToday && s.dayStatPast]}>
-                  {formatDuration(workout.durationMins)}
-                </Text>
-                <Text style={s.dayStatDot}>·</Text>
-                <Text style={[s.dayStat, done && s.dayStatDone, isPast && !done && !isToday && s.dayStatPast]}>
-                  {workout.tss} load
-                </Text>
-              </View>
             </>
-          )}
-          {isRest && (
-            <Text style={s.restLabel}>Recovery</Text>
           )}
         </View>
 
-        {/* Right: status icon */}
-        <View style={s.dayCardRight}>
+        {/* Status icon */}
+        <View style={s.warmCardRight}>
           {done ? (
-            <View style={s.doneIconBox}>
-              <Feather name="check" size={14} color={c.success} />
-            </View>
-          ) : isToday && !isRest ? (
-            <View style={s.todayIconBox}>
-              <Feather name="play" size={13} color={c.primary} />
+            <View style={s.whiteCheckBox}>
+              <Feather name="check" size={13} color="#FFFFFF" />
             </View>
           ) : isRest ? (
-            <Feather name="moon" size={16} color={c.mutedForeground} />
+            <Feather name="moon" size={16} color="rgba(255,255,255,0.3)" />
           ) : (
-            <Feather name="chevron-right" size={18} color={c.mutedForeground} />
+            <Feather name="chevron-right" size={17} color="rgba(255,165,0,0.6)" />
           )}
         </View>
       </TouchableOpacity>
@@ -188,19 +211,15 @@ export default function PlannerScreen() {
       {/* Title */}
       <View style={s.titleRow}>
         <Text style={s.screenTitle}>Your </Text>
-        <Text style={[s.screenTitle, s.screenTitleAccent]}>Week</Text>
+        <Text style={[s.screenTitle, { color: DAG.orange }]}>Week</Text>
       </View>
 
-      {/* This week */}
       <Text style={s.weekLabel}>THIS WEEK</Text>
       {thisWeekDays.map(d => renderDay(d, false))}
 
-      {/* Next week */}
       <View style={s.weekDivider}>
         <Text style={s.weekLabel}>NEXT WEEK</Text>
-        {!nextWeekUnlocked && (
-          <Text style={s.lockHint}>Unlocks Thursday</Text>
-        )}
+        {!nextWeekUnlocked && <Text style={s.lockHint}>Unlocks Thursday</Text>}
       </View>
       {nextWeekDays.map(d => renderDay(d, !nextWeekUnlocked))}
 
@@ -219,122 +238,93 @@ function makeStyles(c: any, insets: any) {
     },
 
     titleRow: { flexDirection: 'row', marginBottom: 28 },
-    screenTitle: {
-      fontSize: 28, fontWeight: '700' as const, color: c.foreground,
-      fontFamily: 'Inter_700Bold',
-    },
-    screenTitleAccent: { color: c.primary },
+    screenTitle: { fontSize: 28, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
 
-    weekLabel: {
-      ...D.sectionLabel,
-      color: c.primary,
-    },
+    weekLabel: { ...D.sectionLabel, color: DAG.orange },
     weekDivider: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
       marginTop: 20, marginBottom: 0,
     },
     lockHint: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
 
-    // ── Day card ──────────────────────────────────────────────────────────
-    dayCard: {
+    // ── TODAY — gradient card ────────────────────────────────────────────
+    todayCard: {
+      borderRadius: D.radius.xl,
+      padding: D.cardPad,
+      marginBottom: 10,
+    },
+    todayLabelRow: {
+      flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14,
+    },
+    todayPill: {
+      backgroundColor: 'rgba(0,0,0,0.25)',
+      borderRadius: D.radius.full,
+      paddingHorizontal: 12, paddingVertical: 4,
+    },
+    todayPillText: {
+      fontSize: 11, fontWeight: '800' as const, color: '#FFFFFF',
+      fontFamily: 'Inter_700Bold', letterSpacing: 2,
+    },
+    todayDoneChip: {
+      flexDirection: 'row', alignItems: 'center', gap: 4,
+      backgroundColor: 'rgba(255,255,255,0.2)',
+      borderRadius: D.radius.full, paddingHorizontal: 10, paddingVertical: 4,
+    },
+    todayDoneText: { fontSize: 12, color: '#FFFFFF', fontFamily: 'Inter_600SemiBold', fontWeight: '600' as const },
+    todayBody: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+    todayDateCol: { alignItems: 'center', width: 44 },
+    todayDayName: { fontSize: 11, fontWeight: '700' as const, color: 'rgba(255,255,255,0.75)', fontFamily: 'Inter_700Bold', letterSpacing: 0.5 },
+    todayDayDate: { fontSize: 26, fontWeight: '800' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
+    todayDayMonth: { fontSize: 11, color: 'rgba(255,255,255,0.75)', fontFamily: 'Inter_500Medium' },
+    todayWorkoutCol: { flex: 1 },
+    todayTypeLabel: { fontSize: 12, fontWeight: '700' as const, color: 'rgba(255,255,255,0.8)', fontFamily: 'Inter_700Bold', letterSpacing: 0.5, marginBottom: 2 },
+    todayWorkoutName: { fontSize: 17, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold', marginBottom: 3 },
+    todayMeta: { fontSize: 13, color: 'rgba(255,255,255,0.75)', fontFamily: 'Inter_500Medium' },
+    todayPlayBtn: {
+      width: 38, height: 38, borderRadius: 19,
+      backgroundColor: 'rgba(255,255,255,0.25)',
+      alignItems: 'center', justifyContent: 'center',
+    },
+
+    // ── Warm dark card (all other days) ──────────────────────────────────
+    warmCard: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: c.card,
+      backgroundColor: DAG.warmCard,
       borderRadius: D.radius.lg,
-      paddingVertical: 14,
+      paddingVertical: 16,
       paddingHorizontal: 16,
-      marginBottom: 10,
-      borderWidth: 1,
-      borderColor: c.border,
+      marginBottom: 8,
     },
-    dayCardToday: {
-      borderColor: c.primary,
-      borderWidth: 1.5,
-      backgroundColor: c.primary + '0D',
-    },
-    dayCardDone: {
-      backgroundColor: c.success + '0A',
-      borderColor: c.success + '45',
-    },
-    dayCardPast: { opacity: 0.65 },
-    dayCardLocked: { opacity: 0.45 },
+    warmCardLeft: { width: 48, marginRight: 14, alignItems: 'center' },
+    warmDayName:  { fontSize: 10, fontWeight: '700' as const, color: DAG.orange, fontFamily: 'Inter_700Bold', letterSpacing: 0.6 },
+    warmDayDate:  { fontSize: 20, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold', marginTop: 1 },
+    warmDayMonth: { fontSize: 10, color: 'rgba(255,255,255,0.5)', fontFamily: 'Inter_500Medium', marginTop: 1 },
+    warmCardMiddle: { flex: 1 },
+    warmTypeLabel: { fontSize: 12, fontWeight: '700' as const, color: DAG.orange, fontFamily: 'Inter_700Bold', letterSpacing: 0.3, marginBottom: 2 },
+    warmWorkoutName: { fontSize: 15, fontWeight: '600' as const, color: '#FFFFFF', fontFamily: 'Inter_600SemiBold', marginBottom: 2 },
+    warmMeta: { fontSize: 12, color: 'rgba(255,255,255,0.5)', fontFamily: 'Inter_400Regular' },
+    warmCardRight: { marginLeft: 10 },
 
-    // Left column — date
-    dayCardLeft: {
-      width: 50,
-      marginRight: 14,
-      alignItems: 'center',
-    },
-    dayCardLeftToday: {
-      // no extra style needed — colours handled individually
-    },
-    dayName: {
-      fontSize: 11, fontWeight: '700' as const, color: c.mutedForeground,
-      fontFamily: 'Inter_700Bold', letterSpacing: 0.6,
-    },
-    dayNameToday: { color: c.primary },
-    dayNameDone:  { color: c.success },
-    dayDate: {
-      fontSize: 20, fontWeight: '700' as const, color: c.foreground,
-      fontFamily: 'Inter_700Bold', marginTop: 1,
-    },
-    dayDateToday: { color: c.primary },
-    dayDateDone:  { color: c.success },
-    dayMonth: {
-      fontSize: 11, color: c.mutedForeground, fontFamily: 'Inter_500Medium',
-      marginTop: 1,
-    },
-    dayMonthToday: { color: c.primary + 'CC' },
-
-    // Middle column — workout info
-    dayCardMiddle: { flex: 1 },
-    typeBar: {
-      paddingHorizontal: 8, paddingVertical: 4, borderRadius: D.radius.xs,
-      alignSelf: 'flex-start', marginBottom: 4,
-    },
-    typeBarText: {
-      fontSize: 11, fontWeight: '700' as const, fontFamily: 'Inter_700Bold', letterSpacing: 0.4,
-    },
-    workoutName: {
-      fontSize: 15, fontWeight: '600' as const, color: c.foreground,
-      fontFamily: 'Inter_600SemiBold', marginBottom: 3,
-    },
-    workoutNameDone: {
-      color: c.mutedForeground, textDecorationLine: 'line-through' as const,
-    },
-    restLabel: {
-      fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginTop: 2,
-    },
-    dayStats: {
-      flexDirection: 'row', alignItems: 'center', gap: 5,
-    },
-    dayStat: {
-      fontSize: 13, fontWeight: '500' as const, color: c.mutedForeground,
-      fontFamily: 'Inter_500Medium',
-    },
-    dayStatDone: {
-      color: c.success, textDecorationLine: 'line-through' as const,
-    },
-    dayStatPast: { textDecorationLine: 'line-through' as const },
-    dayStatDot: { color: c.mutedForeground, fontSize: 12 },
-
-    // Right column — action icon
-    dayCardRight: { marginLeft: 10 },
-    doneIconBox: {
+    // ── White check box (completed) ───────────────────────────────────────
+    whiteCheckBox: {
       width: 28, height: 28, borderRadius: 14,
-      backgroundColor: c.success + '22',
-      alignItems: 'center', justifyContent: 'center',
-    },
-    todayIconBox: {
-      width: 28, height: 28, borderRadius: 14,
-      backgroundColor: c.primary + '22',
+      backgroundColor: 'rgba(255,255,255,0.15)',
       alignItems: 'center', justifyContent: 'center',
     },
 
+    // ── Locked card ───────────────────────────────────────────────────────
+    lockedCard: {
+      flexDirection: 'row', alignItems: 'center',
+      backgroundColor: DAG.warmCard,
+      borderRadius: D.radius.lg,
+      paddingVertical: 16, paddingHorizontal: 16,
+      marginBottom: 8, opacity: 0.4,
+    },
     lockedRight: {
       flex: 1, flexDirection: 'row', alignItems: 'center',
       justifyContent: 'flex-end', gap: 6,
     },
-    lockedText: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
+    lockedText: { fontSize: 12, color: 'rgba(255,255,255,0.5)', fontFamily: 'Inter_400Regular' },
   });
 }
