@@ -95,10 +95,10 @@ const s = StyleSheet.create({
   },
   coachWrap: { flex: 1, alignItems: 'flex-start' },
 
-  // Bubble: warm orange-tinted surface, left gradient accent strip
+  // Bubble: dark grey surface — rgba(orange, 0.22) over black = #371600 (maroon). Use #111111.
   coachBubble: {
     flexDirection:          'row',
-    backgroundColor:        'rgba(255, 106, 0, 0.22)',   // visible orange tint
+    backgroundColor:        '#111111',
     borderRadius:           T.radius.md,
     borderBottomLeftRadius: T.radius.xs,
     overflow:               'hidden',
@@ -128,7 +128,7 @@ const s = StyleSheet.create({
   },
   userWrap: { alignItems: 'flex-end', maxWidth: '78%' },
   userBubble: {
-    backgroundColor:         T.colors.pink,   // bright DAG Pink — #FF0366 (logo-sampled)
+    backgroundColor:         T.colors.pink,   // bright DAG Pink — #FF008C
     borderRadius:            T.radius.md,
     borderBottomRightRadius: T.radius.xs,
     paddingVertical:         T.space.md,

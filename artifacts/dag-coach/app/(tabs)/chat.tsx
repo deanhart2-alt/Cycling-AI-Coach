@@ -267,7 +267,7 @@ const s = StyleSheet.create({
   },
   typingBubble: {
     flexDirection:          'row',
-    backgroundColor:        'rgba(255, 106, 0, 0.22)',
+    backgroundColor:        '#111111',
     borderRadius:           T.radius.md,
     borderBottomLeftRadius: T.radius.xs,
     overflow:               'hidden',
@@ -293,7 +293,7 @@ const s = StyleSheet.create({
   },
   input: {
     flex:              1,
-    backgroundColor:   'rgba(255, 106, 0, 0.18)',   // visibly orange-tinted
+    backgroundColor:   '#151515',
     borderRadius:      T.radius.lg,
     paddingHorizontal: T.space.md,
     paddingVertical:   T.space.sm,
@@ -318,6 +318,6 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   sendBtnInactive: {
-    backgroundColor: 'rgba(255, 106, 0, 0.22)',
+    backgroundColor: '#1A1A1A',
   },
 });

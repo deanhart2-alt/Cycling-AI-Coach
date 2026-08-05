@@ -1,0 +1,110 @@
+FINAL COLOUR FIX — NO RED, NO BURGUNDY, NO DARK TINTS
+
+The current UI is still wrong.
+
+The cards are red/burgundy and the DAG gradient has disappeared.
+
+Fix this by removing all dark colour mixing.
+
+STRICT RULES
+
+1. Do not darken pink, orange or yellow with black.
+2. Do not blend pink into red.
+3. Do not create burgundy, maroon, crimson, wine, brown-red or dark red.
+4. Do not use red-tinted surfaces anywhere.
+5. Do not use opacity-based colour overlays that turn the brand colours muddy.
+
+USE ONLY THESE EXACT COLOURS
+
+Pink: #FF008C
+Orange: #FF7A00
+Yellow: #FFD400
+Black: #050505
+White: #FFFFFF
+
+HERO GRADIENT
+
+Use this exact gradient:
+
+linear-gradient(
+  120deg,
+  #FF008C 0%,
+  #FF7A00 55%,
+  #FFD400 100%
+)
+
+Do not add a black overlay.
+Do not reduce opacity.
+Do not add blend modes.
+Do not add darkening filters.
+Do not add a red midpoint.
+Do not replace the gradient with a solid colour.
+
+HOME SCREEN
+
+Today’s Ride card:
+- Must use the exact DAG gradient above.
+- Must visibly show pink on the left.
+- Must visibly show orange in the middle.
+- Must visibly show yellow on the right.
+- It must not look red, burgundy, brown or maroon.
+- Remove the current dark red card entirely.
+
+Base Power tile:
+- Use solid bright orange or the exact DAG gradient.
+- Do not use burgundy or dark red.
+
+How Are You Feeling card:
+- Use a black card with bright brand accents.
+- Do not use a red or burgundy fill.
+- Use:
+  - Pink icon for Ready to Push
+  - Orange icon for Feeling Good
+  - Yellow icon for A Bit Tired
+  - White icon for Need Easy Day
+- Keep the card itself black or near-black.
+
+REMOVE LEGACY COLOURS
+
+Search the entire project for:
+- red
+- darkred
+- maroon
+- burgundy
+- crimson
+- wine
+- brown
+- #7F0000
+- #800000
+- #8B0000
+- #990000
+- #A00000
+- #B00020
+- rgb or rgba values where red is dominant
+
+Delete or replace every one of them.
+
+Also inspect:
+- theme tokens
+- gradients
+- SVG fills
+- box shadows
+- overlays
+- background colours
+- avatar colours
+- button fills
+- card fills
+- legacy component styles
+
+FINAL VISUAL CHECK
+
+Before marking complete, open the Home screen and verify:
+
+- The hero card clearly contains pink, orange and yellow.
+- No card looks red or burgundy.
+- The Base Power tile is not red.
+- The feeling card is not red.
+- No black overlay is muting the gradient.
+- The result visually matches the DAG logo colours.
+
+If the card still looks red, the task is not complete.

@@ -1,6 +1,9 @@
 /**
  * Shared design tokens — import D and DAG everywhere.
  * Changing a value here propagates to all screens automatically.
+ *
+ * CARD SURFACE RULE: Use #111111 — never rgba(brand-colour, opacity) over black.
+ * rgba(orange, 0.30) over #050505 = #501E04 (brown/burgundy). Banned.
  */
 
 export const D = {
@@ -38,20 +41,23 @@ export const D = {
 
 /** DAG Coach gradient — use ONLY for the single hero element on each screen */
 export const DAG = {
-  /** Hot Pink → Bright Orange → Golden Yellow — pixel-sampled from official logo */
-  gradient: ['#FF0366', '#FF4500', '#FF8C00', '#FCCC02'] as const,
-  gradientLocations: [0, 0.08, 0.55, 1.0] as const,
+  /** Hot Pink → Bright Orange → Golden Yellow — 3-stop gradient, no red zone */
+  gradient: ['#FF008C', '#FF7A00', '#FFD400'] as const,
+  gradientLocations: [0, 0.55, 1.0] as const,
   /** Gradient direction: horizontal left→right (matches logo sweep) */
   start: { x: 0, y: 0.5 } as const,
   end:   { x: 1, y: 0.5 } as const,
-  /** Brand colours — pixel-sampled from official logo */
-  pink:   '#FF0366',
-  orange: '#FF6600',
-  yellow: '#FCCC02',
+  /** Brand colours — exact DAG Coach brand spec */
+  pink:   '#FF008C',
+  orange: '#FF7A00',
+  yellow: '#FFD400',
   black:  '#050505',
   white:  '#FFFFFF',
-  /** Standard orange surface card — uses exact brand orange, NOT dark/maroon */
-  warmCard:   'rgba(255, 102, 0, 0.26)',
+  /**
+   * Card surface — dark grey, not rgba-over-black.
+   * rgba(orange, 0.26) over #050505 = #3D1800 (maroon). Use #111111 instead.
+   */
+  warmCard:   '#111111',
   /** Alias */
-  orangeCard: 'rgba(255, 102, 0, 0.26)',
+  orangeCard: '#111111',
 } as const;

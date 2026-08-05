@@ -199,7 +199,7 @@ const s = StyleSheet.create({
     flex:            undefined,
     minWidth:        72,
     maxWidth:        80,
-    backgroundColor: 'rgba(255, 106, 0, 0.52)',   // brighter orange — stands out as key stat
+    backgroundColor: T.colors.orange,   // solid bright orange — no rgba-over-black muddy cast
   },
 
   // Section spacing — 8pt grid
