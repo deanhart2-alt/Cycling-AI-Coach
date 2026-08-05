@@ -49,18 +49,21 @@ export function HeroCard({ children, onPress, style, muted = false }: HeroCardPr
     }).start();
   }
 
-  const gradColors = (muted
-    ? ['#282828', '#1E1E1E']
-    : T.colors.gradient) as [string, string, ...string[]];
+  // Hardcoded brand colours — do NOT pull from tokens to avoid stale-bundle mismatches.
+  // Pink → Orange → Yellow, left-to-right. No extra stops. No red.
+  const GRAD_COLORS: [string, string, string]   = ['#FF008C', '#FF7A00', '#FFD400'];
+  const GRAD_LOCATIONS: [number, number, number] = [0, 0.55, 1];
+  const MUTED_COLORS: [string, string]           = ['#282828', '#1E1E1E'];
 
-  const gradLocations = muted ? undefined : T.colors.gradientLocations;
+  const gradColors    = muted ? MUTED_COLORS    : GRAD_COLORS;
+  const gradLocations = muted ? undefined        : GRAD_LOCATIONS;
 
   const gradient = (
     <LinearGradient
       colors={gradColors}
       locations={gradLocations}
-      start={T.colors.gradientStart}
-      end={T.colors.gradientEnd}
+      start={{ x: 0, y: 0.5 }}
+      end={{ x: 1, y: 0.5 }}
       style={[innerStyle, style]}
     >
       {children}
