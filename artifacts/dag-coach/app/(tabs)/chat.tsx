@@ -3,16 +3,24 @@
  *
  * Colour rules:
  *   • Header avatar: DAG gradient circle (not solid orange)
- *   • Coach bubbles: warm orange-tinted surface in CoachBubble component
- *   • User bubbles: bright DAG Pink in CoachBubble component
- *   • Send button: DAG gradient when active, dim orange surface when inactive
- *   • No grey lines, no near-black surfaces
+ *   • Coach bubbles: #111111 surface with pink→orange left-accent strip
+ *   • User bubbles: T.colors.pink (#FF008C) — never dark-red or crimson
+ *   • Send button: DAG gradient when active, #1A1A1A when inactive
+ *   • No red, no rgba-over-black tints, no crimson/maroon anywhere
+ *
+ * Input positioning:
+ *   • Tab bar is position:absolute — its body is 49pt (iOS) / 56dp (Android)
+ *     on top of the safe-area insets.  paddingBottom must clear BOTH.
+ *   • TAB_BODY_HEIGHT + insets.bottom + 8 keeps the text field always visible
+ *     above the tab bar when the keyboard is closed.
+ *   • KeyboardAvoidingView (padding / height) pushes it above the keyboard.
  */
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, FlatList,
   KeyboardAvoidingView, Platform, StyleSheet, ActivityIndicator,
 } from 'react-native';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -24,6 +32,11 @@ import {
 import { useApp, ChatMessage } from '@/context/AppContext';
 import { T } from '@/constants/theme';
 import { CoachBubble, StatusBadge } from '@/components/dag';
+
+// Body height of the bottom tab bar, excluding safe-area inset.
+// Tab bar is position:absolute — paddingBottom must clear this + insets.bottom.
+// iOS default bar = 49pt body; Android = 56dp.
+const TAB_BODY_HEIGHT = Platform.select({ ios: 49, android: 56, default: 49 })!;
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
@@ -53,11 +66,17 @@ export default function ChatScreen() {
 
   if (!fontsLoaded) return null;
 
+  // Input must clear: safe-area bottom + tab bar body + 8pt gap above bar.
+  const inputBottom = insets.bottom + TAB_BODY_HEIGHT + 8;
+
   return (
     <KeyboardAvoidingView
       style={[s.root, { backgroundColor: T.colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={0}
+      // On iOS: padding mode adds (keyboardHeight - offset) to the bottom,
+      // lifting content exactly to the keyboard edge.  Offset = 0 is correct
+      // when KAV is the root view (nothing above it outside the component).
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
     >
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>
@@ -139,8 +158,8 @@ export default function ChatScreen() {
         />
       )}
 
-      {/* ── Input ───────────────────────────────────────────────────────── */}
-      <View style={[s.inputRow, { paddingBottom: insets.bottom + 8 }]}>
+      {/* ── Input — fixed above tab bar; rises with keyboard ───────────── */}
+      <View style={[s.inputRow, { paddingBottom: inputBottom }]}>
         <TextInput
           ref={inputRef}
           style={s.input}
