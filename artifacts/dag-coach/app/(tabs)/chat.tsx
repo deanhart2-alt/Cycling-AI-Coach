@@ -1,3 +1,13 @@
+/**
+ * Chat screen — AI coach conversation.
+ *
+ * Colour rules:
+ *   • Header avatar: DAG gradient circle (not solid orange)
+ *   • Coach bubbles: warm orange-tinted surface in CoachBubble component
+ *   • User bubbles: bright DAG Pink in CoachBubble component
+ *   • Send button: DAG gradient when active, dim orange surface when inactive
+ *   • No grey lines, no near-black surfaces
+ */
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, FlatList,
@@ -5,6 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   useFonts,
   Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
@@ -27,7 +38,6 @@ export default function ChatScreen() {
   const listRef               = useRef<FlatList<ChatMessage>>(null);
   const inputRef              = useRef<TextInput>(null);
 
-  // Scroll to bottom when new messages arrive
   useEffect(() => {
     if (messages.length > 0) {
       setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
@@ -51,9 +61,15 @@ export default function ChatScreen() {
     >
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>
-        <View style={s.headerAvatar}>
+        {/* Gradient avatar — official DAG gradient, not a flat colour */}
+        <LinearGradient
+          colors={T.colors.gradient as [string, string, string]}
+          start={T.colors.gradientStart}
+          end={T.colors.gradientEnd}
+          style={s.headerAvatar}
+        >
           <Text style={s.headerAvatarText}>D</Text>
-        </View>
+        </LinearGradient>
         <View style={s.headerInfo}>
           <Text style={s.headerName}>DAG Coach</Text>
           <StatusBadge label="Online" dot />
@@ -63,9 +79,15 @@ export default function ChatScreen() {
       {/* ── Messages ────────────────────────────────────────────────────── */}
       {messages.length === 0 ? (
         <View style={s.empty}>
-          <View style={s.emptyAvatar}>
+          {/* Large gradient avatar for the empty state */}
+          <LinearGradient
+            colors={T.colors.gradient as [string, string, string]}
+            start={T.colors.gradientStart}
+            end={T.colors.gradientEnd}
+            style={s.emptyAvatar}
+          >
             <Text style={s.emptyAvatarText}>D</Text>
-          </View>
+          </LinearGradient>
           <Text style={s.emptyTitle}>Your DAG Coach</Text>
           <Text style={s.emptySub}>
             Ask me anything about your training — pacing, recovery, nutrition, goals.
@@ -88,11 +110,25 @@ export default function ChatScreen() {
           ListFooterComponent={
             isLoading ? (
               <View style={s.typingRow}>
-                <View style={s.typingAvatar}>
+                <LinearGradient
+                  colors={T.colors.gradient as [string, string, string]}
+                  start={T.colors.gradientStart}
+                  end={T.colors.gradientEnd}
+                  style={s.typingAvatar}
+                >
                   <Text style={s.typingAvatarText}>D</Text>
-                </View>
+                </LinearGradient>
+                {/* Typing bubble matches coach bubble style */}
                 <View style={s.typingBubble}>
-                  <ActivityIndicator size="small" color={T.colors.orange} />
+                  <LinearGradient
+                    colors={['#FF007F', '#FF6A00']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    style={s.typingAccent}
+                  />
+                  <View style={s.typingContent}>
+                    <ActivityIndicator size="small" color={T.colors.orange} />
+                  </View>
                 </View>
               </View>
             ) : null
@@ -115,13 +151,27 @@ export default function ChatScreen() {
           onSubmitEditing={handleSend}
           blurOnSubmit={false}
         />
+        {/* Gradient send button when active; dim orange surface when inactive */}
         <TouchableOpacity
-          style={[s.sendBtn, text.trim() ? s.sendBtnActive : s.sendBtnInactive]}
+          style={s.sendBtnOuter}
           onPress={handleSend}
           disabled={!text.trim() || isLoading}
           activeOpacity={0.8}
         >
-          <Feather name="send" size={17} color={T.colors.white} />
+          {text.trim() ? (
+            <LinearGradient
+              colors={T.colors.gradient as [string, string, string]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={s.sendBtnInner}
+            >
+              <Feather name="send" size={17} color={T.colors.white} />
+            </LinearGradient>
+          ) : (
+            <View style={[s.sendBtnInner, s.sendBtnInactive]}>
+              <Feather name="send" size={17} color={T.colors.textDim} />
+            </View>
+          )}
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
@@ -133,27 +183,24 @@ export default function ChatScreen() {
 const s = StyleSheet.create({
   root: { flex: 1 },
 
-  // Header
+  // Header — no hairline border; spacing provides separation
   header: {
-    flexDirection: 'row',
-    alignItems:    'center',
-    gap:           T.space.md,
+    flexDirection:     'row',
+    alignItems:        'center',
+    gap:               T.space.md,
     paddingHorizontal: T.space.lg,
-    paddingBottom: T.space.md,
-    borderBottomWidth:  StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    paddingBottom:     T.space.lg,
   },
   headerAvatar: {
-    width:           42,
-    height:          42,
-    borderRadius:    21,
-    backgroundColor: T.colors.orange,   // orange surface — not interactive
-    alignItems:      'center',
-    justifyContent:  'center',
+    width:          42,
+    height:         42,
+    borderRadius:   21,
+    alignItems:     'center',
+    justifyContent: 'center',
   },
   headerAvatarText: {
     fontSize:   16,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     fontFamily: 'Inter_700Bold',
     color:      T.colors.white,
   },
@@ -161,30 +208,29 @@ const s = StyleSheet.create({
   headerName: {
     ...T.type.body,
     fontFamily: 'Inter_600SemiBold',
-    fontWeight: '600',
+    fontWeight: '600' as const,
     lineHeight: 18,
   },
 
   // Empty state
   empty: {
-    flex:            1,
-    alignItems:      'center',
-    justifyContent:  'center',
-    gap:             T.space.md,
+    flex:              1,
+    alignItems:        'center',
+    justifyContent:    'center',
+    gap:               T.space.md,
     paddingHorizontal: 40,
   },
   emptyAvatar: {
-    width:           72,
-    height:          72,
-    borderRadius:    36,
-    backgroundColor: T.colors.orange,
-    alignItems:      'center',
-    justifyContent:  'center',
-    marginBottom:    T.space.sm,
+    width:          72,
+    height:         72,
+    borderRadius:   36,
+    alignItems:     'center',
+    justifyContent: 'center',
+    marginBottom:   T.space.sm,
   },
   emptyAvatarText: {
     fontSize:   28,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     fontFamily: 'Inter_700Bold',
     color:      T.colors.white,
   },
@@ -194,68 +240,80 @@ const s = StyleSheet.create({
   // Messages list
   list: { paddingVertical: T.space.lg },
 
-  // Typing indicator
+  // Typing indicator — matches coach bubble structure
   typingRow: {
     flexDirection:     'row',
     alignItems:        'flex-end',
-    gap:               8,
+    gap:               T.space.sm,
     paddingHorizontal: T.space.lg,
     marginBottom:      T.space.md,
   },
   typingAvatar: {
-    width:           30,
-    height:          30,
-    borderRadius:    15,
-    backgroundColor: T.colors.orange,
-    alignItems:      'center',
-    justifyContent:  'center',
+    width:          30,
+    height:         30,
+    borderRadius:   15,
+    alignItems:     'center',
+    justifyContent: 'center',
   },
   typingAvatarText: {
     fontSize:   12,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     fontFamily: 'Inter_700Bold',
     color:      T.colors.white,
   },
   typingBubble: {
-    backgroundColor:       '#1A1A1A',
-    borderRadius:          T.radius.md,
+    flexDirection:          'row',
+    backgroundColor:        'rgba(255, 106, 0, 0.22)',
+    borderRadius:           T.radius.md,
     borderBottomLeftRadius: T.radius.xs,
-    padding:               T.space.md,
-    borderLeftWidth:       3,
-    borderLeftColor:       T.colors.orange,
-    minWidth:              60,
-    alignItems:            'center',
+    overflow:               'hidden',
+    minWidth:               60,
+  },
+  typingAccent: {
+    width: 4,
+  },
+  typingContent: {
+    flex:           1,
+    padding:        T.space.md,
+    alignItems:     'center',
+    justifyContent: 'center',
   },
 
-  // Input
+  // Input area — no top hairline; orange-tinted surface
   inputRow: {
     flexDirection:     'row',
     alignItems:        'flex-end',
     gap:               T.space.sm,
     paddingHorizontal: T.space.lg,
     paddingTop:        T.space.sm,
-    borderTopWidth:    StyleSheet.hairlineWidth,
-    borderTopColor:    'rgba(255,255,255,0.06)',
   },
   input: {
-    flex:            1,
-    backgroundColor: T.colors.surface,
-    borderRadius:    T.radius.lg,
+    flex:              1,
+    backgroundColor:   'rgba(255, 106, 0, 0.18)',   // visibly orange-tinted
+    borderRadius:      T.radius.lg,
     paddingHorizontal: T.space.md,
-    paddingVertical: T.space.sm,
-    color:           T.colors.white,
-    fontFamily:      'Inter_400Regular',
-    fontSize:        15,
-    maxHeight:       100,
-    minHeight:       44,
+    paddingVertical:   T.space.sm,
+    color:             T.colors.white,
+    fontFamily:        'Inter_400Regular',
+    fontSize:          15,
+    maxHeight:         100,
+    minHeight:         44,
   },
-  sendBtn: {
-    width:           44,
-    height:          44,
-    borderRadius:    T.radius.md,
-    alignItems:      'center',
-    justifyContent:  'center',
+
+  // Send button — gradient outer/inner for clean overflow clipping
+  sendBtnOuter: {
+    width:        44,
+    height:       44,
+    borderRadius: T.radius.md,
+    overflow:     'hidden',
   },
-  sendBtnActive:   { backgroundColor: T.colors.pink   },    // pink = interactive action
-  sendBtnInactive: { backgroundColor: T.colors.surface },
+  sendBtnInner: {
+    width:          44,
+    height:         44,
+    alignItems:     'center',
+    justifyContent: 'center',
+  },
+  sendBtnInactive: {
+    backgroundColor: 'rgba(255, 106, 0, 0.22)',
+  },
 });

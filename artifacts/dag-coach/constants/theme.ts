@@ -16,9 +16,9 @@ export const T = {
   colors: {
     // ── Backgrounds ────────────────────────────────────────────────────────
     background:      '#050505',   // Page background — pure black
-    surface:         '#1C1000',   // Default card surface — dark warm orange
-    surfaceElevated: '#261500',   // Elevated surface — modals, popovers
-    surfaceDark:     '#0F0900',   // Inner surface — nested cards within a card
+    surface:         'rgba(255, 106, 0, 0.18)',   // Default card — visibly orange-tinted
+    surfaceElevated: 'rgba(255, 106, 0, 0.28)',   // Elevated surface — modals, popovers
+    surfaceDark:     'rgba(0, 0, 0, 0.40)',        // Dark overlay — nested within a card
 
     // ── Brand ──────────────────────────────────────────────────────────────
     pink:   '#FF007F',            // Interactive: buttons, tabs, links, focus, selected

@@ -65,7 +65,7 @@ const s = StyleSheet.create({
     width:           40,
     height:          40,
     borderRadius:    T.radius.sm,
-    backgroundColor: T.colors.orange + '28',   // ~16 % orange on dark
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',  // frosted white on orange surface
     alignItems:      'center',
     justifyContent:  'center',
   },

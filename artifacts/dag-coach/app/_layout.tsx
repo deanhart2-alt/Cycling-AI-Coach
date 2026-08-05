@@ -60,7 +60,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   if (isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: isDark ? '#0D0D0D' : '#F4F4F6', justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator color="#FF2D8A" size="large" />
+        <ActivityIndicator color="#FF007F" size="large" />
       </View>
     );
   }

@@ -44,7 +44,7 @@ function ClassicTabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor:   T.colors.pink,      // pink = selected interactive state
-        tabBarInactiveTintColor: T.colors.textDim,   // dim white — never grey
+        tabBarInactiveTintColor: 'rgba(255, 106, 0, 0.55)',  // warm muted orange
         tabBarStyle: {
           position:        'absolute',
           backgroundColor: isIOS ? 'transparent' : T.colors.background,

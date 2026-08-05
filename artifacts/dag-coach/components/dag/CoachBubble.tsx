@@ -2,13 +2,15 @@
  * CoachBubble — a single chat message bubble.
  *
  * Roles:
- *   coach → dark surface (#1A1A1A) with orange left-accent bar
- *   user  → pink surface (user's expressive action)
+ *   coach → warm orange-tinted surface with pink-to-orange gradient left-accent strip
+ *   user  → bright DAG Pink (never dark red or crimson)
  *
- * Bubbles have generous padding and max-width for comfortable reading.
+ * Avatar is a gradient circle (pink → orange → yellow), not a solid colour.
+ * All text is white.
  */
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { T } from '@/constants/theme';
 import { formatTime } from './helpers';
 
@@ -22,12 +24,28 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
   if (role === 'coach') {
     return (
       <View style={s.coachRow}>
-        <View style={s.coachAvatar}>
+        {/* Gradient avatar — uses official DAG gradient, not a solid colour */}
+        <LinearGradient
+          colors={T.colors.gradient as [string, string, string]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={s.coachAvatar}
+        >
           <Text style={s.coachAvatarText}>D</Text>
-        </View>
+        </LinearGradient>
+
         <View style={s.coachWrap}>
+          {/* Orange-tinted bubble with pink-to-orange gradient left strip */}
           <View style={s.coachBubble}>
-            <Text style={s.coachText}>{content}</Text>
+            <LinearGradient
+              colors={['#FF007F', '#FF6A00']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 0, y: 1 }}
+              style={s.accentStrip}
+            />
+            <View style={s.coachContent}>
+              <Text style={s.coachText}>{content}</Text>
+            </View>
           </View>
           {timestamp ? <Text style={s.time}>{formatTime(timestamp)}</Text> : null}
         </View>
@@ -35,6 +53,7 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
     );
   }
 
+  // User bubble — bright DAG Pink, never dark red or crimson
   return (
     <View style={s.userRow}>
       <View style={s.userWrap}>
@@ -59,14 +78,13 @@ const s = StyleSheet.create({
     paddingHorizontal: T.space.lg,
   },
   coachAvatar: {
-    width:           32,
-    height:          32,
-    borderRadius:    16,
-    backgroundColor: T.colors.orange,
-    alignItems:      'center',
-    justifyContent:  'center',
-    marginBottom:    2,
-    flexShrink:      0,
+    width:          32,
+    height:         32,
+    borderRadius:   16,
+    alignItems:     'center',
+    justifyContent: 'center',
+    marginBottom:   2,
+    flexShrink:     0,
   },
   coachAvatarText: {
     fontSize:   13,
@@ -75,15 +93,23 @@ const s = StyleSheet.create({
     color:      T.colors.white,
   },
   coachWrap: { flex: 1, alignItems: 'flex-start' },
+
+  // Bubble: warm orange-tinted surface, left gradient accent strip
   coachBubble: {
-    backgroundColor:        '#1C1C1C',
+    flexDirection:          'row',
+    backgroundColor:        'rgba(255, 106, 0, 0.22)',   // visible orange tint
     borderRadius:           T.radius.md,
     borderBottomLeftRadius: T.radius.xs,
-    paddingVertical:        T.space.md,
-    paddingHorizontal:      T.space.md,
-    borderLeftWidth:        3,
-    borderLeftColor:        T.colors.orange,
+    overflow:               'hidden',
     maxWidth:               '100%',
+  },
+  accentStrip: {
+    width: 4,   // bold gradient strip: pink at top → orange at bottom
+  },
+  coachContent: {
+    flex:              1,
+    paddingVertical:   T.space.md,
+    paddingHorizontal: T.space.md,
   },
   coachText: {
     fontSize:   14,
@@ -101,7 +127,7 @@ const s = StyleSheet.create({
   },
   userWrap: { alignItems: 'flex-end', maxWidth: '78%' },
   userBubble: {
-    backgroundColor:         T.colors.pink,
+    backgroundColor:         T.colors.pink,   // bright DAG Pink — #FF007F
     borderRadius:            T.radius.md,
     borderBottomRightRadius: T.radius.xs,
     paddingVertical:         T.space.md,
