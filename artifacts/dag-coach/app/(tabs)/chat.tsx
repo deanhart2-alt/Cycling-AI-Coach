@@ -1,26 +1,31 @@
 /**
- * Chat screen — AI coach conversation.
+ * Coach chat screen.
  *
- * Colour rules:
- *   • Header avatar: DAG gradient circle (not solid orange)
- *   • Coach bubbles: #111111 surface with pink→orange left-accent strip
- *   • User bubbles: T.colors.pink (#FF008C) — never dark-red or crimson
- *   • Send button: DAG gradient when active, #1A1A1A when inactive
- *   • No red, no rgba-over-black tints, no crimson/maroon anywhere
+ * Layout architecture (critical for mobile):
+ *   Root View (flex: 1)
+ *     ├── Header  — outside KAV, always visible, never lifted by keyboard
+ *     └── KeyboardAvoidingView (flex: 1)
+ *           ├── Message list / empty state  — flex: 1, scrollable
+ *           └── Composer row  — sits at bottom of KAV with tab-bar clearance
  *
- * Input positioning:
- *   • Tab bar is position:absolute — its body is 49pt (iOS) / 56dp (Android)
- *     on top of the safe-area insets.  paddingBottom must clear BOTH.
- *   • TAB_BODY_HEIGHT + insets.bottom + 8 keeps the text field always visible
- *     above the tab bar when the keyboard is closed.
- *   • KeyboardAvoidingView (padding / height) pushes it above the keyboard.
+ * Tab bar is position:absolute — TAB_BODY_HEIGHT + insets.bottom + 8 clears it.
+ * On iOS (behavior='padding') KAV adds keyboard height → composer rises above keyboard.
+ * On Android (behavior='height') KAV shrinks → messages compress, composer stays at top of keyboard.
+ *
+ * Colours (no red / crimson / maroon anywhere):
+ *   Coach avatar  → T.colors.gradient  (#FF008C → #FF7A00 → #FFD400)
+ *   Coach bubble  → #111111 surface + T.colors.orange left-accent bar
+ *   User bubble   → T.colors.orange  (#FF7A00) — orange is unambiguously brand, never reddish
+ *   Accent strip  → T.colors.orange solid  (removes any pinkish gradient stop)
+ *   Send (active) → T.colors.gradient
+ *   Send (idle)   → #1A1A1A
+ *   Input field   → #111111 bg + T.colors.orange border
  */
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, FlatList,
   KeyboardAvoidingView, Platform, StyleSheet, ActivityIndicator,
 } from 'react-native';
-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -33,9 +38,8 @@ import { useApp, ChatMessage } from '@/context/AppContext';
 import { T } from '@/constants/theme';
 import { CoachBubble, StatusBadge } from '@/components/dag';
 
-// Body height of the bottom tab bar, excluding safe-area inset.
-// Tab bar is position:absolute — paddingBottom must clear this + insets.bottom.
-// iOS default bar = 49pt body; Android = 56dp.
+// Tab bar body height (excluding safe-area inset).
+// Keeps the composer above the tab bar when the keyboard is closed.
 const TAB_BODY_HEIGHT = Platform.select({ ios: 49, android: 56, default: 49 })!;
 
 // ── Screen ────────────────────────────────────────────────────────────────────
@@ -47,13 +51,14 @@ export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const { chatMessages: messages, sendMessage, isLoading } = useApp();
 
-  const [text, setText]       = useState('');
-  const listRef               = useRef<FlatList<ChatMessage>>(null);
-  const inputRef              = useRef<TextInput>(null);
+  const [text, setText]   = useState('');
+  const listRef           = useRef<FlatList<ChatMessage>>(null);
+  const inputRef          = useRef<TextInput>(null);
 
+  // Scroll to bottom when new messages arrive
   useEffect(() => {
     if (messages.length > 0) {
-      setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
+      setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80);
     }
   }, [messages.length]);
 
@@ -66,21 +71,15 @@ export default function ChatScreen() {
 
   if (!fontsLoaded) return null;
 
-  // Input must clear: safe-area bottom + tab bar body + 8pt gap above bar.
-  const inputBottom = insets.bottom + TAB_BODY_HEIGHT + 8;
+  // Composer bottom clearance: safe-area + tab bar body + 8pt gap
+  const composerBottom = insets.bottom + TAB_BODY_HEIGHT + 8;
 
   return (
-    <KeyboardAvoidingView
-      style={[s.root, { backgroundColor: T.colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      // On iOS: padding mode adds (keyboardHeight - offset) to the bottom,
-      // lifting content exactly to the keyboard edge.  Offset = 0 is correct
-      // when KAV is the root view (nothing above it outside the component).
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
-    >
-      {/* ── Header ──────────────────────────────────────────────────────── */}
+    // Root is a plain View — not KAV — so the header never lifts with the keyboard
+    <View style={[s.root, { backgroundColor: T.colors.background }]}>
+
+      {/* ── Header — always visible, unaffected by keyboard ─────────────── */}
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>
-        {/* Gradient avatar — official DAG gradient, not a flat colour */}
         <LinearGradient
           colors={T.colors.gradient as [string, string, ...string[]]}
           locations={T.colors.gradientLocations}
@@ -96,146 +95,167 @@ export default function ChatScreen() {
         </View>
       </View>
 
-      {/* ── Messages ────────────────────────────────────────────────────── */}
-      {messages.length === 0 ? (
-        <View style={s.empty}>
-          {/* Large gradient avatar for the empty state */}
-          <LinearGradient
-            colors={T.colors.gradient as [string, string, ...string[]]}
-            locations={T.colors.gradientLocations}
-            start={T.colors.gradientStart}
-            end={T.colors.gradientEnd}
-            style={s.emptyAvatar}
-          >
-            <Text style={s.emptyAvatarText}>D</Text>
-          </LinearGradient>
-          <Text style={s.emptyTitle}>Your DAG Coach</Text>
-          <Text style={s.emptySub}>
-            Ask me anything about your training — pacing, recovery, nutrition, goals.
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          ref={listRef}
-          data={messages}
-          keyExtractor={m => m.id}
-          contentContainerStyle={s.list}
-          showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <CoachBubble
-              role={item.role as 'coach' | 'user'}
-              content={item.content}
-              timestamp={item.timestamp}
-            />
-          )}
-          ListFooterComponent={
-            isLoading ? (
-              <View style={s.typingRow}>
-                <LinearGradient
-                  colors={T.colors.gradient as [string, string, ...string[]]}
-                  locations={T.colors.gradientLocations}
-                  start={T.colors.gradientStart}
-                  end={T.colors.gradientEnd}
-                  style={s.typingAvatar}
-                >
-                  <Text style={s.typingAvatarText}>D</Text>
-                </LinearGradient>
-                {/* Typing bubble matches coach bubble style */}
-                <View style={s.typingBubble}>
-                  <LinearGradient
-                    colors={[T.colors.pink, T.colors.orange] as [string, string]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 0, y: 1 }}
-                    style={s.typingAccent}
-                  />
-                  <View style={s.typingContent}>
-                    <ActivityIndicator size="small" color={T.colors.orange} />
-                  </View>
-                </View>
-              </View>
-            ) : null
-          }
-        />
-      )}
+      {/* ── KAV: messages + composer only ───────────────────────────────── */}
+      <KeyboardAvoidingView
+        style={s.kavFill}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
+      >
 
-      {/* ── Input — fixed above tab bar; rises with keyboard ───────────── */}
-      <View style={[s.inputRow, { paddingBottom: inputBottom }]}>
-        <TextInput
-          ref={inputRef}
-          style={s.input}
-          value={text}
-          onChangeText={setText}
-          placeholder="Message your coach…"
-          placeholderTextColor={T.colors.textDim}
-          multiline
-          maxLength={500}
-          returnKeyType="send"
-          onSubmitEditing={handleSend}
-          blurOnSubmit={false}
-        />
-        {/* Gradient send button when active; dim orange surface when inactive */}
-        <TouchableOpacity
-          style={s.sendBtnOuter}
-          onPress={handleSend}
-          disabled={!text.trim() || isLoading}
-          activeOpacity={0.8}
-        >
-          {text.trim() ? (
+        {/* ── Message area ─────────────────────────────────────────────── */}
+        {messages.length === 0 ? (
+
+          /* Empty state — centred, fills KAV above composer */
+          <View style={s.empty}>
             <LinearGradient
               colors={T.colors.gradient as [string, string, ...string[]]}
               locations={T.colors.gradientLocations}
               start={T.colors.gradientStart}
               end={T.colors.gradientEnd}
-              style={s.sendBtnInner}
+              style={s.emptyAvatar}
             >
-              <Feather name="send" size={17} color={T.colors.white} />
+              <Text style={s.emptyAvatarText}>D</Text>
             </LinearGradient>
-          ) : (
-            <View style={[s.sendBtnInner, s.sendBtnInactive]}>
-              <Feather name="send" size={17} color={T.colors.textDim} />
-            </View>
-          )}
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+            <Text style={s.emptyTitle}>Your DAG Coach</Text>
+            <Text style={s.emptySub}>
+              Ask me anything about your training — pacing, recovery, nutrition, goals.
+            </Text>
+          </View>
+
+        ) : (
+
+          /* Message list — flex:1 fills KAV above composer */
+          <FlatList
+            ref={listRef}
+            data={messages}
+            keyExtractor={m => m.id}
+            style={s.listFill}
+            contentContainerStyle={s.listContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => (
+              <CoachBubble
+                role={item.role as 'coach' | 'user'}
+                content={item.content}
+                timestamp={item.timestamp}
+              />
+            )}
+            ListFooterComponent={
+              isLoading ? (
+                <View style={s.typingRow}>
+                  <LinearGradient
+                    colors={T.colors.gradient as [string, string, ...string[]]}
+                    locations={T.colors.gradientLocations}
+                    start={T.colors.gradientStart}
+                    end={T.colors.gradientEnd}
+                    style={s.typingAvatar}
+                  >
+                    <Text style={s.typingAvatarText}>D</Text>
+                  </LinearGradient>
+                  {/* Typing bubble — orange accent bar, no pink/red */}
+                  <View style={s.typingBubble}>
+                    <View style={s.typingAccent} />
+                    <View style={s.typingContent}>
+                      <ActivityIndicator size="small" color={T.colors.orange} />
+                    </View>
+                  </View>
+                </View>
+              ) : null
+            }
+          />
+
+        )}
+
+        {/* ── Composer — anchored to bottom of KAV ─────────────────────── */}
+        <View style={[s.composer, { paddingBottom: composerBottom }]}>
+          {/* Thin orange separator line above composer */}
+          <View style={s.composerSep} />
+
+          <View style={s.composerInner}>
+            <TextInput
+              ref={inputRef}
+              style={s.input}
+              value={text}
+              onChangeText={setText}
+              placeholder="Message your coach…"
+              placeholderTextColor={T.colors.textDim}
+              multiline
+              maxLength={500}
+              returnKeyType="send"
+              onSubmitEditing={handleSend}
+              blurOnSubmit={false}
+            />
+
+            {/* Send — gradient when text present, dark when empty */}
+            <TouchableOpacity
+              style={s.sendOuter}
+              onPress={handleSend}
+              disabled={!text.trim() || isLoading}
+              activeOpacity={0.8}
+            >
+              {text.trim() ? (
+                <LinearGradient
+                  colors={T.colors.gradient as [string, string, ...string[]]}
+                  locations={T.colors.gradientLocations}
+                  start={T.colors.gradientStart}
+                  end={T.colors.gradientEnd}
+                  style={s.sendInner}
+                >
+                  <Feather name="send" size={16} color={T.colors.white} />
+                </LinearGradient>
+              ) : (
+                <View style={[s.sendInner, s.sendIdle]}>
+                  <Feather name="send" size={16} color={T.colors.textDim} />
+                </View>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const s = StyleSheet.create({
-  root: { flex: 1 },
+  root:    { flex: 1 },
+  kavFill: { flex: 1 },
 
-  // Header — no hairline border; spacing provides separation
+  // ── Header ─────────────────────────────────────────────────────────────────
   header: {
     flexDirection:     'row',
     alignItems:        'center',
     gap:               T.space.md,
     paddingHorizontal: T.space.lg,
-    paddingBottom:     T.space.lg,
+    paddingBottom:     T.space.md,
+    backgroundColor:   T.colors.background,
   },
   headerAvatar: {
-    width:          42,
-    height:         42,
-    borderRadius:   21,
+    width:          40,
+    height:         40,
+    borderRadius:   20,
     alignItems:     'center',
     justifyContent: 'center',
+    flexShrink:     0,
   },
   headerAvatarText: {
-    fontSize:   16,
+    fontSize:   15,
     fontWeight: '700' as const,
     fontFamily: 'Inter_700Bold',
     color:      T.colors.white,
   },
-  headerInfo: { gap: 3 },
+  headerInfo: { gap: 2 },
   headerName: {
-    ...T.type.body,
-    fontFamily: 'Inter_600SemiBold',
+    fontSize:   15,
     fontWeight: '600' as const,
+    fontFamily: 'Inter_600SemiBold',
+    color:      T.colors.white,
     lineHeight: 18,
   },
 
-  // Empty state
+  // ── Empty state ─────────────────────────────────────────────────────────────
   empty: {
     flex:              1,
     alignItems:        'center',
@@ -244,42 +264,59 @@ const s = StyleSheet.create({
     paddingHorizontal: 40,
   },
   emptyAvatar: {
-    width:          72,
-    height:         72,
-    borderRadius:   36,
+    width:          64,
+    height:         64,
+    borderRadius:   32,
     alignItems:     'center',
     justifyContent: 'center',
-    marginBottom:   T.space.sm,
+    marginBottom:   T.space.xs,
   },
   emptyAvatarText: {
-    fontSize:   28,
+    fontSize:   24,
     fontWeight: '700' as const,
     fontFamily: 'Inter_700Bold',
     color:      T.colors.white,
   },
-  emptyTitle: { ...T.type.heading, textAlign: 'center' },
-  emptySub:   { ...T.type.body, textAlign: 'center', color: T.colors.textMuted, lineHeight: 22 },
+  emptyTitle: {
+    fontSize:   18,
+    fontWeight: '600' as const,
+    fontFamily: 'Inter_600SemiBold',
+    color:      T.colors.white,
+    textAlign:  'center',
+  },
+  emptySub: {
+    fontSize:   14,
+    fontFamily: 'Inter_400Regular',
+    color:      T.colors.textMuted,
+    textAlign:  'center',
+    lineHeight: 20,
+  },
 
-  // Messages list
-  list: { paddingVertical: T.space.lg },
+  // ── Message list ────────────────────────────────────────────────────────────
+  listFill: { flex: 1 },
+  listContent: {
+    paddingTop:    12,
+    paddingBottom: 8,
+  },
 
-  // Typing indicator — matches coach bubble structure
+  // ── Typing indicator — orange accent, no pink/reddish gradient ─────────────
   typingRow: {
     flexDirection:     'row',
     alignItems:        'flex-end',
     gap:               T.space.sm,
     paddingHorizontal: T.space.lg,
-    marginBottom:      T.space.md,
+    marginBottom:      6,
   },
   typingAvatar: {
-    width:          30,
-    height:         30,
-    borderRadius:   15,
+    width:          28,
+    height:         28,
+    borderRadius:   14,
     alignItems:     'center',
     justifyContent: 'center',
+    flexShrink:     0,
   },
   typingAvatarText: {
-    fontSize:   12,
+    fontSize:   11,
     fontWeight: '700' as const,
     fontFamily: 'Inter_700Bold',
     color:      T.colors.white,
@@ -290,10 +327,12 @@ const s = StyleSheet.create({
     borderRadius:           T.radius.md,
     borderBottomLeftRadius: T.radius.xs,
     overflow:               'hidden',
-    minWidth:               60,
+    minWidth:               56,
   },
+  // Solid orange accent bar — no pink gradient stop that could read as red
   typingAccent: {
-    width: 4,
+    width:           4,
+    backgroundColor: T.colors.orange,   // #FF7A00 — unambiguously orange
   },
   typingContent: {
     flex:           1,
@@ -302,41 +341,55 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  // Input area — no top hairline; orange-tinted surface
-  inputRow: {
+  // ── Composer ────────────────────────────────────────────────────────────────
+  composer: {
+    backgroundColor: T.colors.background,
+  },
+  // Hairline separator above composer so it reads as a fixed bar
+  composerSep: {
+    height:          StyleSheet.hairlineWidth,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    marginBottom:    8,
+  },
+  composerInner: {
     flexDirection:     'row',
     alignItems:        'flex-end',
-    gap:               T.space.sm,
+    gap:               8,
     paddingHorizontal: T.space.lg,
-    paddingTop:        T.space.sm,
   },
+
+  // Charcoal input field with orange border — #111111 background, T.colors.orange border
   input: {
     flex:              1,
-    backgroundColor:   '#151515',
-    borderRadius:      T.radius.lg,
-    paddingHorizontal: T.space.md,
-    paddingVertical:   T.space.sm,
+    backgroundColor:   '#111111',         // charcoal — #111111
+    borderRadius:      T.radius.md,
+    borderWidth:       1.5,
+    borderColor:       T.colors.orange,   // T.colors.orange = #FF7A00
+    paddingHorizontal: 14,
+    paddingVertical:   10,
     color:             T.colors.white,
     fontFamily:        'Inter_400Regular',
     fontSize:          15,
     maxHeight:         100,
     minHeight:         44,
+    lineHeight:        20,
   },
 
-  // Send button — gradient outer/inner for clean overflow clipping
-  sendBtnOuter: {
+  // Send button — 44×44 tap target, overflow:hidden for gradient clipping
+  sendOuter: {
     width:        44,
     height:       44,
     borderRadius: T.radius.md,
     overflow:     'hidden',
+    flexShrink:   0,
   },
-  sendBtnInner: {
+  sendInner: {
     width:          44,
     height:         44,
     alignItems:     'center',
     justifyContent: 'center',
   },
-  sendBtnInactive: {
+  sendIdle: {
     backgroundColor: '#1A1A1A',
   },
 });

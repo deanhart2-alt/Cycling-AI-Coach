@@ -2,11 +2,19 @@
  * CoachBubble — a single chat message bubble.
  *
  * Roles:
- *   coach → warm orange-tinted surface with pink-to-orange gradient left-accent strip
- *   user  → bright DAG Pink (never dark red or crimson)
+ *   coach → #111111 surface with solid T.colors.orange left-accent bar
+ *   user  → T.colors.orange bubble (#FF7A00) — orange is unambiguously brand,
+ *           never renders as red on any Android colour profile
  *
- * Avatar is a gradient circle (pink → orange → yellow), not a solid colour.
- * All text is white.
+ * Colour tokens used — all from T:
+ *   T.colors.gradient  — coach avatar (pink→orange→yellow left-to-right)
+ *   T.colors.orange    — accent bar, user bubble background (#FF7A00)
+ *   T.colors.white     — all text
+ *   T.colors.textDim   — timestamps (muted, small)
+ *   #111111            — coach bubble surface (hardcoded, not rgba-over-black)
+ *
+ * No pink gradient stops on message bars (eliminates reddish appearance on
+ * Android screens that render #FF008C with a red cast).
  */
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
@@ -21,10 +29,11 @@ interface CoachBubbleProps {
 }
 
 export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
+
   if (role === 'coach') {
     return (
       <View style={s.coachRow}>
-        {/* Gradient avatar — uses official DAG gradient, not a solid colour */}
+        {/* Gradient avatar — official DAG gradient, not a solid colour */}
         <LinearGradient
           colors={T.colors.gradient as [string, string, ...string[]]}
           locations={T.colors.gradientLocations}
@@ -36,14 +45,9 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
         </LinearGradient>
 
         <View style={s.coachWrap}>
-          {/* Orange-tinted bubble with pink-to-orange gradient left strip */}
           <View style={s.coachBubble}>
-            <LinearGradient
-              colors={[T.colors.pink, T.colors.orange] as [string, string]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 0, y: 1 }}
-              style={s.accentStrip}
-            />
+            {/* Solid orange accent bar — no pink gradient that could appear reddish */}
+            <View style={s.accentBar} />
             <View style={s.coachContent}>
               <Text style={s.coachText}>{content}</Text>
             </View>
@@ -54,7 +58,7 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
     );
   }
 
-  // User bubble — bright DAG Pink, never dark red or crimson
+  // User bubble — T.colors.orange (#FF7A00), clearly orange on all screens
   return (
     <View style={s.userRow}>
       <View style={s.userWrap}>
@@ -70,68 +74,71 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
 }
 
 const s = StyleSheet.create({
+
   // ── Coach ────────────────────────────────────────────────────────────────
   coachRow: {
     flexDirection:     'row',
     alignItems:        'flex-end',
     gap:               T.space.sm,
-    marginBottom:      T.space.md,
+    marginBottom:      6,                // reduced from 16 — tighter message spacing
     paddingHorizontal: T.space.lg,
   },
   coachAvatar: {
-    width:          32,
-    height:         32,
-    borderRadius:   16,
+    width:          28,
+    height:         28,
+    borderRadius:   14,
     alignItems:     'center',
     justifyContent: 'center',
     marginBottom:   2,
     flexShrink:     0,
   },
   coachAvatarText: {
-    fontSize:   13,
+    fontSize:   11,
     fontWeight: '700' as const,
     fontFamily: 'Inter_700Bold',
     color:      T.colors.white,
   },
   coachWrap: { flex: 1, alignItems: 'flex-start' },
 
-  // Bubble: dark grey surface — rgba(orange, 0.22) over black = #371600 (maroon). Use #111111.
   coachBubble: {
     flexDirection:          'row',
-    backgroundColor:        '#111111',
+    backgroundColor:        '#111111',    // charcoal — never rgba-over-black
     borderRadius:           T.radius.md,
     borderBottomLeftRadius: T.radius.xs,
     overflow:               'hidden',
     maxWidth:               '100%',
   },
-  accentStrip: {
-    width: 4,   // bold gradient strip: pink at top → orange at bottom
+  // Solid orange accent bar — T.colors.orange = #FF7A00
+  // Replaces pink→orange gradient that could read as red on some Android displays
+  accentBar: {
+    width:           4,
+    backgroundColor: T.colors.orange,    // T.colors.orange = #FF7A00
   },
   coachContent: {
     flex:              1,
-    paddingVertical:   T.space.md,
+    paddingVertical:   12,
     paddingHorizontal: T.space.md,
   },
   coachText: {
     fontSize:   14,
     fontFamily: 'Inter_400Regular',
     color:      T.colors.white,
-    lineHeight: 21,
+    lineHeight: 20,
   },
 
   // ── User ─────────────────────────────────────────────────────────────────
   userRow: {
     flexDirection:     'row',
     justifyContent:    'flex-end',
-    marginBottom:      T.space.md,
+    marginBottom:      6,                // reduced from 16 — tighter spacing
     paddingHorizontal: T.space.lg,
   },
   userWrap: { alignItems: 'flex-end', maxWidth: '78%' },
   userBubble: {
-    backgroundColor:         T.colors.pink,   // bright DAG Pink — #FF008C
+    backgroundColor:         T.colors.orange,   // T.colors.orange = #FF7A00
     borderRadius:            T.radius.md,
     borderBottomRightRadius: T.radius.xs,
-    paddingVertical:         T.space.md,
+    paddingVertical:         12,
     paddingHorizontal:       T.space.md,
   },
   userText: {
@@ -139,15 +146,15 @@ const s = StyleSheet.create({
     fontFamily: 'Inter_500Medium',
     fontWeight: '500' as const,
     color:      T.colors.white,
-    lineHeight: 21,
+    lineHeight: 20,
   },
 
   // ── Shared ───────────────────────────────────────────────────────────────
   time: {
-    fontSize:   11,
+    fontSize:   10,                        // reduced from 11 — smaller timestamp
     fontFamily: 'Inter_400Regular',
-    color:      T.colors.textDim,
-    marginTop:  T.space.xs,
+    color:      T.colors.textDim,          // rgba(255,255,255,0.35) — muted
+    marginTop:  3,
   },
   timeRight: { alignSelf: 'flex-end' },
 });
