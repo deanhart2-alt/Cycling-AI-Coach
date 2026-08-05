@@ -21,8 +21,8 @@ export const T = {
     surfaceDark:     'rgba(0, 0, 0, 0.28)',        // Dark overlay — nested within a card
 
     // ── Brand ──────────────────────────────────────────────────────────────
-    pink:   '#FF007F',            // Interactive: buttons, tabs, links, focus, selected
-    orange: '#FF6A00',            // Surface: 90 % of all cards and containers
+    pink:   '#FF008C',            // Interactive: buttons, tabs, links, focus, selected
+    orange: '#FF7A00',            // Surface: 90 % of all cards and containers
     yellow: '#FFD400',            // Status: today, online, badges, achievements
 
     // ── Neutrals ───────────────────────────────────────────────────────────
@@ -30,8 +30,8 @@ export const T = {
     black: '#050505',
 
     // ── Hero gradient ───────────────────────────────────────────────────────
-    // Horizontal left→right to match the official DAG logo sweep
-    gradient:      ['#FF007F', '#FF6A00', '#FFD400'],
+    // Horizontal left→right: Hot Pink → Bright Orange → Golden Yellow (matches logo)
+    gradient:      ['#FF008C', '#FF7A00', '#FFD400'],
     gradientStart: { x: 0,   y: 0.5 },
     gradientEnd:   { x: 1,   y: 0.5 },
 
@@ -64,21 +64,21 @@ export const T = {
   // Warm-tinted shadows — elevation over borders
   shadow: {
     card: {
-      shadowColor:   '#FF6A00',
+      shadowColor:   '#FF7A00',
       shadowOffset:  { width: 0, height: 4 },
       shadowOpacity: 0.15,
       shadowRadius:  16,
       elevation:     6,
     },
     elevated: {
-      shadowColor:   '#FF6A00',
+      shadowColor:   '#FF7A00',
       shadowOffset:  { width: 0, height: 8 },
       shadowOpacity: 0.25,
       shadowRadius:  24,
       elevation:     10,
     },
     hero: {
-      shadowColor:   '#FF6A00',
+      shadowColor:   '#FF7A00',
       shadowOffset:  { width: 0, height: 6 },
       shadowOpacity: 0.08,   // 80% reduction — crisp, no bloom
       shadowRadius:  12,

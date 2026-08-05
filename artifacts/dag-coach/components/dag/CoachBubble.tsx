@@ -38,7 +38,7 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
           {/* Orange-tinted bubble with pink-to-orange gradient left strip */}
           <View style={s.coachBubble}>
             <LinearGradient
-              colors={['#FF007F', '#FF6A00']}
+              colors={['#FF008C', '#FF7A00']}
               start={{ x: 0, y: 0 }}
               end={{ x: 0, y: 1 }}
               style={s.accentStrip}
@@ -127,7 +127,7 @@ const s = StyleSheet.create({
   },
   userWrap: { alignItems: 'flex-end', maxWidth: '78%' },
   userBubble: {
-    backgroundColor:         T.colors.pink,   // bright DAG Pink — #FF007F
+    backgroundColor:         T.colors.pink,   // bright DAG Pink — #FF008C
     borderRadius:            T.radius.md,
     borderBottomRightRadius: T.radius.xs,
     paddingVertical:         T.space.md,

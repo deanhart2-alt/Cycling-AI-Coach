@@ -25,25 +25,32 @@ Old files (`constants/colors.ts`, `constants/design.ts`) kept for backward-compa
 
 ## Colour Hierarchy (strict — never break)
 
-1. **Gradient** `['#FF007F','#FF6A00','#FFD400']` — ONE hero element per screen only
-2. **Orange** `#FF6A00` — default card surface (`T.colors.surface = '#1C1000'`)
-3. **Pink** `#FF007F` — interactive elements only (buttons, tabs, links, selected states, errors)
+1. **Gradient** `['#FF008C','#FF7A00','#FFD400']` — ONE hero element per screen only; horizontal L→R
+2. **Orange** `#FF7A00` — default card surface as rgba tint
+3. **Pink** `#FF008C` — interactive elements only (buttons, tabs, links, selected states, errors)
 4. **Yellow** `#FFD400` — status only (TODAY, Online, badges, achievements)
 5. **White** `#FFFFFF` — text and icons
 6. **Black** `#050505` — background
 
-Never use: green, blue, purple, red.
+Never use: green, blue, purple, red, burgundy, maroon, wine-red, or any colour that reads as dark red.
+Surface tints MUST use actual brand colours — never darken with a red/brown cast.
+
+**Why:** `#FF007F`/`#FF6A00` rendered as burgundy/dark-red on AMOLED screens at low opacity.
+`#FF008C`/`#FF7A00` are the exact logo values — higher saturation, no red cast.
+`#1C1000` (the old warmCard/orangeCard hex) is dark maroon — completely wrong.
 
 ## Key Token Values
 
 - `T.colors.background = '#050505'`
-- `T.colors.surface = '#1C1000'` (90% of cards)
-- `T.colors.surfaceDark = '#0F0900'`
-- `T.colors.pink = '#FF007F'` (interactive only)
-- `T.colors.orange = '#FF6A00'` (surface/accent)
+- `T.colors.surface = 'rgba(255, 122, 0, 0.26)'` (90% of cards — bright orange tint)
+- `T.colors.surfaceElevated = 'rgba(255, 122, 0, 0.40)'`
+- `T.colors.surfaceDark = 'rgba(0, 0, 0, 0.28)'`
+- `T.colors.pink = '#FF008C'` (interactive only)
+- `T.colors.orange = '#FF7A00'` (surface/accent)
 - `T.colors.yellow = '#FFD400'` (status only)
 - `T.colors.textMuted = 'rgba(255,255,255,0.55)'`
 - `T.colors.textDim = 'rgba(255,255,255,0.35)'`
+- `DAG.warmCard = DAG.orangeCard = 'rgba(255, 122, 0, 0.22)'` (NOT #1C1000)
 
 ## Components and Rules
 

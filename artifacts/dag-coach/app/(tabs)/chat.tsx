@@ -121,7 +121,7 @@ export default function ChatScreen() {
                 {/* Typing bubble matches coach bubble style */}
                 <View style={s.typingBubble}>
                   <LinearGradient
-                    colors={['#FF007F', '#FF6A00']}
+                    colors={['#FF008C', '#FF7A00']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
                     style={s.typingAccent}
