@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { User } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -87,11 +89,11 @@ interface AppContextType {
   isLoading: boolean;
   isLoggedIn: boolean;
   email: string;
+  user: User | null;
   profile: RiderProfile | null;
   workouts: Workout[];
   completedRides: CompletedRide[];
   chatMessages: ChatMessage[];
-  login: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   saveProfile: (profile: RiderProfile) => Promise<void>;
   completeRide: (workoutId: string, feeling: string, notes: string) => Promise<void>;
@@ -737,69 +739,119 @@ function coachReply(message: string, profile: RiderProfile | null): string {
   return defaults[Math.floor(Math.random() * defaults.length)];
 }
 
+// ── Storage key helpers ───────────────────────────────────────────────────
+
+/** User-scoped AsyncStorage key — all rider data is namespaced by Supabase user id */
+function sk(userId: string, name: string): string {
+  return `${name}_${userId}`;
+}
+
+/**
+ * One-time migration: if legacy flat keys exist (pre-Supabase) and the
+ * user-scoped keys are empty, move the data over and delete the old keys.
+ */
+async function migrateLegacyKeys(userId: string): Promise<void> {
+  const legacyKeys = ['profile', 'workouts', 'completedRides', 'chatMessages'];
+  const scopedKeys = legacyKeys.map(k => sk(userId, k));
+
+  const [legacyValues, scopedValues] = await Promise.all([
+    AsyncStorage.multiGet(legacyKeys),
+    AsyncStorage.multiGet(scopedKeys),
+  ]);
+
+  const writes: [string, string][] = [];
+  const deletes: string[] = [];
+
+  legacyValues.forEach(([legacyKey, legacyVal], i) => {
+    const [, scopedVal] = scopedValues[i];
+    if (legacyVal && !scopedVal) {
+      writes.push([scopedKeys[i], legacyVal]);
+      deletes.push(legacyKey);
+    }
+  });
+
+  if (writes.length) await AsyncStorage.multiSet(writes);
+  if (deletes.length) await AsyncStorage.multiRemove(deletes);
+}
+
 // ── Provider ──────────────────────────────────────────────────────────────
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [email, setEmail] = useState('');
+  const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<RiderProfile | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [completedRides, setCompletedRides] = useState<CompletedRide[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [loggedIn, em, prof, wkts, rides, msgs] = await Promise.all([
-          AsyncStorage.getItem('isLoggedIn'),
-          AsyncStorage.getItem('email'),
-          AsyncStorage.getItem('profile'),
-          AsyncStorage.getItem('workouts'),
-          AsyncStorage.getItem('completedRides'),
-          AsyncStorage.getItem('chatMessages'),
-        ]);
-        if (loggedIn === 'true') setIsLoggedIn(true);
-        if (em) setEmail(em);
+  /** Load all user data from AsyncStorage given a confirmed user id */
+  async function loadUserData(userId: string): Promise<void> {
+    await migrateLegacyKeys(userId);
+    try {
+      const [prof, wkts, rides, msgs] = await Promise.all([
+        AsyncStorage.getItem(sk(userId, 'profile')),
+        AsyncStorage.getItem(sk(userId, 'workouts')),
+        AsyncStorage.getItem(sk(userId, 'completedRides')),
+        AsyncStorage.getItem(sk(userId, 'chatMessages')),
+      ]);
 
-        const parsedProfile: RiderProfile | null = prof ? JSON.parse(prof) : null;
-        let loadedWorkouts: Workout[] = wkts ? JSON.parse(wkts) : [];
+      const parsedProfile: RiderProfile | null = prof ? JSON.parse(prof) : null;
+      let loadedWorkouts: Workout[] = wkts ? JSON.parse(wkts) : [];
 
-        if (parsedProfile) {
-          setProfile(parsedProfile);
-          // Roll plan forward if current week or (Thu+) next week are missing
-          const refreshed = refreshPlanIfNeeded(parsedProfile, loadedWorkouts);
-          if (refreshed) {
-            loadedWorkouts = refreshed;
-            await AsyncStorage.setItem('workouts', JSON.stringify(refreshed));
-          }
+      if (parsedProfile) {
+        // Roll plan forward if current week or (Thu+) next week are missing
+        const refreshed = refreshPlanIfNeeded(parsedProfile, loadedWorkouts);
+        if (refreshed) {
+          loadedWorkouts = refreshed;
+          await AsyncStorage.setItem(sk(userId, 'workouts'), JSON.stringify(refreshed));
         }
+      }
 
-        setWorkouts(loadedWorkouts);
-        if (rides) setCompletedRides(JSON.parse(rides));
-        if (msgs)  setChatMessages(JSON.parse(msgs));
-      } catch (_) { /* ignore */ }
-      setIsLoading(false);
-    })();
-  }, []);
-
-  async function login(em: string) {
-    await AsyncStorage.multiSet([['isLoggedIn', 'true'], ['email', em]]);
-    setIsLoggedIn(true);
-    setEmail(em);
+      setProfile(parsedProfile);
+      setWorkouts(loadedWorkouts);
+      if (rides) setCompletedRides(JSON.parse(rides));
+      if (msgs)  setChatMessages(JSON.parse(msgs));
+    } catch (_) { /* ignore parse errors */ }
   }
 
-  async function logout() {
-    await AsyncStorage.multiRemove(['isLoggedIn', 'email', 'profile', 'workouts', 'completedRides', 'chatMessages']);
-    setIsLoggedIn(false);
-    setEmail('');
+  /** Clear all in-memory state (called on sign-out) */
+  function clearUserData(): void {
     setProfile(null);
     setWorkouts([]);
     setCompletedRides([]);
     setChatMessages([]);
   }
 
+  // Subscribe to Supabase auth state — this fires on startup with the stored
+  // session (INITIAL_SESSION) and on every sign-in / sign-out thereafter.
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        const currentUser = session?.user ?? null;
+        setUser(currentUser);
+
+        if (currentUser) {
+          await loadUserData(currentUser.id);
+        } else {
+          clearUserData();
+        }
+
+        // Only remove the loading spinner after the first auth event resolves
+        setIsLoading(false);
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  async function logout() {
+    await supabase.auth.signOut();
+    // onAuthStateChange will fire SIGNED_OUT and call clearUserData()
+  }
+
   async function saveProfile(p: RiderProfile) {
+    if (!user) return;
+
     // ── 1. Compute workouts synchronously (no awaits needed) ─────────────────
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -828,14 +880,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // Both setProfile and setWorkouts must fire before the first await so React
     // batches them into a single re-render.  AuthGate fires on that render,
     // sees profile≠null, and navigates to /(tabs) — at which point workouts is
-    // already populated.  Without this ordering, Home arrived with workouts=[]
-    // and showed "Complete your rider profile" even after the profile was saved.
+    // already populated.
     setProfile(p);
     setWorkouts(all);
 
-    // ── 3. Persist to AsyncStorage in the background ──────────────────────────
-    await AsyncStorage.setItem('profile', JSON.stringify(p));
-    await AsyncStorage.setItem('workouts', JSON.stringify(all));
+    // ── 3. Persist to AsyncStorage ────────────────────────────────────────────
+    await AsyncStorage.setItem(sk(user.id, 'profile'), JSON.stringify(p));
+    await AsyncStorage.setItem(sk(user.id, 'workouts'), JSON.stringify(all));
   }
 
   function isRideCompleted(workoutId: string) {
@@ -843,13 +894,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function completeRide(workoutId: string, feeling: string, notes: string) {
+    if (!user) return;
     const ride: CompletedRide = {
       workoutId, feeling, notes,
       date: new Date().toISOString().split('T')[0],
     };
     const updated = [...completedRides, ride];
     setCompletedRides(updated);
-    await AsyncStorage.setItem('completedRides', JSON.stringify(updated));
+    await AsyncStorage.setItem(sk(user.id, 'completedRides'), JSON.stringify(updated));
   }
 
   function getWorkoutForDate(date: string) {
@@ -857,13 +909,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function sendMessage(content: string) {
+    if (!user) return;
+    const userId = user.id; // capture before any async gaps
     const uid = `${Date.now()}${Math.random().toString(36).substr(2, 6)}`;
     const userMsg: ChatMessage = { id: uid, role: 'user', content, timestamp: Date.now() };
     const withUser = [...chatMessages, userMsg];
     setChatMessages(withUser);
-    await AsyncStorage.setItem('chatMessages', JSON.stringify(withUser));
+    await AsyncStorage.setItem(sk(userId, 'chatMessages'), JSON.stringify(withUser));
 
-    setTimeout(async () => {
+    setTimeout(() => {
       const cid = `${Date.now()}${Math.random().toString(36).substr(2, 6)}`;
       const coachMsg: ChatMessage = {
         id: cid, role: 'coach',
@@ -872,16 +926,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       setChatMessages(prev => {
         const updated = [...prev, coachMsg];
-        AsyncStorage.setItem('chatMessages', JSON.stringify(updated)).catch(() => {});
+        AsyncStorage.setItem(sk(userId, 'chatMessages'), JSON.stringify(updated)).catch(() => {});
         return updated;
       });
     }, 1200);
   }
 
+  const isLoggedIn = user !== null;
+  const email = user?.email ?? '';
+
   return (
     <AppContext.Provider value={{
-      isLoading, isLoggedIn, email, profile, workouts, completedRides, chatMessages,
-      login, logout, saveProfile, completeRide, sendMessage, isRideCompleted, getWorkoutForDate,
+      isLoading, isLoggedIn, email, user,
+      profile, workouts, completedRides, chatMessages,
+      logout, saveProfile, completeRide, sendMessage, isRideCompleted, getWorkoutForDate,
     }}>
       {children}
     </AppContext.Provider>

@@ -1,30 +1,44 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Alert, Platform, KeyboardAvoidingView, ScrollView,
+  StyleSheet, Platform, KeyboardAvoidingView, ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
-import { useApp } from '@/context/AppContext';
+import { supabase } from '@/lib/supabase';
 import * as Haptics from 'expo-haptics';
 
 export default function LoginScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { login } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   async function handleLogin() {
-    if (!email.trim()) { Alert.alert('Missing Email', 'Please enter your email.'); return; }
-    if (!password.trim()) { Alert.alert('Missing Password', 'Please enter your password.'); return; }
+    if (!email.trim()) { setError('Please enter your email.'); return; }
+    if (!password.trim()) { setError('Please enter your password.'); return; }
     setLoading(true);
+    setError('');
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await login(email.trim().toLowerCase());
+    const { error: err } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
     setLoading(false);
+    if (err) {
+      if (err.message.includes('Invalid login credentials') || err.message.includes('invalid_credentials')) {
+        setError('Email or password is incorrect.');
+      } else if (err.message.includes('Email not confirmed')) {
+        setError('Please confirm your email before signing in.');
+      } else {
+        setError(err.message);
+      }
+    }
+    // On success, onAuthStateChange in AppProvider handles navigation via AuthGate.
   }
 
   const s = styles(colors, insets);
@@ -46,7 +60,7 @@ export default function LoginScreen() {
               placeholder="you@example.com"
               placeholderTextColor={colors.mutedForeground}
               value={email}
-              onChangeText={setEmail}
+              onChangeText={t => { setEmail(t); setError(''); }}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
@@ -60,12 +74,14 @@ export default function LoginScreen() {
               placeholder="••••••••"
               placeholderTextColor={colors.mutedForeground}
               value={password}
-              onChangeText={setPassword}
+              onChangeText={t => { setPassword(t); setError(''); }}
               secureTextEntry
               returnKeyType="done"
               onSubmitEditing={handleLogin}
             />
           </View>
+
+          {!!error && <Text style={s.errorText}>{error}</Text>}
 
           <TouchableOpacity
             style={[s.btn, loading && s.btnDisabled]}
@@ -76,11 +92,17 @@ export default function LoginScreen() {
             <Text style={s.btnText}>{loading ? 'Signing in…' : 'Sign In'}</Text>
           </TouchableOpacity>
 
+          <TouchableOpacity
+            onPress={() => router.push('/forgot-password')}
+            style={s.link}
+            activeOpacity={0.7}
+          >
+            <Text style={s.linkText}>Forgot password? <Text style={s.linkHighlight}>Reset it</Text></Text>
+          </TouchableOpacity>
+
           <TouchableOpacity onPress={() => router.push('/create-account')} style={s.link} activeOpacity={0.7}>
             <Text style={s.linkText}>New rider? <Text style={s.linkHighlight}>Create an account</Text></Text>
           </TouchableOpacity>
-
-          <Text style={s.localNote}>Your data stays on this device.</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -148,6 +170,12 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       borderColor: colors.border,
       fontFamily: 'Inter_400Regular',
     },
+    errorText: {
+      color: '#FF3B30',
+      fontSize: 13,
+      fontFamily: 'Inter_400Regular',
+      marginTop: -8,
+    },
     btn: {
       backgroundColor: colors.primary,
       borderRadius: 12,
@@ -164,7 +192,7 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     },
     link: {
       alignItems: 'center',
-      paddingVertical: 12,
+      paddingVertical: 8,
     },
     linkText: {
       color: colors.mutedForeground,
@@ -173,14 +201,6 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     },
     linkHighlight: {
       color: colors.primary,
-    },
-    localNote: {
-      textAlign: 'center' as const,
-      fontSize: 12,
-      color: colors.mutedForeground,
-      fontFamily: 'Inter_400Regular',
-      opacity: 0.6,
-      marginTop: 4,
     },
   });
 }

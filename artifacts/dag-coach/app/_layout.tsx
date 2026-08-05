@@ -36,7 +36,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     if (!mounted || isLoading) return;
     const seg = segments[0] as string | undefined;
     const inTabs       = seg === '(tabs)';
-    const inAuth       = seg === 'login' || seg === 'create-account';
+    const inAuth       = seg === 'login' || seg === 'create-account' || seg === 'forgot-password';
     const inOnboarding = seg === 'onboarding';
     const inProfile    = seg === 'rider-profile';
     const inStack      = STACK_SCREENS.includes(seg ?? '');
@@ -77,7 +77,8 @@ function RootLayoutNav() {
     >
       <Stack.Screen name="login"           options={{ headerShown: false }} />
       <Stack.Screen name="onboarding"      options={{ headerShown: false }} />
-      <Stack.Screen name="create-account"  options={{ title: 'Create Account' }} />
+      <Stack.Screen name="create-account"   options={{ title: 'Create Account' }} />
+      <Stack.Screen name="forgot-password"  options={{ title: 'Reset Password' }} />
       <Stack.Screen name="rider-profile"   options={{ title: 'Your Profile' }} />
       <Stack.Screen name="(tabs)"          options={{ headerShown: false }} />
       <Stack.Screen name="todays-ride"     options={{ title: "Today's Ride" }} />
