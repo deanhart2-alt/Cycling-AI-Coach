@@ -3,7 +3,9 @@
  *
  * Roles:
  *   coach → dark surface (#1A1A1A) with orange left-accent bar
- *   user  → pink surface (pink = interactive / expressive action)
+ *   user  → pink surface (user's expressive action)
+ *
+ * Bubbles have generous padding and max-width for comfortable reading.
  */
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
@@ -39,80 +41,86 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
         <View style={s.userBubble}>
           <Text style={s.userText}>{content}</Text>
         </View>
-        {timestamp ? <Text style={[s.time, s.timeRight]}>{formatTime(timestamp)}</Text> : null}
+        {timestamp ? (
+          <Text style={[s.time, s.timeRight]}>{formatTime(timestamp)}</Text>
+        ) : null}
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  // ── Coach ───────────────────────────────────────────────────────────────
+  // ── Coach ────────────────────────────────────────────────────────────────
   coachRow: {
     flexDirection:     'row',
     alignItems:        'flex-end',
-    gap:               8,
+    gap:               T.space.sm,
     marginBottom:      T.space.md,
     paddingHorizontal: T.space.lg,
   },
   coachAvatar: {
-    width:           30,
-    height:          30,
-    borderRadius:    15,
-    backgroundColor: T.colors.orange,   // orange surface — not interactive
+    width:           32,
+    height:          32,
+    borderRadius:    16,
+    backgroundColor: T.colors.orange,
     alignItems:      'center',
     justifyContent:  'center',
     marginBottom:    2,
+    flexShrink:      0,
   },
   coachAvatarText: {
     fontSize:   13,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     fontFamily: 'Inter_700Bold',
     color:      T.colors.white,
   },
-  coachWrap:   { flex: 1, alignItems: 'flex-start' },
+  coachWrap: { flex: 1, alignItems: 'flex-start' },
   coachBubble: {
-    backgroundColor:       '#1A1A1A',
-    borderRadius:          T.radius.md,
+    backgroundColor:        '#1C1C1C',
+    borderRadius:           T.radius.md,
     borderBottomLeftRadius: T.radius.xs,
-    padding:               T.space.md,
-    borderLeftWidth:       3,
-    borderLeftColor:       T.colors.orange,
+    paddingVertical:        T.space.md,
+    paddingHorizontal:      T.space.md,
+    borderLeftWidth:        3,
+    borderLeftColor:        T.colors.orange,
+    maxWidth:               '100%',
   },
   coachText: {
     fontSize:   14,
     fontFamily: 'Inter_400Regular',
     color:      T.colors.white,
-    lineHeight: 20,
+    lineHeight: 21,
   },
 
-  // ── User ────────────────────────────────────────────────────────────────
+  // ── User ─────────────────────────────────────────────────────────────────
   userRow: {
     flexDirection:     'row',
     justifyContent:    'flex-end',
     marginBottom:      T.space.md,
     paddingHorizontal: T.space.lg,
   },
-  userWrap:   { alignItems: 'flex-end', maxWidth: '80%' },
+  userWrap: { alignItems: 'flex-end', maxWidth: '78%' },
   userBubble: {
-    backgroundColor:        T.colors.pink,
-    borderRadius:           T.radius.md,
+    backgroundColor:         T.colors.pink,
+    borderRadius:            T.radius.md,
     borderBottomRightRadius: T.radius.xs,
-    padding:                T.space.md,
+    paddingVertical:         T.space.md,
+    paddingHorizontal:       T.space.md,
   },
   userText: {
     fontSize:   14,
     fontFamily: 'Inter_500Medium',
-    fontWeight: '500',
+    fontWeight: '500' as const,
     color:      T.colors.white,
-    lineHeight: 20,
+    lineHeight: 21,
   },
 
-  // ── Shared ──────────────────────────────────────────────────────────────
+  // ── Shared ───────────────────────────────────────────────────────────────
   time: {
-    fontSize:   10,
+    fontSize:   11,
     fontFamily: 'Inter_400Regular',
     color:      T.colors.textDim,
-    marginTop:  4,
+    marginTop:  T.space.xs,
   },
   timeRight: { alignSelf: 'flex-end' },
 });

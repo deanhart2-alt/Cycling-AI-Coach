@@ -3,102 +3,109 @@
  *
  * Colour hierarchy (strict — never break these):
  *   gradient  → hero element only (ONE per screen)
- *   orange    → default card surface (90 % of cards)
+ *   orange    → default card surface (90 % of all cards)
  *   pink      → interactive elements only (buttons, tabs, links, selected states)
  *   yellow    → status signals only (today, online, badges, achievements)
  *   white     → text and icons
  *   black     → background
+ *
+ * Spacing: strict 8-pt grid (4 = 0.5×, 8 = 1×, 16 = 2×, 24 = 3×, 32 = 4×, 48 = 6×)
  */
 
 export const T = {
   colors: {
-    // ── Backgrounds ──────────────────────────────────────────────────────
+    // ── Backgrounds ────────────────────────────────────────────────────────
     background:      '#050505',   // Page background — pure black
     surface:         '#1C1000',   // Default card surface — dark warm orange
     surfaceElevated: '#261500',   // Elevated surface — modals, popovers
     surfaceDark:     '#0F0900',   // Inner surface — nested cards within a card
 
-    // ── Brand ────────────────────────────────────────────────────────────
-    pink:   '#FF007F',            // Interactive: buttons, tabs, links, focus, selected states
+    // ── Brand ──────────────────────────────────────────────────────────────
+    pink:   '#FF007F',            // Interactive: buttons, tabs, links, focus, selected
     orange: '#FF6A00',            // Surface: 90 % of all cards and containers
     yellow: '#FFD400',            // Status: today, online, badges, achievements
 
-    // ── Neutrals ─────────────────────────────────────────────────────────
+    // ── Neutrals ───────────────────────────────────────────────────────────
     white: '#FFFFFF',
     black: '#050505',
 
-    // ── Hero gradient ─────────────────────────────────────────────────────
+    // ── Hero gradient ───────────────────────────────────────────────────────
     gradient:      ['#FF007F', '#FF6A00', '#FFD400'],
     gradientStart: { x: 0, y: 0 },
     gradientEnd:   { x: 1, y: 1 },
 
-    // ── Text hierarchy ────────────────────────────────────────────────────
+    // ── Text hierarchy ──────────────────────────────────────────────────────
     text:      '#FFFFFF',
     textMuted: 'rgba(255,255,255,0.55)',
     textDim:   'rgba(255,255,255,0.35)',
   },
 
+  // Strict 8-pt grid
   space: {
-    xs:  4,
-    sm:  8,
-    md:  14,
-    lg:  20,
-    xl:  28,
-    xxl: 40,
+    xs:  4,    // 0.5× — hair gaps, icon nudges
+    sm:  8,    // 1×   — gaps between list items
+    md:  16,   // 2×   — default padding, input height offsets
+    lg:  24,   // 3×   — card padding, comfortable gaps
+    xl:  32,   // 4×   — section separation
+    xxl: 48,   // 6×   — page-level breathing room
   },
 
+  // Larger, rounder radii for a modern feel
   radius: {
-    xs:   6,
-    sm:   10,
-    md:   14,
-    lg:   18,
-    xl:   22,
+    xs:   8,
+    sm:   12,
+    md:   16,
+    lg:   20,
+    xl:   28,
     full: 999,
   },
 
+  // Warm-tinted shadows — elevation over borders
   shadow: {
     card: {
       shadowColor:   '#FF6A00',
       shadowOffset:  { width: 0, height: 4 },
-      shadowOpacity: 0.12,
-      shadowRadius:  12,
-      elevation:     4,
+      shadowOpacity: 0.15,
+      shadowRadius:  16,
+      elevation:     6,
     },
     elevated: {
       shadowColor:   '#FF6A00',
       shadowOffset:  { width: 0, height: 8 },
-      shadowOpacity: 0.2,
-      shadowRadius:  20,
-      elevation:     8,
+      shadowOpacity: 0.25,
+      shadowRadius:  24,
+      elevation:     10,
     },
     hero: {
       shadowColor:   '#FF007F',
-      shadowOffset:  { width: 0, height: 12 },
-      shadowOpacity: 0.35,
-      shadowRadius:  28,
-      elevation:     16,
+      shadowOffset:  { width: 0, height: 16 },
+      shadowOpacity: 0.40,
+      shadowRadius:  32,
+      elevation:     20,
     },
   },
 
+  // Typography hierarchy — weight drives emphasis, not colour
   type: {
     hero: {
-      fontSize:   26,
+      fontSize:   28,
       fontWeight: '700' as const,
       fontFamily: 'Inter_700Bold',
       color:      '#FFFFFF',
-      lineHeight: 32,
+      lineHeight: 34,
     },
     heading: {
-      fontSize:   20,
-      fontWeight: '700' as const,
-      fontFamily: 'Inter_700Bold',
+      fontSize:   18,
+      fontWeight: '600' as const,
+      fontFamily: 'Inter_600SemiBold',
       color:      '#FFFFFF',
+      lineHeight: 24,
     },
     section: {
       fontSize:      11,
-      fontWeight:    '700' as const,
-      fontFamily:    'Inter_700Bold',
-      letterSpacing: 1.8,
+      fontWeight:    '600' as const,   // reduced from 700 — sections don't shout
+      fontFamily:    'Inter_600SemiBold',
+      letterSpacing: 1.6,
       color:         'rgba(255,255,255,0.45)',
     },
     body: {
@@ -110,9 +117,10 @@ export const T = {
     },
     caption: {
       fontSize:   12,
-      fontWeight: '500' as const,
-      fontFamily: 'Inter_500Medium',
+      fontWeight: '400' as const,   // reduced from 500
+      fontFamily: 'Inter_400Regular',
       color:      'rgba(255,255,255,0.55)',
+      lineHeight: 16,
     },
   },
 };

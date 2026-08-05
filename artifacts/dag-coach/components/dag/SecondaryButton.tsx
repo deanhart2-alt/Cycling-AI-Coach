@@ -1,8 +1,8 @@
 /**
- * SecondaryButton — dark surface with orange text accent.
+ * SecondaryButton — dark surface with orange accent text.
  *
- * Use for non-destructive secondary actions (e.g. Sign Out, Cancel, Skip).
- * Never make it pink — pink is reserved for primary interactive actions.
+ * Use for non-destructive secondary actions (Sign Out, Cancel, Skip).
+ * Pink is reserved for primary interactive actions.
  */
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, ViewStyle } from 'react-native';
@@ -18,8 +18,10 @@ interface SecondaryButtonProps {
 
 export function SecondaryButton({ label, onPress, icon, style }: SecondaryButtonProps) {
   return (
-    <TouchableOpacity style={[s.btn, style]} onPress={onPress} activeOpacity={0.78}>
-      {icon ? <Feather name={icon as any} size={16} color={T.colors.orange} /> : null}
+    <TouchableOpacity style={[s.btn, style]} onPress={onPress} activeOpacity={0.75}>
+      {icon ? (
+        <Feather name={icon as any} size={16} color={T.colors.orange} />
+      ) : null}
       <Text style={s.label}>{label}</Text>
     </TouchableOpacity>
   );
@@ -32,13 +34,18 @@ const s = StyleSheet.create({
     justifyContent:  'center',
     gap:             8,
     backgroundColor: T.colors.surface,
-    borderRadius:    T.radius.lg,
-    height:          52,
+    borderRadius:    T.radius.xl,
+    height:          56,
+    shadowColor:     T.shadow.card.shadowColor,
+    shadowOffset:    T.shadow.card.shadowOffset,
+    shadowOpacity:   T.shadow.card.shadowOpacity,
+    shadowRadius:    T.shadow.card.shadowRadius,
+    elevation:       T.shadow.card.elevation,
   },
   label: {
-    fontSize:   16,
+    fontSize:   15,
     fontFamily: 'Inter_600SemiBold',
-    fontWeight: '600',
+    fontWeight: '600' as const,
     color:      T.colors.orange,
   },
 });

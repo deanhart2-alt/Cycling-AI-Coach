@@ -3,6 +3,18 @@ name: DAG Design System
 description: Design token system and reusable components for the DAG Coach app — covers architecture, component APIs, and strict colour hierarchy rules.
 ---
 
+## Polish pass decisions (completed)
+
+- **8pt spacing grid** — space.xs=4 sm=8 md=16 lg=24 xl=32 xxl=48 (all screens use T.space.*)
+- **Larger radius** — xs=8 sm=12 md=16 lg=20 xl=28 (feels modern, not boxy)
+- **No borders** — elevation + background contrast creates all card separation; borderTopWidth=0 on tab bar
+- **Typography** — section headers reduced from 700→600; caption from 500→400; only hero titles use 700
+- **Animations** — HeroCard: mount fade+translateY, press scale 0.97; StandardCard: AnimatedTouchable press scale 0.97; PrimaryButton: activeOpacity=0.82 with pink shadow
+- **Tab bar** — active=T.colors.pink (interactive/selected), inactive=T.colors.textDim; no border
+- **PrimaryButton** — height 60 (generous tap target), T.radius.xl (28) — fully rounded
+- **SecondaryButton** — height 56, T.radius.xl
+- **Card padding** — T.space.lg (24) throughout; section gaps T.space.xl (32)
+
 ## Architecture
 
 Single source of truth: `constants/theme.ts` — exports `T` object with colours, spacing, radius, shadow, and typography tokens.

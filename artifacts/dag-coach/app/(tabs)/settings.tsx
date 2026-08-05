@@ -183,8 +183,8 @@ const s = StyleSheet.create({
   },
   statMid: { marginHorizontal: 0 },
 
-  // Section spacing
-  sectionGap: { marginTop: 24, marginBottom: 10 },
+  // Section spacing — 8pt grid
+  sectionGap: { marginTop: T.space.xl, marginBottom: T.space.sm },
 
   // Plan cards
   planCards: {

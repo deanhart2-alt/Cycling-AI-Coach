@@ -1,6 +1,8 @@
 /**
  * SectionHeader — uppercase muted section label.
- * Renders a Text element; wrap in a View to control spacing.
+ *
+ * Lower weight (600 not 700) so it guides the eye without competing with
+ * card titles. Add marginTop to the parent for section-level vertical rhythm.
  */
 import React from 'react';
 import { Text, StyleSheet, TextStyle } from 'react-native';
@@ -18,6 +20,6 @@ export function SectionHeader({ label, style }: SectionHeaderProps) {
 const s = StyleSheet.create({
   label: {
     ...T.type.section,
-    marginBottom: T.space.sm,
+    marginBottom: T.space.md,   // 16pt below the header
   },
 });

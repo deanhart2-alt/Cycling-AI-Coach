@@ -4,49 +4,102 @@
  * Rules:
  *   • Only ONE HeroCard may appear per screen.
  *   • Uses the full DAG gradient (pink → orange → yellow).
- *   • Pass muted=true for completed / inactive hero states (dark gradient).
+ *   • Animates in on mount (fade + subtle slide).
+ *   • Scales to 97 % on press for tactile feedback.
+ *   • Pass muted=true for completed / inactive states (dark gradient).
  */
-import React, { ReactNode } from 'react';
-import { View, TouchableOpacity, ViewStyle } from 'react-native';
+import React, { ReactNode, useRef, useEffect } from 'react';
+import {
+  View, TouchableOpacity, ViewStyle, Animated, Easing,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { T } from '@/constants/theme';
 
 interface HeroCardProps {
   children: ReactNode;
-  onPress?:  () => void;
-  style?:    ViewStyle;
-  /** Render a muted dark gradient instead — for completed / rest states */
+  onPress?: () => void;
+  style?:   ViewStyle;
+  /** Dark gradient for completed / rest states */
   muted?: boolean;
 }
 
 export function HeroCard({ children, onPress, style, muted = false }: HeroCardProps) {
+  const mountAnim = useRef(new Animated.Value(0)).current;
+  const pressAnim = useRef(new Animated.Value(1)).current;
+
+  // Animate in on mount
+  useEffect(() => {
+    Animated.timing(mountAnim, {
+      toValue:         1,
+      duration:        380,
+      delay:           60,
+      easing:          Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, []);
+
+  function pressIn() {
+    Animated.spring(pressAnim, {
+      toValue: 0.97, useNativeDriver: true, speed: 60, bounciness: 0,
+    }).start();
+  }
+  function pressOut() {
+    Animated.spring(pressAnim, {
+      toValue: 1, useNativeDriver: true, speed: 40, bounciness: 5,
+    }).start();
+  }
+
   const gradColors = (muted
-    ? ['#2A2A2A', '#1E1E1E']
+    ? ['#282828', '#1E1E1E']
     : T.colors.gradient) as [string, string, ...string[]];
 
-  const inner = (
+  const gradient = (
     <LinearGradient
       colors={gradColors}
       start={T.colors.gradientStart}
       end={T.colors.gradientEnd}
-      style={[cardStyle, style]}
+      style={[innerStyle, style]}
     >
       {children}
     </LinearGradient>
   );
 
+  const animatedStyle = {
+    opacity: mountAnim,
+    transform: [
+      {
+        translateY: mountAnim.interpolate({
+          inputRange: [0, 1], outputRange: [12, 0],
+        }),
+      },
+      { scale: pressAnim },
+    ],
+  };
+
   if (onPress) {
     return (
-      <TouchableOpacity onPress={onPress} activeOpacity={0.88} style={wrapStyle}>
-        {inner}
-      </TouchableOpacity>
+      <Animated.View style={[outerStyle, animatedStyle]}>
+        <TouchableOpacity
+          onPress={onPress}
+          onPressIn={pressIn}
+          onPressOut={pressOut}
+          activeOpacity={1}
+          style={{ borderRadius: T.radius.xl }}
+        >
+          {gradient}
+        </TouchableOpacity>
+      </Animated.View>
     );
   }
 
-  return <View style={wrapStyle}>{inner}</View>;
+  return (
+    <Animated.View style={[outerStyle, animatedStyle]}>
+      {gradient}
+    </Animated.View>
+  );
 }
 
-const wrapStyle: ViewStyle = {
+const outerStyle: ViewStyle = {
   borderRadius:  T.radius.xl,
   marginBottom:  T.space.md,
   shadowColor:   T.shadow.hero.shadowColor,
@@ -56,7 +109,7 @@ const wrapStyle: ViewStyle = {
   elevation:     T.shadow.hero.elevation,
 };
 
-const cardStyle: ViewStyle = {
+const innerStyle: ViewStyle = {
   borderRadius: T.radius.xl,
   padding:      T.space.lg,
   overflow:     'hidden',

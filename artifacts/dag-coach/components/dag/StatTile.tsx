@@ -1,6 +1,6 @@
 /**
  * StatTile — compact metric tile (value + label) on orange surface.
- * Typically rendered 3-across in a flex row.
+ * Typically arranged 3-across in a flex row with gap between.
  */
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
@@ -37,17 +37,18 @@ const s = StyleSheet.create({
   },
   value: {
     fontSize:   22,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     fontFamily: 'Inter_700Bold',
     color:      T.colors.white,
+    lineHeight: 28,
   },
   label: {
     fontSize:      10,
-    fontFamily:    'Inter_700Bold',
-    fontWeight:    '700',
-    letterSpacing: 0.8,
+    fontFamily:    'Inter_600SemiBold',
+    fontWeight:    '600' as const,
+    letterSpacing: 0.6,
     color:         T.colors.textMuted,
-    marginTop:     4,
+    marginTop:     T.space.xs,
     textAlign:     'center',
   },
 });

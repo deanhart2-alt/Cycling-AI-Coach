@@ -1,14 +1,9 @@
 /**
- * StatusBadge — yellow status indicator.
- *
- * Rules:
- *   • Always yellow background (or yellow dot for inline status).
- *   • Never green, never any other colour.
- *   • Use for: TODAY, Online, Notification count, Achievement unlocked.
+ * StatusBadge — yellow status indicator. Always yellow — never any other colour.
  *
  * Variants:
- *   • Pill (default) — yellow background with black text
- *   • Dot — small yellow circle + yellow text (for "Online" inline indicators)
+ *   Pill (default) — yellow background, black text — for TODAY, achievements
+ *   Dot            — small yellow dot + yellow text — for Online / live status
  */
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
@@ -16,7 +11,6 @@ import { T } from '@/constants/theme';
 
 interface StatusBadgeProps {
   label:  string;
-  /** Render as a small dot + text — for live/online indicators */
   dot?:   boolean;
   style?: ViewStyle;
 }
@@ -47,11 +41,11 @@ const s = StyleSheet.create({
     alignSelf:         'flex-start',
   },
   pillText: {
-    fontSize:      11,
-    fontWeight:    '800',
+    fontSize:      10,
+    fontWeight:    '700' as const,
     fontFamily:    'Inter_700Bold',
     color:         T.colors.black,
-    letterSpacing: 1.8,
+    letterSpacing: 1.6,
   },
 
   dotRow: {
@@ -67,8 +61,8 @@ const s = StyleSheet.create({
   },
   dotText: {
     fontSize:   12,
-    fontFamily: 'Inter_600SemiBold',
-    fontWeight: '600',
+    fontFamily: 'Inter_500Medium',
+    fontWeight: '500' as const,
     color:      T.colors.yellow,
   },
 });

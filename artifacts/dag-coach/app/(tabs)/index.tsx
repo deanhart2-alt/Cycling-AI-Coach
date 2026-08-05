@@ -185,7 +185,7 @@ const s = StyleSheet.create({
     flexDirection:  'row',
     justifyContent: 'space-between',
     alignItems:     'center',
-    marginBottom:   28,
+    marginBottom:   T.space.xl,
   },
   greeting: {
     ...T.type.caption,
@@ -201,8 +201,8 @@ const s = StyleSheet.create({
     maxWidth:  80,
   },
 
-  // Section spacing
-  sectionGap: { marginTop: 24, marginBottom: 10 },
+  // Section spacing — 8pt grid
+  sectionGap: { marginTop: T.space.xl, marginBottom: T.space.sm },
 
   // Check-in
   checkinCard: { paddingVertical: T.space.md },

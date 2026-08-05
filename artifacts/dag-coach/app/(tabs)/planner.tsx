@@ -205,12 +205,11 @@ const s = StyleSheet.create({
 
   screenTitle: {
     ...T.type.hero,
-    fontSize:     28,
-    marginBottom: 28,
+    marginBottom: T.space.xl,
   },
 
   weekBlock: { marginBottom: T.space.xl },
-  weekLabel: { marginBottom: 10 },
+  weekLabel: { marginBottom: T.space.sm },
 
   // Today hero header (above the day row inside HeroCard)
   todayHeader: {

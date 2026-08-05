@@ -3,8 +3,9 @@
  *
  * Rules:
  *   • Pink background, white text.
- *   • Used for the single most important action on a screen.
- *   • Never use for destructive or secondary actions.
+ *   • Larger tap target (60 pt height).
+ *   • Slight elevation through shadow.
+ *   • Haptic feedback on press.
  */
 import React from 'react';
 import {
@@ -21,7 +22,9 @@ interface PrimaryButtonProps {
   style?:    ViewStyle;
 }
 
-export function PrimaryButton({ label, onPress, disabled, loading, style }: PrimaryButtonProps) {
+export function PrimaryButton({
+  label, onPress, disabled, loading, style,
+}: PrimaryButtonProps) {
   async function handlePress() {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onPress();
@@ -32,7 +35,7 @@ export function PrimaryButton({ label, onPress, disabled, loading, style }: Prim
       style={[s.btn, (disabled || loading) && s.disabled, style]}
       onPress={handlePress}
       disabled={disabled || loading}
-      activeOpacity={0.85}
+      activeOpacity={0.82}
     >
       {loading
         ? <ActivityIndicator color={T.colors.white} />
@@ -45,22 +48,22 @@ export function PrimaryButton({ label, onPress, disabled, loading, style }: Prim
 const s = StyleSheet.create({
   btn: {
     backgroundColor: T.colors.pink,
-    borderRadius:    T.radius.lg,
-    height:          56,
+    borderRadius:    T.radius.xl,     // fully rounded — more modern than lg
+    height:          60,              // generous tap target
     alignItems:      'center',
     justifyContent:  'center',
-    shadowColor:     T.shadow.elevated.shadowColor,
-    shadowOffset:    T.shadow.elevated.shadowOffset,
-    shadowOpacity:   T.shadow.elevated.shadowOpacity,
-    shadowRadius:    T.shadow.elevated.shadowRadius,
-    elevation:       T.shadow.elevated.elevation,
+    shadowColor:     T.colors.pink,
+    shadowOffset:    { width: 0, height: 8 },
+    shadowOpacity:   0.35,
+    shadowRadius:    16,
+    elevation:       8,
   },
-  disabled: { opacity: 0.5 },
+  disabled: { opacity: 0.45 },
   label: {
-    fontSize:      17,
-    fontWeight:    '700',
-    fontFamily:    'Inter_700Bold',
+    fontSize:      16,
+    fontWeight:    '600' as const,
+    fontFamily:    'Inter_600SemiBold',
     color:         T.colors.white,
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
 });
