@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp } from '@/context/AppContext';
 import colors from '@/constants/colors';
+import { D } from '@/constants/design';
 
 function formatDuration(mins: number): string {
   const h = Math.floor(mins / 60);
@@ -84,11 +85,11 @@ export default function TodaysRideScreen() {
         <StatItem label="Effort" value={`${Math.round(workout.estimatedIF * 100)}%`} colors={c} />
       </View>
 
-      {/* Session Objective */}
+      {/* Session Objective — neutral icon colour, foreground label */}
       <View style={s.notesCard}>
         <View style={s.notesHeader}>
-          <Feather name="target" size={16} color={c.mutedForeground} />
-          <Text style={[s.notesLabel, { color: c.mutedForeground }]}>What this session trains</Text>
+          <Feather name="target" size={16} color={c.primary} />
+          <Text style={s.notesLabel}>What this session trains</Text>
         </View>
         <Text style={s.notesText}>{workout.coachingObjective}</Text>
       </View>
@@ -106,7 +107,7 @@ export default function TodaysRideScreen() {
       <View style={s.notesCard}>
         <View style={s.notesHeader}>
           <Feather name="zap" size={16} color={c.accent} />
-          <Text style={[s.notesLabel, { color: c.accent }]}>Fuel</Text>
+          <Text style={s.notesLabel}>Fuel</Text>
         </View>
         <Text style={s.notesText}>{workout.nutritionNotes}</Text>
       </View>
@@ -145,7 +146,7 @@ export default function TodaysRideScreen() {
 
 function StatItem({ label, value, colors: c }: { label: string; value: string; colors: any }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 14 }}>
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: D.statRowPad }}>
       <Text style={{ fontSize: 22, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' }}>{value}</Text>
       <Text style={{ fontSize: 11, color: c.mutedForeground, marginTop: 3, fontFamily: 'Inter_500Medium' }}>{label}</Text>
     </View>
@@ -158,41 +159,41 @@ function makeStyles(c: any) {
     content: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 40 },
     empty: { flex: 1, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 },
     emptyTitle: { fontSize: 20, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    emptySub: { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular', lineHeight: 20 },
-    typeBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 7, alignSelf: 'flex-start', marginBottom: 10 },
+    emptySub: { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },
+    typeBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: D.radius.xs, alignSelf: 'flex-start', marginBottom: 10 },
     typeBadgeText: { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.5 },
     title: { fontSize: 26, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginBottom: 16 },
     doneBanner: {
       flexDirection: 'row', alignItems: 'center', gap: 8,
-      backgroundColor: c.success + '18', borderRadius: 10,
+      backgroundColor: c.success + '18', borderRadius: D.radius.md,
       padding: 12, marginBottom: 16,
     },
     doneBannerText: { fontSize: 14, color: c.success, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
     statsCard: {
       flexDirection: 'row', backgroundColor: c.card,
-      borderRadius: 14, borderWidth: 1, borderColor: c.border, marginBottom: 16,
+      borderRadius: D.radius.lg, borderWidth: 1, borderColor: c.border, marginBottom: 16,
     },
     statDivider: { width: 1, backgroundColor: c.border },
     notesCard: {
-      backgroundColor: c.card, borderRadius: 16, padding: 20,
-      borderWidth: 1, borderColor: c.border, marginBottom: 14,
+      backgroundColor: c.card, borderRadius: D.radius.lg, padding: 20,
+      borderWidth: 1, borderColor: c.border, marginBottom: 12,
     },
     notesHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
-    notesLabel: { fontSize: 13, fontWeight: '600' as const, color: c.primary, fontFamily: 'Inter_600SemiBold' },
-    notesText: { fontSize: 14, color: c.foreground, lineHeight: 21, fontFamily: 'Inter_400Regular' },
+    notesLabel: { fontSize: 13, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
+    notesText: { fontSize: 14, color: c.foreground, lineHeight: D.bodyLine, fontFamily: 'Inter_400Regular' },
     detailsBtn: {
       flexDirection: 'row', alignItems: 'center', backgroundColor: c.card,
-      borderRadius: 16, padding: 18, gap: 12, borderWidth: 1, borderColor: c.border, marginBottom: 14,
+      borderRadius: D.radius.lg, padding: D.cardPad, gap: 12, borderWidth: 1, borderColor: c.border, marginBottom: 12,
     },
     detailsBtnText: { flex: 1, fontSize: 15, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
     completeBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-      backgroundColor: c.primary, borderRadius: 16, paddingVertical: 20, gap: 10, marginTop: 4,
+      backgroundColor: c.primary, borderRadius: D.radius.xl, paddingVertical: 20, gap: 10, marginTop: 4,
     },
     completeBtnText: { fontSize: 16, fontWeight: '600' as const, color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' },
     completedStub: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-      gap: 8, paddingVertical: 16, borderRadius: 14,
+      gap: 8, paddingVertical: 16, borderRadius: D.radius.lg,
       borderWidth: 1, borderColor: c.success + '44', backgroundColor: c.success + '11', marginTop: 4,
     },
     completedStubText: { fontSize: 15, color: c.success, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },

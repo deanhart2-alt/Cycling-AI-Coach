@@ -10,6 +10,7 @@ import { useColors } from '@/hooks/useColors';
 import { useTheme } from '@/context/ThemeContext';
 import { useApp } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
+import { D } from '@/constants/design';
 
 const APP_VERSION = '1.0.0 Beta';
 
@@ -325,8 +326,8 @@ function makeStyles(c: ReturnType<typeof useColors>, insets: any) {
     // Profile card
     profileCard: {
       flexDirection: 'row' as const, alignItems: 'center' as const,
-      backgroundColor: c.card, borderRadius: 16, padding: 18,
-      marginBottom: 14, borderWidth: 1, borderColor: c.border, gap: 14,
+      backgroundColor: c.card, borderRadius: D.radius.xl, padding: D.cardPad,
+      marginBottom: 12, borderWidth: 1, borderColor: c.border, gap: 14,
     },
     avatar: {
       width: 52, height: 52, borderRadius: 26,
@@ -343,32 +344,32 @@ function makeStyles(c: ReturnType<typeof useColors>, insets: any) {
       fontSize: 13, color: c.mutedForeground, marginTop: 2, fontFamily: 'Inter_400Regular',
     },
     editBtn: {
-      width: 34, height: 34, borderRadius: 17,
+      width: 36, height: 36, borderRadius: 18,
       backgroundColor: c.primary + '18',
       alignItems: 'center' as const, justifyContent: 'center' as const,
     },
 
-    // Stats
+    // Stats — unified paddingVertical via D.statRowPad
     statsRow: {
-      flexDirection: 'row' as const, backgroundColor: c.card, borderRadius: 14,
-      marginBottom: 28, borderWidth: 1, borderColor: c.border, paddingVertical: 18,
+      flexDirection: 'row' as const, backgroundColor: c.card, borderRadius: D.radius.lg,
+      marginBottom: D.sectionGap, borderWidth: 1, borderColor: c.border, paddingVertical: D.statRowPad,
     },
     statBox:    { flex: 1, alignItems: 'center' as const },
     statValue:  { fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' },
     statLabel:  { fontSize: 11, color: c.mutedForeground, marginTop: 2, fontFamily: 'Inter_500Medium' },
     statDivider:{ width: 1, backgroundColor: c.border },
 
-    // Section labels
+    // Section labels — unified via D.sectionLabel
     sectionLabel: {
-      fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
-      letterSpacing: 1.5, marginBottom: 12, fontFamily: 'Inter_600SemiBold',
+      ...D.sectionLabel,
+      color: c.mutedForeground,
     },
     section: {
-      backgroundColor: c.card, borderRadius: 14,
+      backgroundColor: c.card, borderRadius: D.radius.lg,
       borderWidth: 1, borderColor: c.border, overflow: 'hidden' as const, marginBottom: 24,
     },
     infoCard: {
-      backgroundColor: c.card, borderRadius: 14,
+      backgroundColor: c.card, borderRadius: D.radius.lg,
       borderWidth: 1, borderColor: c.border, overflow: 'hidden' as const, marginBottom: 24,
     },
 
@@ -402,7 +403,7 @@ function makeStyles(c: ReturnType<typeof useColors>, insets: any) {
     // Units segmented control
     unitToggle: {
       flexDirection: 'row' as const,
-      borderRadius: 8, overflow: 'hidden' as const,
+      borderRadius: D.radius.sm, overflow: 'hidden' as const,
       borderWidth: 1, borderColor: c.border,
     },
     unitBtn: {
@@ -427,12 +428,12 @@ function makeStyles(c: ReturnType<typeof useColors>, insets: any) {
     logoutBtn: {
       flexDirection: 'row' as const, alignItems: 'center' as const,
       justifyContent: 'center' as const, gap: 8,
-      paddingVertical: 18, borderRadius: 14,
+      paddingVertical: 18, borderRadius: D.radius.lg,
       borderWidth: 1, borderColor: c.destructive + '44',
       backgroundColor: c.destructive + '11', marginTop: 8,
     },
     logoutText: {
-      fontSize: 15, color: c.destructive, fontFamily: 'Inter_500Medium', fontWeight: '500' as const,
+      fontSize: 15, color: c.destructive, fontFamily: 'Inter_600SemiBold', fontWeight: '600' as const,
     },
   });
 }

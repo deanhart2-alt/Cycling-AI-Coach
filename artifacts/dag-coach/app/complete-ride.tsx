@@ -8,6 +8,7 @@ import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
+import { D } from '@/constants/design';
 
 const FEELINGS = [
   { key: 'fresh', label: 'Fresh', icon: 'zap', description: 'Legs felt great, could have done more' },
@@ -163,44 +164,44 @@ function makeStyles(c: any) {
       alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12,
     },
     emptyTitle: { fontSize: 20, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    emptySub: { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular', lineHeight: 20 },
+    emptySub: { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },
     backBtn: {
-      marginTop: 8, backgroundColor: c.card, borderRadius: 10, paddingVertical: 12,
+      marginTop: 8, backgroundColor: c.card, borderRadius: D.radius.md, paddingVertical: 12,
       paddingHorizontal: 24, borderWidth: 1, borderColor: c.border,
     },
     backBtnText: { fontSize: 15, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
     rideSummary: {
-      flexDirection: 'row', alignItems: 'center', gap: 8,
-      backgroundColor: c.primary + '18', borderRadius: 10, padding: 12, marginBottom: 28,
+      flexDirection: 'row', alignItems: 'center', gap: 10,
+      backgroundColor: c.primary + '18', borderRadius: D.radius.md, padding: 14, marginBottom: D.sectionGap,
     },
-    rideSummaryText: { fontSize: 14, color: c.primary, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
-    question: { fontSize: 19, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginBottom: 4 },
-    questionSub: { fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginBottom: 16 },
+    rideSummaryText: { fontSize: 14, color: c.primary, fontFamily: 'Inter_500Medium', fontWeight: '500' as const, flex: 1 },
+    question: { fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginBottom: 4 },
+    questionSub: { fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine, marginBottom: 16 },
     feelingList: { gap: 10, marginBottom: 32 },
     feelingCard: {
       flexDirection: 'row', alignItems: 'center', gap: 14,
-      backgroundColor: c.card, borderRadius: 14, padding: 16,
+      backgroundColor: c.card, borderRadius: D.radius.lg, padding: 16,
       borderWidth: 1, borderColor: c.border,
     },
     feelingCardSelected: { borderColor: c.primary, backgroundColor: c.primary + '0D' },
     feelingIconBox: {
-      width: 40, height: 40, borderRadius: 10,
+      width: 40, height: 40, borderRadius: D.radius.md,
       backgroundColor: c.secondary, alignItems: 'center', justifyContent: 'center',
     },
     feelingIconBoxSelected: { backgroundColor: c.primary },
     feelingTextBox: { flex: 1 },
     feelingLabel: { fontSize: 15, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
     feelingLabelSelected: { color: c.primary },
-    feelingDesc: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginTop: 2 },
+    feelingDesc: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginTop: 2, lineHeight: D.bodyLine },
     notesInput: {
-      backgroundColor: c.card, color: c.foreground, borderRadius: 12,
-      padding: 14, fontSize: 15, borderWidth: 1, borderColor: c.border,
+      backgroundColor: c.card, color: c.foreground, borderRadius: D.radius.lg,
+      padding: 16, fontSize: 15, borderWidth: 1, borderColor: c.border,
       fontFamily: 'Inter_400Regular', minHeight: 100,
     },
-    charCount: { fontSize: 11, color: c.mutedForeground, textAlign: 'right' as const, marginTop: 4, marginBottom: 24, fontFamily: 'Inter_400Regular' },
+    charCount: { fontSize: 11, color: c.mutedForeground, textAlign: 'right' as const, marginTop: 6, marginBottom: 24, fontFamily: 'Inter_400Regular' },
     submitBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-      backgroundColor: c.primary, borderRadius: 16, paddingVertical: 20,
+      backgroundColor: c.primary, borderRadius: D.radius.xl, paddingVertical: 20,
     },
     submitBtnDisabled: { opacity: 0.5 },
     submitBtnText: { fontSize: 16, fontWeight: '600' as const, color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' },

@@ -6,6 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp } from '@/context/AppContext';
 import colors from '@/constants/colors';
+import { D } from '@/constants/design';
 
 const DAY_SHORT = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -48,16 +49,13 @@ export default function PlannerScreen() {
   today.setHours(0, 0, 0, 0);
   const todayStr = today.toISOString().split('T')[0];
 
-  // Is today Thu(4), Fri(5), Sat(6), or Sun(0)?
   const dow = today.getDay();
   const nextWeekUnlocked = dow >= 4 || dow === 0;
 
-  // Get Monday of current week
   const thisMonday = getMondayOfWeek(today);
   const nextMonday = new Date(thisMonday);
   nextMonday.setDate(thisMonday.getDate() + 7);
 
-  // Build 7 days of current week + 7 days of next week
   const thisWeekDays = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(thisMonday);
     d.setDate(thisMonday.getDate() + i);
@@ -121,9 +119,13 @@ export default function PlannerScreen() {
           </View>
           {workout && workout.type !== 'rest' && (
             <View style={s.dayStats}>
-              <Text style={[s.dayStat, isPast && !done && s.dayStatPast]}>{formatDuration(workout.durationMins)}</Text>
+              <Text style={[s.dayStat, done && s.dayStatDone, isPast && !done && s.dayStatPast]}>
+                {formatDuration(workout.durationMins)}
+              </Text>
               <Text style={s.dayStatDot}>·</Text>
-              <Text style={[s.dayStat, isPast && !done && s.dayStatPast]}>{workout.tss} load</Text>
+              <Text style={[s.dayStat, done && s.dayStatDone, isPast && !done && s.dayStatPast]}>
+                {workout.tss} load
+              </Text>
             </View>
           )}
         </View>
@@ -171,30 +173,31 @@ function makeStyles(c: any, insets: any) {
     },
     screenTitle: {
       fontSize: 26, fontWeight: '700' as const, color: c.foreground,
-      fontFamily: 'Inter_700Bold', marginBottom: 32,
+      fontFamily: 'Inter_700Bold', marginBottom: 28,
     },
     weekLabel: {
-      fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
-      letterSpacing: 1.5, marginBottom: 10, fontFamily: 'Inter_600SemiBold',
+      ...D.sectionLabel,
+      color: c.mutedForeground,
     },
     weekDivider: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      marginTop: 20, marginBottom: 10,
+      marginTop: 16, marginBottom: 0,
     },
     lockHint: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
     dayCard: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: c.card,
-      borderRadius: 14,
+      borderRadius: D.radius.lg,
       padding: 16,
-      marginBottom: 10,
+      marginBottom: 8,
       borderWidth: 1,
       borderColor: c.border,
     },
     dayCardToday: { borderColor: c.primary },
-    dayCardDone: { opacity: 0.7 },
-    dayCardLocked: { opacity: 0.4 },
+    // Done: intentional treatment — keep text muted/struck-through, but no blanket opacity
+    dayCardDone: { backgroundColor: c.card },
+    dayCardLocked: { opacity: 0.5 },
     dayCardLeft: { width: 52, marginRight: 14 },
     dayName: { fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.5 },
     dayNameToday: { color: c.primary },
@@ -205,11 +208,12 @@ function makeStyles(c: any, insets: any) {
     },
     dayCardMiddle: { flex: 1 },
     typeBar: {
-      paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, alignSelf: 'flex-start',
+      paddingHorizontal: 8, paddingVertical: 4, borderRadius: D.radius.xs, alignSelf: 'flex-start',
     },
     typeBarText: { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold' },
     dayStats: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 4 },
     dayStat: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
+    dayStatDone: { color: c.success, textDecorationLine: 'line-through' as const, opacity: 0.7 },
     dayStatPast: { textDecorationLine: 'line-through' as const },
     dayStatDot: { color: c.mutedForeground, fontSize: 12 },
     dayCardRight: { marginLeft: 10 },

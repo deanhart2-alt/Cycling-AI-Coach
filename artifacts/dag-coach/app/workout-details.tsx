@@ -9,6 +9,7 @@ import { useColors } from '@/hooks/useColors';
 import { useApp, WorkoutInterval } from '@/context/AppContext';
 import colors from '@/constants/colors';
 import { exportZwoFile } from '@/utils/zwoExport';
+import { D } from '@/constants/design';
 
 function formatDuration(mins: number): string {
   if (mins === 0) return '–';
@@ -84,7 +85,6 @@ export default function WorkoutDetailsScreen() {
     try {
       await exportZwoFile(workout!, ftp);
       setExported(true);
-      // Reset the success indicator after 4 s
       setTimeout(() => setExported(false), 4000);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -213,7 +213,7 @@ export default function WorkoutDetailsScreen() {
 
 function SummaryItem({ label, value, colors: c }: { label: string; value: string; colors: any }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 14 }}>
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: D.statRowPad }}>
       <Text style={{ fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' }}>{value}</Text>
       <Text style={{ fontSize: 11, color: c.mutedForeground, marginTop: 3, fontFamily: 'Inter_500Medium' }}>{label}</Text>
     </View>
@@ -242,18 +242,18 @@ function makeStyles(c: any) {
       paddingHorizontal: 32, gap: 12,
     },
     emptyTitle: { fontSize: 20, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    emptySub:   { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular' },
+    emptySub:   { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },
 
     summaryCard: {
-      flexDirection: 'row', backgroundColor: c.card, borderRadius: 14,
+      flexDirection: 'row', backgroundColor: c.card, borderRadius: D.radius.lg,
       borderWidth: 1, borderColor: c.border, marginBottom: 14,
     },
     summaryDivider: { width: 1, backgroundColor: c.border },
 
-    // Export button
+    // Export button — radius unified to D.radius.lg
     exportBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-      backgroundColor: c.primary, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 20,
+      backgroundColor: c.primary, borderRadius: D.radius.lg, paddingVertical: 14, paddingHorizontal: 20,
       marginBottom: 20,
     },
     exportBtnSuccess: { backgroundColor: c.card, borderWidth: 1, borderColor: c.success + '66' },
@@ -263,21 +263,26 @@ function makeStyles(c: any) {
       fontFamily: 'Inter_600SemiBold',
     },
 
-    legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
-    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    // Legend — wrapping chip row
+    legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
+    legendItem: {
+      flexDirection: 'row', alignItems: 'center', gap: 6,
+      backgroundColor: c.secondary, borderRadius: D.radius.xs,
+      paddingHorizontal: 8, paddingVertical: 4,
+    },
     legendDot:  { width: 8, height: 8, borderRadius: 4 },
     legendText: { fontSize: 11, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
 
     sectionTitle: {
-      fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
-      letterSpacing: 1.5, marginBottom: 12, fontFamily: 'Inter_600SemiBold',
+      ...D.sectionLabel,
+      color: c.mutedForeground,
     },
 
     intervalCard: {
-      flexDirection: 'row', backgroundColor: c.card, borderRadius: 14,
+      flexDirection: 'row', backgroundColor: c.card, borderRadius: D.radius.lg,
       borderWidth: 1, borderColor: c.border, marginBottom: 10, overflow: 'hidden',
     },
-    intervalBar:     { width: 4 },
+    intervalBar:     { width: 5 },
     intervalContent: { flex: 1, padding: 16 },
     intervalHeader: {
       flexDirection: 'row', justifyContent: 'space-between',
@@ -288,18 +293,18 @@ function makeStyles(c: any) {
       flexWrap: 'wrap', gap: 6, marginRight: 8,
     },
     intervalLabel:   { fontSize: 15, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    kindBadge:       { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-    kindBadgeText:   { fontSize: 9, fontWeight: '600' as const, color: c.mutedForeground, letterSpacing: 0.5, fontFamily: 'Inter_600SemiBold' },
-    zoneBadge:       { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+    kindBadge:       { paddingHorizontal: 6, paddingVertical: 2, borderRadius: D.radius.xs },
+    kindBadgeText:   { fontSize: 10, fontWeight: '600' as const, color: c.mutedForeground, letterSpacing: 0.5, fontFamily: 'Inter_600SemiBold' },
+    zoneBadge:       { paddingHorizontal: 8, paddingVertical: 3, borderRadius: D.radius.xs },
     zoneBadgeText:   { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold' },
-    intervalDescription: { fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginBottom: 12, lineHeight: 18 },
-    intervalStats:   { flexDirection: 'row', gap: 24 },
+    intervalDescription: { fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginBottom: 12, lineHeight: D.bodyLine },
+    intervalStats:   { flexDirection: 'row', gap: 20 },
 
     nutritionCard: {
       flexDirection: 'row', gap: 12, backgroundColor: c.card,
-      borderRadius: 14, padding: 16, borderWidth: 1, borderColor: c.border,
+      borderRadius: D.radius.lg, padding: D.cardPad, borderWidth: 1, borderColor: c.border,
       marginBottom: 16,
     },
-    nutritionText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: 19 },
+    nutritionText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },
   });
 }

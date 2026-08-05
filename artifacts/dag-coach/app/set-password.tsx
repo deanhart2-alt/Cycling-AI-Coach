@@ -5,10 +5,12 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useApp } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
+import { D } from '@/constants/design';
 
 export default function SetPasswordScreen() {
   const colors = useColors();
@@ -41,7 +43,6 @@ export default function SetPasswordScreen() {
     } else {
       setDone(true);
       clearPasswordRecovery();
-      // Give the user a moment to read the success message, then go to login
       setTimeout(() => router.replace('/login'), 2000);
     }
   }
@@ -51,7 +52,9 @@ export default function SetPasswordScreen() {
   if (done) {
     return (
       <View style={[s.root, s.center]}>
-        <Text style={s.successIcon}>✅</Text>
+        <View style={s.successIconWrap}>
+          <Feather name="check" size={36} color={colors.success} />
+        </View>
         <Text style={s.successTitle}>Password updated!</Text>
         <Text style={s.successSub}>Taking you back to sign in…</Text>
       </View>
@@ -129,10 +132,10 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       fontSize: 14,
       color: colors.mutedForeground,
       fontFamily: 'Inter_400Regular',
-      marginBottom: 40,
-      lineHeight: 22,
+      marginBottom: 36,
+      lineHeight: D.bodyLine,
     },
-    form: { gap: 20 },
+    form: { gap: 18 },
     field: { gap: 8 },
     label: {
       fontSize: 13,
@@ -143,7 +146,7 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     input: {
       backgroundColor: colors.card,
       color: colors.foreground,
-      borderRadius: 10,
+      borderRadius: D.radius.md,
       paddingHorizontal: 16,
       paddingVertical: 16,
       fontSize: 16,
@@ -152,17 +155,18 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       fontFamily: 'Inter_400Regular',
     },
     errorText: {
-      color: '#FF3B30',
+      color: colors.destructive,
       fontSize: 13,
       fontFamily: 'Inter_400Regular',
-      marginTop: -8,
+      lineHeight: D.bodyLine,
+      marginTop: -4,
     },
     btn: {
       backgroundColor: colors.primary,
-      borderRadius: 12,
+      borderRadius: D.radius.lg,
       paddingVertical: 18,
       alignItems: 'center',
-      marginTop: 6,
+      marginTop: 4,
     },
     btnDisabled: { opacity: 0.6 },
     btnText: {
@@ -171,13 +175,23 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       fontWeight: '600' as const,
       fontFamily: 'Inter_600SemiBold',
     },
-    successIcon: { fontSize: 48, marginBottom: 20 },
+
+    // Success state
+    successIconWrap: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      backgroundColor: colors.success + '18',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 24,
+    },
     successTitle: {
       fontSize: 22,
       fontWeight: '700' as const,
       color: colors.foreground,
       fontFamily: 'Inter_700Bold',
-      marginBottom: 12,
+      marginBottom: 10,
       textAlign: 'center',
     },
     successSub: {
@@ -185,6 +199,7 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       color: colors.mutedForeground,
       fontFamily: 'Inter_400Regular',
       textAlign: 'center',
+      lineHeight: D.bodyLine,
     },
   });
 }

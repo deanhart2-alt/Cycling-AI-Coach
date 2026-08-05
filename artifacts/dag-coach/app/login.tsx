@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import * as Haptics from 'expo-haptics';
+import { D } from '@/constants/design';
 
 export default function LoginScreen() {
   const colors = useColors();
@@ -128,7 +129,7 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     },
     header: {
       alignItems: 'center',
-      marginBottom: 64,
+      marginBottom: 56,
     },
     logo: {
       fontSize: 52,
@@ -150,9 +151,10 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       color: colors.mutedForeground,
       marginTop: 14,
       fontFamily: 'Inter_400Regular',
+      lineHeight: D.bodyLine,
     },
     form: {
-      gap: 20,
+      gap: 18,
     },
     field: {
       gap: 8,
@@ -166,7 +168,7 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     input: {
       backgroundColor: colors.card,
       color: colors.foreground,
-      borderRadius: 10,
+      borderRadius: D.radius.md,
       paddingHorizontal: 16,
       paddingVertical: 16,
       fontSize: 16,
@@ -175,17 +177,18 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       fontFamily: 'Inter_400Regular',
     },
     errorText: {
-      color: '#FF3B30',
+      color: colors.destructive,
       fontSize: 13,
       fontFamily: 'Inter_400Regular',
-      marginTop: -8,
+      lineHeight: D.bodyLine,
+      marginTop: -4,
     },
     btn: {
       backgroundColor: colors.primary,
-      borderRadius: 12,
+      borderRadius: D.radius.lg,
       paddingVertical: 18,
       alignItems: 'center',
-      marginTop: 6,
+      marginTop: 4,
     },
     btnDisabled: { opacity: 0.6 },
     btnText: {
@@ -205,6 +208,7 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     },
     linkHighlight: {
       color: colors.primary,
+      fontFamily: 'Inter_500Medium',
     },
   });
 }

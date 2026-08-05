@@ -510,7 +510,7 @@ function SectionHeader({ title, subtitle, icon, colors }: {
 function Card({ colors, children }: { colors: any; children: React.ReactNode }) {
   return (
     <View style={{
-      backgroundColor: colors.card, borderRadius: 12,
+      backgroundColor: colors.card, borderRadius: 14,
       borderWidth: 1, borderColor: colors.border, overflow: 'hidden' as const,
     }}>
       {children}

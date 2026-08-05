@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useColors } from '@/hooks/useColors';
 import { useApp } from '@/context/AppContext';
 import colors from '@/constants/colors';
+import { D } from '@/constants/design';
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -38,9 +39,9 @@ function typeLabel(type: string): string {
 // ── Coach check-in ────────────────────────────────────────────────────────
 
 const CHECKIN_OPTIONS = [
-  { key: 'great',         label: 'Ready to push',  color: '#30D158' },
-  { key: 'good',          label: 'Feeling good',   color: '#FF5A00' },
-  { key: 'tired',         label: 'A bit tired',    color: '#FF6B35' },
+  { key: 'great',          label: 'Ready to push',  color: '#30D158' },
+  { key: 'good',           label: 'Feeling good',   color: '#FF5A00' },
+  { key: 'tired',          label: 'A bit tired',    color: '#FF6B35' },
   { key: 'not_feeling_it', label: 'Not feeling it', color: '#FF453A' },
 ] as const;
 
@@ -92,7 +93,7 @@ export default function HomeScreen() {
   const name           = profile?.name?.split(' ')[0] ?? 'Rider';
 
   // ── Daily check-in (AsyncStorage keyed by date) ─────────────────────────
-  const [checkin, setCheckin]           = useState<CheckinKey | null>(null);
+  const [checkin, setCheckin]             = useState<CheckinKey | null>(null);
   const [checkinLoaded, setCheckinLoaded] = useState(false);
 
   useEffect(() => {
@@ -160,12 +161,13 @@ export default function HomeScreen() {
                   {CHECKIN_OPTIONS.map(opt => (
                     <TouchableOpacity
                       key={opt.key}
-                      style={[s.checkinOption, { borderColor: opt.color + '44' }]}
+                      style={s.checkinOption}
                       onPress={() => handleCheckin(opt.key)}
                       activeOpacity={0.7}
                     >
                       <View style={[s.checkinOptionDot, { backgroundColor: opt.color }]} />
                       <Text style={s.checkinOptionLabel}>{opt.label}</Text>
+                      <Feather name="chevron-right" size={14} color={c.mutedForeground} />
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -243,17 +245,21 @@ export default function HomeScreen() {
       {nextWorkout && nextWorkout.type !== 'rest' && (
         <>
           <Text style={s.sectionTitle}>TOMORROW</Text>
+          {/* Left accent bar + content */}
           <View style={s.nextCard}>
-            <View style={[s.typeBadge, { backgroundColor: typeColor(nextWorkout.type) + '22' }]}>
-              <Text style={[s.typeBadgeText, { color: typeColor(nextWorkout.type) }]}>
-                {typeLabel(nextWorkout.type)}
-              </Text>
-            </View>
-            <Text style={s.nextTitle}>{nextWorkout.title}</Text>
-            <View style={s.nextStats}>
-              <Text style={s.nextStat}>{formatDuration(nextWorkout.durationMins)}</Text>
-              <Text style={s.nextStatDot}>·</Text>
-              <Text style={s.nextStat}>{nextWorkout.tss} load</Text>
+            <View style={[s.nextAccentBar, { backgroundColor: typeColor(nextWorkout.type) }]} />
+            <View style={s.nextCardContent}>
+              <View style={[s.typeBadge, { backgroundColor: typeColor(nextWorkout.type) + '22' }]}>
+                <Text style={[s.typeBadgeText, { color: typeColor(nextWorkout.type) }]}>
+                  {typeLabel(nextWorkout.type)}
+                </Text>
+              </View>
+              <Text style={s.nextTitle}>{nextWorkout.title}</Text>
+              <View style={s.nextStats}>
+                <Text style={s.nextStat}>{formatDuration(nextWorkout.durationMins)}</Text>
+                <Text style={s.nextStatDot}>·</Text>
+                <Text style={s.nextStat}>{nextWorkout.tss} load</Text>
+              </View>
             </View>
           </View>
         </>
@@ -264,7 +270,7 @@ export default function HomeScreen() {
 
 function StatBox({ label, value, colors: c }: { label: string; value: string; colors: any }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center' }}>
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: D.statRowPad }}>
       <Text style={{ fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' }}>{value}</Text>
       <Text style={{ fontSize: 11, color: c.mutedForeground, marginTop: 2, fontFamily: 'Inter_500Medium' }}>{label}</Text>
     </View>
@@ -283,83 +289,89 @@ function makeStyles(c: any, insets: any) {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
-      marginBottom: 28,
+      marginBottom: D.sectionGap,
     },
     greeting: { fontSize: 14, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
     name: { fontSize: 28, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginTop: 2 },
     ftpBadge: {
-      backgroundColor: c.card, borderRadius: 10, padding: 10,
-      alignItems: 'center', borderWidth: 1, borderColor: c.border,
+      backgroundColor: c.card, borderRadius: D.radius.md, paddingHorizontal: 14, paddingVertical: 12,
+      alignItems: 'center', borderWidth: 1, borderColor: c.border, minWidth: 64,
     },
     ftpLabel: { fontSize: 10, color: c.mutedForeground, fontFamily: 'Inter_500Medium', letterSpacing: 1 },
-    ftpValue: { fontSize: 16, fontWeight: '700' as const, color: c.primary, fontFamily: 'Inter_700Bold' },
+    ftpValue: { fontSize: 17, fontWeight: '700' as const, color: c.primary, fontFamily: 'Inter_700Bold', marginTop: 1 },
     sectionTitle: {
-      fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground,
-      letterSpacing: 1.5, marginBottom: 14, fontFamily: 'Inter_600SemiBold',
+      ...D.sectionLabel,
+      color: c.mutedForeground,
     },
 
     // ── Check-in ─────────────────────────────────────────────────────────
     checkinCard: {
-      backgroundColor: c.card, borderRadius: 16, padding: 20,
-      borderWidth: 1, borderColor: c.border, marginBottom: 28,
+      backgroundColor: c.card, borderRadius: D.radius.xl, padding: 20,
+      borderWidth: 1, borderColor: c.border, marginBottom: D.sectionGap,
     },
     checkinPrompt: {
       fontSize: 14, color: c.foreground, fontFamily: 'Inter_500Medium',
-      fontWeight: '500' as const, marginBottom: 12,
+      fontWeight: '500' as const, marginBottom: 14, lineHeight: D.bodyLine,
     },
-    checkinOptions: { gap: 10 },
+    checkinOptions: { gap: 8 },
     checkinOption: {
-      flexDirection: 'row', alignItems: 'center', gap: 10,
-      backgroundColor: c.secondary, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 16,
-      borderWidth: 1,
+      flexDirection: 'row', alignItems: 'center', gap: 12,
+      backgroundColor: c.secondary, borderRadius: D.radius.md, paddingVertical: 13, paddingHorizontal: 16,
+      borderWidth: 1, borderColor: c.border,
     },
     checkinOptionDot: { width: 10, height: 10, borderRadius: 5 },
-    checkinOptionLabel: { fontSize: 14, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
+    checkinOptionLabel: { flex: 1, fontSize: 14, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
     checkinDoneRow: {
       flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10,
     },
     checkinDot: { width: 10, height: 10, borderRadius: 5 },
     checkinDoneLabel: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_600SemiBold', fontWeight: '600' as const },
     checkinCoachNote: {
-      fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', lineHeight: 19,
+      fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine,
     },
 
     // ── Today's ride ──────────────────────────────────────────────────────
     rideCard: {
-      backgroundColor: c.card, borderRadius: 14, padding: 18,
-      borderWidth: 1, borderColor: c.border, marginBottom: 24,
+      backgroundColor: c.card, borderRadius: D.radius.lg, padding: D.cardPad,
+      borderWidth: 1, borderColor: c.border, marginBottom: D.sectionGap,
     },
     rideCardDone: { borderColor: c.success + '44', opacity: 0.85 },
     rideCardTop: {
       flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14,
     },
-    typeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginBottom: 8, alignSelf: 'flex-start' },
+    typeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: D.radius.xs, marginBottom: 8, alignSelf: 'flex-start' },
     typeBadgeText: { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.5 },
     rideTitle: { fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' },
     doneChip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     doneText: { fontSize: 13, color: c.success, fontFamily: 'Inter_500Medium' },
     stats: {
-      flexDirection: 'row', backgroundColor: c.secondary, borderRadius: 10,
-      paddingVertical: 14, marginBottom: 14,
+      flexDirection: 'row', backgroundColor: c.secondary, borderRadius: D.radius.md,
+      marginBottom: 14,
     },
     statDivider: { width: 1, backgroundColor: c.border },
     coachNote: {
-      flexDirection: 'row', gap: 8, backgroundColor: c.primary + '11', borderRadius: 10, padding: 12,
+      flexDirection: 'row', gap: 8, backgroundColor: c.primary + '11', borderRadius: D.radius.md, padding: 12,
     },
-    coachNoteText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: 19 },
+    coachNoteText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },
     restNote: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-    restNoteText: { fontSize: 14, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
+    restNoteText: { fontSize: 14, color: c.mutedForeground, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },
     emptyCard: {
-      backgroundColor: c.card, borderRadius: 14, padding: 32,
-      alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.border, marginBottom: 24,
+      backgroundColor: c.card, borderRadius: D.radius.lg, padding: 32,
+      alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.border, marginBottom: D.sectionGap,
     },
     emptyText: { fontSize: 16, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    emptySubText: { fontSize: 13, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular' },
+    emptySubText: { fontSize: 13, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },
 
     // ── Tomorrow ──────────────────────────────────────────────────────────
     nextCard: {
-      backgroundColor: c.card, borderRadius: 14, padding: 16,
-      borderWidth: 1, borderColor: c.border, marginBottom: 24,
+      flexDirection: 'row', backgroundColor: c.card, borderRadius: D.radius.lg,
+      borderWidth: 1, borderColor: c.border, marginBottom: D.sectionGap, overflow: 'hidden',
+    },
+    nextAccentBar: {
+      width: 4,
+    },
+    nextCardContent: {
+      flex: 1, padding: 16,
     },
     nextTitle: { fontSize: 16, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold', marginTop: 6 },
     nextStats: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 },

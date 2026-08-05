@@ -5,9 +5,11 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { supabase, isSupabaseConfigured, getSiteUrl } from '@/lib/supabase';
 import * as Haptics from 'expo-haptics';
+import { D } from '@/constants/design';
 
 export default function ForgotPasswordScreen() {
   const colors = useColors();
@@ -44,7 +46,9 @@ export default function ForgotPasswordScreen() {
   if (sent) {
     return (
       <View style={[s.root, s.center]}>
-        <Text style={s.successIcon}>✉️</Text>
+        <View style={s.successIconWrap}>
+          <Feather name="mail" size={36} color={colors.primary} />
+        </View>
         <Text style={s.successTitle}>Check your inbox</Text>
         <Text style={s.successSub}>
           We've sent a password reset link to{'\n'}
@@ -105,7 +109,7 @@ export default function ForgotPasswordScreen() {
 function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof useSafeAreaInsets>) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: colors.background },
-    center: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 },
+    center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 },
     scroll: {
       flexGrow: 1,
       paddingHorizontal: 24,
@@ -123,10 +127,10 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       fontSize: 14,
       color: colors.mutedForeground,
       fontFamily: 'Inter_400Regular',
-      marginBottom: 40,
-      lineHeight: 22,
+      marginBottom: 36,
+      lineHeight: D.bodyLine,
     },
-    form: { gap: 20 },
+    form: { gap: 18 },
     field: { gap: 8 },
     label: {
       fontSize: 13,
@@ -137,7 +141,7 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     input: {
       backgroundColor: colors.card,
       color: colors.foreground,
-      borderRadius: 10,
+      borderRadius: D.radius.md,
       paddingHorizontal: 16,
       paddingVertical: 16,
       fontSize: 16,
@@ -146,17 +150,18 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       fontFamily: 'Inter_400Regular',
     },
     errorText: {
-      color: '#FF3B30',
+      color: colors.destructive,
       fontSize: 13,
       fontFamily: 'Inter_400Regular',
-      marginTop: -8,
+      lineHeight: D.bodyLine,
+      marginTop: -4,
     },
     btn: {
       backgroundColor: colors.primary,
-      borderRadius: 12,
+      borderRadius: D.radius.lg,
       paddingVertical: 18,
       alignItems: 'center',
-      marginTop: 6,
+      marginTop: 4,
     },
     btnDisabled: { opacity: 0.6 },
     btnText: {
@@ -167,8 +172,18 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     },
     link: { alignItems: 'center', paddingVertical: 12 },
     linkText: { color: colors.mutedForeground, fontSize: 14, fontFamily: 'Inter_400Regular' },
-    linkHighlight: { color: colors.primary },
-    successIcon: { fontSize: 48, marginBottom: 20 },
+    linkHighlight: { color: colors.primary, fontFamily: 'Inter_500Medium' },
+
+    // Success state
+    successIconWrap: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      backgroundColor: colors.primary + '18',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 24,
+    },
     successTitle: {
       fontSize: 22,
       fontWeight: '700' as const,
