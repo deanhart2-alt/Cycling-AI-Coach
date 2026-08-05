@@ -12,20 +12,27 @@ import {
 } from '@expo-google-fonts/inter';
 
 import { useApp } from '@/context/AppContext';
-import { T } from '@/constants/theme';
 import {
-  WorkoutCard, SectionHeader, StandardCard, StatTile, formatDuration,
+  WorkoutCard, SectionHeader, StatTile, formatDuration,
 } from '@/components/dag';
+
+// ── Hardcoded brand values — no token dependency ───────────────────────────────
+const BG      = '#000000';  // page background — solid black
+const ORANGE  = '#FF7A00';  // Base Power tile
+const PINK    = '#FF00A8';  // interactive / pink accent
+const YELLOW  = '#FFD400';  // status accent
+const CARD_BG = '#111111';  // How Are You Feeling card
+const WHITE   = '#FFFFFF';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type CheckinKey = 'great' | 'good' | 'tired' | 'not_feeling';
 
 const CHECKIN_OPTIONS: { key: CheckinKey; label: string; color: string }[] = [
-  { key: 'great',       label: 'Ready to push',  color: T.colors.pink   },
-  { key: 'good',        label: 'Feeling good',    color: T.colors.orange },
-  { key: 'tired',       label: 'A bit tired',     color: T.colors.yellow },
-  { key: 'not_feeling', label: 'Need easy day',   color: '#666666'       },
+  { key: 'great',       label: 'Ready to push',  color: PINK   },
+  { key: 'good',        label: 'Feeling good',    color: ORANGE },
+  { key: 'tired',       label: 'A bit tired',     color: YELLOW },
+  { key: 'not_feeling', label: 'Need easy day',   color: '#666666' },
 ];
 
 function greeting(): string {
@@ -77,8 +84,8 @@ export default function HomeScreen() {
 
   if (!fontsLoaded) {
     return (
-      <View style={{ flex: 1, backgroundColor: T.colors.background, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={T.colors.orange} />
+      <View style={{ flex: 1, backgroundColor: BG, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={ORANGE} />
       </View>
     );
   }
@@ -87,14 +94,16 @@ export default function HomeScreen() {
 
   return (
     <ScrollView
-      style={[s.root, { backgroundColor: T.colors.background }]}
+      style={{ flex: 1, backgroundColor: BG }}
       contentContainerStyle={[s.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 96 }]}
       showsVerticalScrollIndicator={false}
     >
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <View style={s.header}>
         <View>
-          <Text style={s.greeting}>{greeting()}</Text>
+          <Text style={s.greeting}>
+            {greeting()}
+          </Text>
           <Text style={s.name}>{name}</Text>
         </View>
         {profile && (
@@ -106,7 +115,7 @@ export default function HomeScreen() {
         )}
       </View>
 
-      {/* ── Today's Ride — WorkoutCard is the screen's ONE HeroCard ────── */}
+      {/* ── Today's Ride ────────────────────────────────────────────────── */}
       <SectionHeader label="TODAY'S RIDE" style={s.sectionGap} />
       <WorkoutCard
         workout={todayWorkout ?? null}
@@ -115,13 +124,13 @@ export default function HomeScreen() {
         onPress={() => router.push('/todays-ride')}
       />
 
-      {/* ── Check-in ───────────────────────────────────────────────────── */}
+      {/* ── How Are You Feeling? ────────────────────────────────────────── */}
       <SectionHeader label="HOW ARE YOU FEELING?" style={s.sectionGap} />
-      <StandardCard style={s.checkinCard}>
+      {/* backgroundColor: #111111 — black card, no red, no rgba overlay */}
+      <View style={s.checkinCard}>
         {!checkinLoaded ? (
-          <ActivityIndicator color={T.colors.orange} />
+          <ActivityIndicator color={ORANGE} />
         ) : checkin && selectedOption ? (
-          /* Done state */
           <View style={s.checkinDone}>
             <View style={[s.dot, { backgroundColor: selectedOption.color }]} />
             <Text style={s.checkinDoneLabel}>{selectedOption.label}</Text>
@@ -130,7 +139,6 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
         ) : (
-          /* Options */
           <>
             <Text style={s.checkinPrompt}>Log your energy before you ride.</Text>
             {CHECKIN_OPTIONS.map((opt, i) => (
@@ -142,18 +150,22 @@ export default function HomeScreen() {
               >
                 <View style={[s.dot, { backgroundColor: opt.color }]} />
                 <Text style={s.checkinLabel}>{opt.label}</Text>
-                <Feather name="chevron-right" size={14} color={T.colors.textDim} />
+                <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.35)" />
               </TouchableOpacity>
             ))}
           </>
         )}
-      </StandardCard>
+      </View>
 
       {/* ── Tomorrow ───────────────────────────────────────────────────── */}
       {tomorrowWorkout && (
         <>
           <SectionHeader label="TOMORROW" style={s.sectionGap} />
-          <StandardCard onPress={() => router.push('/planner')} style={s.tomorrowCard}>
+          <TouchableOpacity
+            onPress={() => router.push('/planner')}
+            activeOpacity={0.8}
+            style={s.tomorrowCard}
+          >
             <View style={s.tomorrowInner}>
               <View style={s.accentBar} />
               <View style={s.tomorrowInfo}>
@@ -165,9 +177,9 @@ export default function HomeScreen() {
                   {formatDuration(tomorrowWorkout.durationMins)} · TSS {tomorrowWorkout.tss}
                 </Text>
               </View>
-              <Feather name="chevron-right" size={16} color={T.colors.textDim} />
+              <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.35)" />
             </View>
-          </StandardCard>
+          </TouchableOpacity>
         </>
       )}
     </ScrollView>
@@ -177,7 +189,6 @@ export default function HomeScreen() {
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const s = StyleSheet.create({
-  root:    { flex: 1 },
   content: { paddingHorizontal: 20 },
 
   // Header
@@ -185,42 +196,57 @@ const s = StyleSheet.create({
     flexDirection:  'row',
     justifyContent: 'space-between',
     alignItems:     'center',
-    marginBottom:   T.space.xl,
+    marginBottom:   32,
   },
   greeting: {
-    ...T.type.caption,
-    color: T.colors.textMuted,
+    fontSize:   12,
+    fontFamily: 'Inter_400Regular',
+    color:      'rgba(255,255,255,0.55)',
+    lineHeight: 16,
   },
   name: {
-    ...T.type.hero,
-    fontSize: 28,
+    fontSize:   28,
+    fontWeight: '700' as const,
+    fontFamily: 'Inter_700Bold',
+    color:      WHITE,
+    lineHeight: 34,
   },
+
+  // Base Power tile — solid #FF7A00, hardcoded
   ftpTile: {
     flex:            undefined,
     minWidth:        72,
     maxWidth:        80,
-    backgroundColor: T.colors.orange,   // solid bright orange — no rgba-over-black muddy cast
+    backgroundColor: '#FF7A00',
   },
 
-  // Section spacing — 8pt grid
-  sectionGap: { marginTop: T.space.xl, marginBottom: T.space.sm },
+  // Section spacing
+  sectionGap: { marginTop: 32, marginBottom: 8 },
 
-  // Check-in
-  checkinCard: { paddingVertical: T.space.md },
+  // How Are You Feeling card — #111111, no rgba, no red
+  checkinCard: {
+    backgroundColor: '#111111',
+    borderRadius:    20,
+    padding:         16,
+    marginBottom:    8,
+  },
   checkinPrompt: {
-    ...T.type.caption,
-    marginBottom: T.space.sm,
-    paddingHorizontal: T.space.xs,
+    fontSize:          12,
+    fontFamily:        'Inter_400Regular',
+    color:             'rgba(255,255,255,0.55)',
+    marginBottom:      8,
+    paddingHorizontal: 4,
+    lineHeight:        16,
   },
   checkinRow: {
-    flexDirection:   'row',
-    alignItems:      'center',
-    gap:             12,
-    paddingVertical: T.space.md,
-    paddingHorizontal: T.space.xs,
+    flexDirection:     'row',
+    alignItems:        'center',
+    gap:               12,
+    paddingVertical:   16,
+    paddingHorizontal: 4,
   },
   checkinDivider: {
-    borderBottomWidth:  StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: 'rgba(255,255,255,0.06)',
   },
   dot: {
@@ -228,48 +254,72 @@ const s = StyleSheet.create({
   },
   checkinLabel: {
     flex:       1,
-    ...T.type.body,
     fontSize:   15,
+    fontFamily: 'Inter_400Regular',
+    color:      WHITE,
+    lineHeight: 22,
   },
   checkinDone: {
-    flexDirection: 'row',
-    alignItems:    'center',
-    gap:           10,
-    paddingVertical: T.space.xs,
-    paddingHorizontal: T.space.xs,
+    flexDirection:     'row',
+    alignItems:        'center',
+    gap:               10,
+    paddingVertical:   4,
+    paddingHorizontal: 4,
   },
   checkinDoneLabel: {
-    flex: 1,
-    ...T.type.body,
-    fontSize: 15,
+    flex:       1,
+    fontSize:   15,
+    fontFamily: 'Inter_400Regular',
+    color:      WHITE,
+    lineHeight: 22,
   },
   changeLink: {
-    ...T.type.caption,
-    color:      T.colors.pink,   // pink = interactive link
+    fontSize:   12,
     fontFamily: 'Inter_600SemiBold',
+    color:      PINK,
+    lineHeight: 16,
   },
 
-  // Tomorrow
-  tomorrowCard: { padding: 0, overflow: 'hidden' },
+  // Tomorrow card — #111111
+  tomorrowCard: {
+    backgroundColor: '#111111',
+    borderRadius:    20,
+    marginBottom:    8,
+    overflow:        'hidden',
+  },
   tomorrowInner: {
     flexDirection: 'row',
     alignItems:    'center',
-    padding:       T.space.md,
-    gap:           T.space.md,
+    padding:       16,
+    gap:           16,
   },
   accentBar: {
-    width:         3,
-    alignSelf:     'stretch',
-    borderRadius:  2,
-    backgroundColor: T.colors.orange,
+    width:           3,
+    alignSelf:       'stretch',
+    borderRadius:    2,
+    backgroundColor: ORANGE,
   },
   tomorrowInfo: { flex: 1 },
   tomorrowType: {
-    ...T.type.caption,
+    fontSize:      10,
     fontFamily:    'Inter_700Bold',
+    fontWeight:    '700' as const,
     letterSpacing: 0.8,
+    color:         'rgba(255,255,255,0.55)',
     marginBottom:  2,
   },
-  tomorrowTitle: { ...T.type.body, fontSize: 15, fontFamily: 'Inter_600SemiBold' },
-  tomorrowMeta:  { ...T.type.caption, marginTop: 2 },
+  tomorrowTitle: {
+    fontSize:   15,
+    fontFamily: 'Inter_600SemiBold',
+    fontWeight: '600' as const,
+    color:      WHITE,
+    lineHeight: 22,
+  },
+  tomorrowMeta: {
+    fontSize:   12,
+    fontFamily: 'Inter_400Regular',
+    color:      'rgba(255,255,255,0.55)',
+    marginTop:  2,
+    lineHeight: 16,
+  },
 });

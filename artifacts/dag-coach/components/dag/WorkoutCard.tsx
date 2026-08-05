@@ -1,18 +1,34 @@
 /**
- * WorkoutCard — the hero card for today's workout on the Home screen.
+ * WorkoutCard — Today's Ride hero card. REBUILT FROM SCRATCH.
  *
- * Rules:
- *   • Always wraps HeroCard — gradient (active) or muted (done/rest).
- *   • Only ONE WorkoutCard per screen (it IS the one HeroCard).
- *   • All text and spacing uses T tokens — no hardcoded values.
+ * The LinearGradient IS the card — no wrapper backgroundColor, no opacity,
+ * no overlay, no token indirection, no HeroCard dependency.
+ *
+ * Active gradient:  #FF00A8 → #FF7A00 → #FFD400  (left to right, hardcoded)
+ * Muted (done/rest): #1A1A1A solid, no gradient.
+ *
+ * heroCard style: borderRadius + padding + margin + overflow ONLY.
+ * No backgroundColor. No opacity. No color values.
  */
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
-import { T } from '@/constants/theme';
-import { HeroCard } from './HeroCard';
 import { typeLabel, formatDuration } from './helpers';
 import type { Workout } from '@/context/AppContext';
+
+// ── Exact brand values — hardcoded, zero token dependency ─────────────────────
+const PINK   = '#FF00A8';
+const ORANGE = '#FF7A00';
+const YELLOW = '#FFD400';
+const WHITE  = '#FFFFFF';
+
+const GRAD_COLORS:    [string, string, string] = [PINK, ORANGE, YELLOW];
+const GRAD_LOCATIONS: [number, number, number] = [0, 0.52, 1];
+const GRAD_START = { x: 0, y: 0.5 };
+const GRAD_END   = { x: 1, y: 0.5 };
+
+// ── Types ─────────────────────────────────────────────────────────────────────
 
 interface WorkoutCardProps {
   workout:  Workout | null;
@@ -21,24 +37,56 @@ interface WorkoutCardProps {
   onPress?: () => void;
 }
 
+// ── Component ─────────────────────────────────────────────────────────────────
+
 export function WorkoutCard({ workout, isDone = false, onPress }: WorkoutCardProps) {
-  // Rest or no workout
+
+  // ── Rest day / no workout — dark card, no gradient ─────────────────────────
   if (!workout || workout.type === 'rest') {
     return (
-      <HeroCard muted>
+      <View style={s.mutedCard}>
         <View style={s.restRow}>
-          <Feather name="moon" size={20} color="rgba(255,255,255,0.5)" />
+          <Feather name="moon" size={20} color="rgba(255,255,255,0.45)" />
           <Text style={s.restText}>
             {workout?.coachNotes ?? 'Rest day — your body is adapting'}
           </Text>
         </View>
-      </HeroCard>
+      </View>
     );
   }
 
+  // ── Completed ride — muted dark card, no gradient ──────────────────────────
+  if (isDone) {
+    return (
+      <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={s.mutedCard}>
+        <WorkoutContent workout={workout} isDone />
+      </TouchableOpacity>
+    );
+  }
+
+  // ── Active workout — LinearGradient IS the card background ─────────────────
+  // No wrapper View with backgroundColor. LinearGradient renders directly.
   return (
-    <HeroCard onPress={onPress} muted={isDone}>
-      {/* Type badge + title row */}
+    <TouchableOpacity onPress={onPress} activeOpacity={0.88}>
+      <LinearGradient
+        colors={GRAD_COLORS}
+        locations={GRAD_LOCATIONS}
+        start={GRAD_START}
+        end={GRAD_END}
+        style={s.heroCard}
+      >
+        <WorkoutContent workout={workout} isDone={false} />
+      </LinearGradient>
+    </TouchableOpacity>
+  );
+}
+
+// ── Inner content ─────────────────────────────────────────────────────────────
+
+function WorkoutContent({ workout, isDone }: { workout: Workout; isDone: boolean }) {
+  return (
+    <>
+      {/* Type badge + title */}
       <View style={s.topRow}>
         <View style={s.topLeft}>
           <View style={s.typeBadge}>
@@ -46,11 +94,10 @@ export function WorkoutCard({ workout, isDone = false, onPress }: WorkoutCardPro
           </View>
           <Text style={s.title}>{workout.title}</Text>
         </View>
-
         <View style={s.chip}>
           {isDone
-            ? <Feather name="check" size={14} color={T.colors.white} />
-            : <Feather name="play" size={13} color={T.colors.white} />
+            ? <Feather name="check" size={14} color={WHITE} />
+            : <Feather name="play"  size={13} color={WHITE} />
           }
           <Text style={s.chipText}>{isDone ? 'Done' : 'Ride'}</Text>
         </View>
@@ -70,7 +117,7 @@ export function WorkoutCard({ workout, isDone = false, onPress }: WorkoutCardPro
         <Feather name="message-square" size={12} color="rgba(255,255,255,0.65)" />
         <Text style={s.noteText} numberOfLines={2}>{workout.coachNotes}</Text>
       </View>
-    </HeroCard>
+    </>
   );
 }
 
@@ -83,68 +130,92 @@ function StatBlock({ label, value }: { label: string; value: string }) {
   );
 }
 
+// ── Styles ────────────────────────────────────────────────────────────────────
+
 const s = StyleSheet.create({
-  // Top row
+
+  // heroCard: LAYOUT ONLY — no backgroundColor, no opacity, no color values.
+  // The LinearGradient provides the background. Adding backgroundColor here
+  // would paint over the gradient. Do not add it.
+  heroCard: {
+    borderRadius: 20,
+    padding:      24,
+    marginBottom: 8,
+    overflow:     'hidden',
+  },
+
+  // mutedCard: dark grey for rest/done states. Separate from heroCard.
+  mutedCard: {
+    borderRadius:    20,
+    padding:         24,
+    marginBottom:    8,
+    overflow:        'hidden',
+    backgroundColor: '#1A1A1A',
+  },
+
+  // ── Top row ────────────────────────────────────────────────────────────────
   topRow: {
     flexDirection:  'row',
     alignItems:     'flex-start',
     justifyContent: 'space-between',
-    marginBottom:   T.space.md,
+    marginBottom:   16,
   },
-  topLeft:    { flex: 1, marginRight: T.space.sm },
+  topLeft: { flex: 1, marginRight: 8 },
+
   typeBadge: {
     backgroundColor:   'rgba(255,255,255,0.22)',
-    borderRadius:      T.radius.sm,
-    paddingHorizontal: T.space.sm,
-    paddingVertical:   T.space.xs,
+    borderRadius:      12,
+    paddingHorizontal: 8,
+    paddingVertical:   4,
     alignSelf:         'flex-start',
-    marginBottom:      T.space.sm,
+    marginBottom:      8,
   },
   typeBadgeText: {
     fontSize:      11,
     fontWeight:    '600' as const,
     fontFamily:    'Inter_600SemiBold',
-    color:         T.colors.white,
+    color:         WHITE,
     letterSpacing: 0.8,
   },
   title: {
     fontSize:   20,
     fontWeight: '700' as const,
     fontFamily: 'Inter_700Bold',
-    color:      T.colors.white,
+    color:      WHITE,
     lineHeight: 26,
   },
+
   chip: {
     flexDirection:     'row',
     alignItems:        'center',
-    gap:               T.space.xs,
+    gap:               4,
     backgroundColor:   'rgba(255,255,255,0.22)',
-    borderRadius:      T.radius.full,
-    paddingHorizontal: T.space.md,
-    paddingVertical:   T.space.sm - 2,
+    borderRadius:      999,
+    paddingHorizontal: 16,
+    paddingVertical:   6,
   },
   chipText: {
     fontSize:   13,
     fontFamily: 'Inter_600SemiBold',
     fontWeight: '600' as const,
-    color:      T.colors.white,
+    color:      WHITE,
   },
 
-  // Stats strip
+  // ── Stats strip ────────────────────────────────────────────────────────────
   statsRow: {
     flexDirection:   'row',
     alignItems:      'center',
-    backgroundColor: 'rgba(255,255,255,0.18)',   // frosted white — light on gradient
-    borderRadius:    T.radius.md,
-    padding:         T.space.md,
-    marginBottom:    T.space.md,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderRadius:    16,
+    padding:         16,
+    marginBottom:    16,
   },
-  statBlock:   { flex: 1, alignItems: 'center' },
+  statBlock: { flex: 1, alignItems: 'center' },
   statValue: {
     fontSize:   18,
     fontWeight: '700' as const,
     fontFamily: 'Inter_700Bold',
-    color:      T.colors.white,
+    color:      WHITE,
   },
   statLabel: {
     fontSize:      10,
@@ -160,11 +231,11 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.18)',
   },
 
-  // Coach note
+  // ── Coach note ─────────────────────────────────────────────────────────────
   note: {
     flexDirection: 'row',
     alignItems:    'flex-start',
-    gap:           T.space.sm,
+    gap:           8,
   },
   noteText: {
     flex:       1,
@@ -174,11 +245,11 @@ const s = StyleSheet.create({
     lineHeight: 18,
   },
 
-  // Rest
+  // ── Rest day ───────────────────────────────────────────────────────────────
   restRow: {
     flexDirection: 'row',
     alignItems:    'center',
-    gap:           T.space.md,
+    gap:           16,
   },
   restText: {
     flex:       1,

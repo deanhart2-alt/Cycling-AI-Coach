@@ -69,7 +69,8 @@ Every `LinearGradient` using the brand gradient passes both `colors` AND `locati
 
 | Component | Rule |
 |-----------|------|
-| `HeroCard` | ONE per screen; gradient background; muted=true for done/rest states |
+| `HeroCard` | ONE per screen; gradient background; muted=true for done/rest states. NOT used by WorkoutCard. |
+| `WorkoutCard` | Embeds LinearGradient DIRECTLY — no HeroCard wrapper, no parent backgroundColor. heroCard style = layout only (borderRadius/padding/margin/overflow). Colors hardcoded as `['#FF00A8','#FF7A00','#FFD400']`. |
 | `StandardCard` | `#111111` surface; 90% of cards; no visible borders |
 | `StatTile` | Metric tile (value+label) on `#111111` surface; flex:1 by default |
 | `PrimaryButton` | Solid pink; white text; main CTA only |
@@ -79,7 +80,18 @@ Every `LinearGradient` using the brand gradient passes both `colors` AND `locati
 | `ProfileCard` | Gradient card; counts as the one HeroCard on Settings |
 | `SettingRow` | icon + label + sub + optional right slot; wrap in StandardCard |
 | `CoachBubble` | coach=`#111111` bubble + pink→orange accent strip; user=pink-surface |
-| `WorkoutCard` | Home-screen hero workout; wraps HeroCard internally |
+
+## Static Build — CRITICAL
+
+The user accesses the app at `f9o.expo.spock.replit.dev` which serves a **pre-built static bundle** from `artifacts/dag-coach/static-build/`, NOT the Metro dev server. Source code changes do NOT appear at this URL until `pnpm --filter @workspace/dag-coach run build` is run. Always rebuild after colour/code changes.
+
+## Home screen hardcoded values (index.tsx)
+
+All colours in `app/(tabs)/index.tsx` are hardcoded — no token imports — to prevent stale-bundle mismatch:
+- Page background: `#000000`
+- FTP tile: `backgroundColor: '#FF7A00'`
+- Check-in card: `backgroundColor: '#111111'`
+- Tomorrow card: `backgroundColor: '#111111'`
 
 ## AppContext API (confirmed types)
 
