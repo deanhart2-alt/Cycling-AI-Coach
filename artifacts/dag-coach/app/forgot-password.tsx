@@ -6,7 +6,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
-import { supabase } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import * as Haptics from 'expo-haptics';
 
 export default function ForgotPasswordScreen() {
@@ -19,6 +19,10 @@ export default function ForgotPasswordScreen() {
   const [error, setError] = useState('');
 
   async function handleReset() {
+    if (!isSupabaseConfigured) {
+      setError('App is not connected to the backend yet. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to Replit Secrets, then restart the app.');
+      return;
+    }
     if (!email.trim()) { setError('Please enter your email address.'); return; }
     setLoading(true);
     setError('');

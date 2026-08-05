@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -825,6 +825,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Subscribe to Supabase auth state — this fires on startup with the stored
   // session (INITIAL_SESSION) and on every sign-in / sign-out thereafter.
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      // Credentials not yet set — app renders unauthenticated but doesn't crash.
+      setIsLoading(false);
+      return;
+    }
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         const currentUser = session?.user ?? null;
