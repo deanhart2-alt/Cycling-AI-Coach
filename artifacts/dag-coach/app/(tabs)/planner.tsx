@@ -211,7 +211,7 @@ export default function PlannerScreen() {
       {/* Title */}
       <View style={s.titleRow}>
         <Text style={s.screenTitle}>Your </Text>
-        <Text style={[s.screenTitle, { color: DAG.orange }]}>Week</Text>
+        <Text style={s.screenTitle}>Week</Text>
       </View>
 
       <Text style={s.weekLabel}>THIS WEEK</Text>
@@ -239,8 +239,9 @@ function makeStyles(c: any, insets: any) {
 
     titleRow: { flexDirection: 'row', marginBottom: 28 },
     screenTitle: { fontSize: 28, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
+    // "Week" accent uses white — orange is a surface colour, not text
 
-    weekLabel: { ...D.sectionLabel, color: DAG.orange },
+    weekLabel: { ...D.sectionLabel, color: 'rgba(255,255,255,0.45)' },
     weekDivider: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
       marginTop: 20, marginBottom: 0,
@@ -256,13 +257,14 @@ function makeStyles(c: any, insets: any) {
     todayLabelRow: {
       flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14,
     },
+    // TODAY pill = yellow (Yellow = Status rule)
     todayPill: {
-      backgroundColor: 'rgba(0,0,0,0.25)',
+      backgroundColor: DAG.yellow,
       borderRadius: D.radius.full,
       paddingHorizontal: 12, paddingVertical: 4,
     },
     todayPillText: {
-      fontSize: 11, fontWeight: '800' as const, color: '#FFFFFF',
+      fontSize: 11, fontWeight: '800' as const, color: DAG.black,
       fontFamily: 'Inter_700Bold', letterSpacing: 2,
     },
     todayDoneChip: {
@@ -287,23 +289,25 @@ function makeStyles(c: any, insets: any) {
     },
 
     // ── Warm dark card (all other days) ──────────────────────────────────
+    // Orange surface card — standard for 90% of cards
     warmCard: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: DAG.warmCard,
+      backgroundColor: DAG.orangeCard,
       borderRadius: D.radius.lg,
       paddingVertical: 16,
       paddingHorizontal: 16,
       marginBottom: 8,
     },
     warmCardLeft: { width: 48, marginRight: 14, alignItems: 'center' },
-    warmDayName:  { fontSize: 10, fontWeight: '700' as const, color: DAG.orange, fontFamily: 'Inter_700Bold', letterSpacing: 0.6 },
+    // White text on orange surface (White = Text rule)
+    warmDayName:  { fontSize: 10, fontWeight: '700' as const, color: 'rgba(255,255,255,0.5)', fontFamily: 'Inter_700Bold', letterSpacing: 0.6 },
     warmDayDate:  { fontSize: 20, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold', marginTop: 1 },
-    warmDayMonth: { fontSize: 10, color: 'rgba(255,255,255,0.5)', fontFamily: 'Inter_500Medium', marginTop: 1 },
+    warmDayMonth: { fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Inter_500Medium', marginTop: 1 },
     warmCardMiddle: { flex: 1 },
-    warmTypeLabel: { fontSize: 12, fontWeight: '700' as const, color: DAG.orange, fontFamily: 'Inter_700Bold', letterSpacing: 0.3, marginBottom: 2 },
+    warmTypeLabel: { fontSize: 12, fontWeight: '700' as const, color: 'rgba(255,255,255,0.55)', fontFamily: 'Inter_700Bold', letterSpacing: 0.3, marginBottom: 2 },
     warmWorkoutName: { fontSize: 15, fontWeight: '600' as const, color: '#FFFFFF', fontFamily: 'Inter_600SemiBold', marginBottom: 2 },
-    warmMeta: { fontSize: 12, color: 'rgba(255,255,255,0.5)', fontFamily: 'Inter_400Regular' },
+    warmMeta: { fontSize: 12, color: 'rgba(255,255,255,0.45)', fontFamily: 'Inter_400Regular' },
     warmCardRight: { marginLeft: 10 },
 
     // ── White check box (completed) ───────────────────────────────────────
@@ -316,7 +320,7 @@ function makeStyles(c: any, insets: any) {
     // ── Locked card ───────────────────────────────────────────────────────
     lockedCard: {
       flexDirection: 'row', alignItems: 'center',
-      backgroundColor: DAG.warmCard,
+      backgroundColor: DAG.orangeCard,
       borderRadius: D.radius.lg,
       paddingVertical: 16, paddingHorizontal: 16,
       marginBottom: 8, opacity: 0.4,

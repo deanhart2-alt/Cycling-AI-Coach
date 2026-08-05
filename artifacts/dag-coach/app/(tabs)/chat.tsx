@@ -193,7 +193,7 @@ function makeStyles(c: any, insets: any) {
     headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     headerAvatar: {
       width: 42, height: 42, borderRadius: 21,
-      backgroundColor: DAG.pink,        // pink — primary brand colour
+      backgroundColor: DAG.orange,      // orange surface — avatar is not interactive
       alignItems: 'center', justifyContent: 'center',
     },
     headerAvatarText: {
@@ -211,10 +211,10 @@ function makeStyles(c: any, insets: any) {
     msgRowCoach: { justifyContent: 'flex-start' },
     msgRowUser:  { justifyContent: 'flex-end'   },
 
-    // Coach avatar — pink
+    // Coach avatar — orange surface (not interactive, so not pink)
     coachAvatar: {
       width: 30, height: 30, borderRadius: 15,
-      backgroundColor: DAG.pink,
+      backgroundColor: DAG.orange,
       alignItems: 'center', justifyContent: 'center',
       marginRight: 8, marginBottom: 2,
     },

@@ -284,7 +284,7 @@ function makeStyles(c: any, insets: any) {
       flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
       marginBottom: D.sectionGap,
     },
-    greeting: { fontSize: 13, color: DAG.orange, fontFamily: 'Inter_600SemiBold', fontWeight: '600' as const },
+    greeting: { fontSize: 13, color: 'rgba(255,255,255,0.55)', fontFamily: 'Inter_600SemiBold', fontWeight: '600' as const },
     name:     { fontSize: 30, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold', marginTop: 3 },
     ftpBadge: {
       backgroundColor: DAG.orange,
@@ -294,8 +294,8 @@ function makeStyles(c: any, insets: any) {
     ftpLabel: { fontSize: 10, color: 'rgba(255,255,255,0.8)', fontFamily: 'Inter_700Bold', letterSpacing: 1.2 },
     ftpValue: { fontSize: 18, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold', marginTop: 1 },
 
-    // ── Section title ──────────────────────────────────────────────────────
-    sectionTitle: { ...D.sectionLabel, color: DAG.orange, marginBottom: 12 },
+    // ── Section title — white text (text = white rule) ────────────────────
+    sectionTitle: { ...D.sectionLabel, color: 'rgba(255,255,255,0.45)', marginBottom: 12 },
 
     // ── Hero ride card ─────────────────────────────────────────────────────
     rideCard: {
@@ -344,8 +344,7 @@ function makeStyles(c: any, insets: any) {
 
     // ── Check-in ──────────────────────────────────────────────────────────
     checkinCard: {
-      backgroundColor: c.card, borderRadius: D.radius.xl, padding: 20,
-      borderLeftWidth: 3, borderLeftColor: DAG.orange,
+      backgroundColor: DAG.orangeCard, borderRadius: D.radius.xl, padding: 20,
       marginBottom: D.sectionGap,
     },
     checkinPrompt: {
@@ -355,7 +354,7 @@ function makeStyles(c: any, insets: any) {
     checkinOptions: { gap: 8 },
     checkinOption: {
       flexDirection: 'row', alignItems: 'center', gap: 12,
-      backgroundColor: '#1A1200',          // uniform dark warm card — no per-option colour
+      backgroundColor: '#0F0900',          // darker surface inside the card
       borderRadius: D.radius.md, paddingVertical: 14, paddingHorizontal: 16,
     },
     checkinColorDot: { width: 10, height: 10, borderRadius: 5 },
@@ -374,17 +373,17 @@ function makeStyles(c: any, insets: any) {
 
     // ── Tomorrow ──────────────────────────────────────────────────────────
     nextCard: {
-      flexDirection: 'row', backgroundColor: c.card,
+      flexDirection: 'row', backgroundColor: DAG.orangeCard,
       borderRadius: D.radius.lg, marginBottom: D.sectionGap, overflow: 'hidden',
     },
     nextAccentBar: { width: 4 },
     nextCardContent: { flex: 1, padding: 16 },
     nextBadge: {
-      backgroundColor: DAG.orange + '30', borderRadius: D.radius.xs,
+      backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: D.radius.xs,
       paddingHorizontal: 8, paddingVertical: 4,
       alignSelf: 'flex-start', marginBottom: 6,
     },
-    nextBadgeText:  { fontSize: 11, fontWeight: '700' as const, color: DAG.orange, fontFamily: 'Inter_700Bold', letterSpacing: 0.8 },
+    nextBadgeText:  { fontSize: 11, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold', letterSpacing: 0.8 },
     nextTitle:      { fontSize: 16, fontWeight: '600' as const, color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' },
     nextStats:      { flexDirection: 'row', alignItems: 'center', marginTop: 5, gap: 6 },
     nextStat:       { fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },

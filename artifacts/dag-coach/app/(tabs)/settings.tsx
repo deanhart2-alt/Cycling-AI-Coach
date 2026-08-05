@@ -341,10 +341,10 @@ function makeStyles(c: any, insets: any) {
       backgroundColor: '#1A1200',          // uniform dark warm card — no rainbow colours
     },
     statTileValue: { fontSize: 22, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
-    statTileLabel: { fontSize: 10, color: DAG.orange, marginTop: 4, fontFamily: 'Inter_700Bold', letterSpacing: 0.8, textAlign: 'center' as const },
+    statTileLabel: { fontSize: 10, color: 'rgba(255,255,255,0.55)', marginTop: 4, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.8, textAlign: 'center' as const },
 
-    // ── Section label ─────────────────────────────────────────────────────
-    sectionLabel: { ...D.sectionLabel, color: DAG.orange },
+    // ── Section label — white text (text = white rule) ────────────────────
+    sectionLabel: { ...D.sectionLabel, color: 'rgba(255,255,255,0.45)' },
 
     // ── Plan cards ────────────────────────────────────────────────────────
     planCards: { marginBottom: 24 },

@@ -49,8 +49,8 @@ export const DAG = {
   yellow: '#FFD400',
   black:  '#050505',
   white:  '#FFFFFF',
-  /** Warm dark card for non-hero items (orange warmth without full brightness) */
-  warmCard: '#161106',
-  /** Slightly lighter warm card */
-  warmCardAlt: '#1C1600',
+  /** Standard orange surface card — 90% of all cards use this */
+  warmCard: '#1C1000',
+  /** Alias */
+  orangeCard: '#1C1000',
 } as const;
