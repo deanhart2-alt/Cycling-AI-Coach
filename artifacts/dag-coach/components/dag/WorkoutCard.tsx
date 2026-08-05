@@ -93,7 +93,7 @@ const s = StyleSheet.create({
   },
   topLeft:    { flex: 1, marginRight: T.space.sm },
   typeBadge: {
-    backgroundColor:   'rgba(0,0,0,0.22)',
+    backgroundColor:   'rgba(255,255,255,0.22)',
     borderRadius:      T.radius.sm,
     paddingHorizontal: T.space.sm,
     paddingVertical:   T.space.xs,
@@ -118,7 +118,7 @@ const s = StyleSheet.create({
     flexDirection:     'row',
     alignItems:        'center',
     gap:               T.space.xs,
-    backgroundColor:   'rgba(0,0,0,0.28)',
+    backgroundColor:   'rgba(255,255,255,0.22)',
     borderRadius:      T.radius.full,
     paddingHorizontal: T.space.md,
     paddingVertical:   T.space.sm - 2,
@@ -134,7 +134,7 @@ const s = StyleSheet.create({
   statsRow: {
     flexDirection:   'row',
     alignItems:      'center',
-    backgroundColor: 'rgba(0,0,0,0.18)',
+    backgroundColor: 'rgba(255,255,255,0.18)',   // frosted white — light on gradient
     borderRadius:    T.radius.md,
     padding:         T.space.md,
     marginBottom:    T.space.md,

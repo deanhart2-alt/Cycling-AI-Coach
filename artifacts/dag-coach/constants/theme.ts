@@ -16,9 +16,9 @@ export const T = {
   colors: {
     // ── Backgrounds ────────────────────────────────────────────────────────
     background:      '#050505',   // Page background — pure black
-    surface:         'rgba(255, 106, 0, 0.18)',   // Default card — visibly orange-tinted
-    surfaceElevated: 'rgba(255, 106, 0, 0.28)',   // Elevated surface — modals, popovers
-    surfaceDark:     'rgba(0, 0, 0, 0.40)',        // Dark overlay — nested within a card
+    surface:         'rgba(255, 106, 0, 0.26)',   // Default card — bright orange-tinted
+    surfaceElevated: 'rgba(255, 106, 0, 0.40)',   // Elevated surface — modals, popovers
+    surfaceDark:     'rgba(0, 0, 0, 0.28)',        // Dark overlay — nested within a card
 
     // ── Brand ──────────────────────────────────────────────────────────────
     pink:   '#FF007F',            // Interactive: buttons, tabs, links, focus, selected
@@ -30,9 +30,10 @@ export const T = {
     black: '#050505',
 
     // ── Hero gradient ───────────────────────────────────────────────────────
+    // Horizontal left→right to match the official DAG logo sweep
     gradient:      ['#FF007F', '#FF6A00', '#FFD400'],
-    gradientStart: { x: 0, y: 0 },
-    gradientEnd:   { x: 1, y: 1 },
+    gradientStart: { x: 0,   y: 0.5 },
+    gradientEnd:   { x: 1,   y: 0.5 },
 
     // ── Text hierarchy ──────────────────────────────────────────────────────
     text:      '#FFFFFF',
@@ -77,11 +78,11 @@ export const T = {
       elevation:     10,
     },
     hero: {
-      shadowColor:   '#FF007F',
-      shadowOffset:  { width: 0, height: 16 },
-      shadowOpacity: 0.40,
-      shadowRadius:  32,
-      elevation:     20,
+      shadowColor:   '#FF6A00',
+      shadowOffset:  { width: 0, height: 6 },
+      shadowOpacity: 0.08,   // 80% reduction — crisp, no bloom
+      shadowRadius:  12,
+      elevation:     8,
     },
   },
 

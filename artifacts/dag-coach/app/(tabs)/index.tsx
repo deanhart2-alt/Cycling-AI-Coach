@@ -88,7 +88,7 @@ export default function HomeScreen() {
   return (
     <ScrollView
       style={[s.root, { backgroundColor: T.colors.background }]}
-      contentContainerStyle={[s.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}
+      contentContainerStyle={[s.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 96 }]}
       showsVerticalScrollIndicator={false}
     >
       {/* ── Header ─────────────────────────────────────────────────────── */}
@@ -196,9 +196,10 @@ const s = StyleSheet.create({
     fontSize: 28,
   },
   ftpTile: {
-    flex:      undefined,
-    minWidth:  72,
-    maxWidth:  80,
+    flex:            undefined,
+    minWidth:        72,
+    maxWidth:        80,
+    backgroundColor: 'rgba(255, 106, 0, 0.52)',   // brighter orange — stands out as key stat
   },
 
   // Section spacing — 8pt grid
