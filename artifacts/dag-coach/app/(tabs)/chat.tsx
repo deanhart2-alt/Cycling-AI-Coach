@@ -63,7 +63,8 @@ export default function ChatScreen() {
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>
         {/* Gradient avatar — official DAG gradient, not a flat colour */}
         <LinearGradient
-          colors={T.colors.gradient as [string, string, string]}
+          colors={T.colors.gradient as [string, string, ...string[]]}
+          locations={T.colors.gradientLocations}
           start={T.colors.gradientStart}
           end={T.colors.gradientEnd}
           style={s.headerAvatar}
@@ -81,7 +82,8 @@ export default function ChatScreen() {
         <View style={s.empty}>
           {/* Large gradient avatar for the empty state */}
           <LinearGradient
-            colors={T.colors.gradient as [string, string, string]}
+            colors={T.colors.gradient as [string, string, ...string[]]}
+            locations={T.colors.gradientLocations}
             start={T.colors.gradientStart}
             end={T.colors.gradientEnd}
             style={s.emptyAvatar}
@@ -111,7 +113,8 @@ export default function ChatScreen() {
             isLoading ? (
               <View style={s.typingRow}>
                 <LinearGradient
-                  colors={T.colors.gradient as [string, string, string]}
+                  colors={T.colors.gradient as [string, string, ...string[]]}
+                  locations={T.colors.gradientLocations}
                   start={T.colors.gradientStart}
                   end={T.colors.gradientEnd}
                   style={s.typingAvatar}
@@ -121,7 +124,7 @@ export default function ChatScreen() {
                 {/* Typing bubble matches coach bubble style */}
                 <View style={s.typingBubble}>
                   <LinearGradient
-                    colors={['#FF008C', '#FF7A00']}
+                    colors={[T.colors.pink, T.colors.orange] as [string, string]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0, y: 1 }}
                     style={s.typingAccent}
@@ -160,9 +163,10 @@ export default function ChatScreen() {
         >
           {text.trim() ? (
             <LinearGradient
-              colors={T.colors.gradient as [string, string, string]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
+              colors={T.colors.gradient as [string, string, ...string[]]}
+              locations={T.colors.gradientLocations}
+              start={T.colors.gradientStart}
+              end={T.colors.gradientEnd}
               style={s.sendBtnInner}
             >
               <Feather name="send" size={17} color={T.colors.white} />

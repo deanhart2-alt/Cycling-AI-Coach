@@ -16,24 +16,28 @@ export const T = {
   colors: {
     // ── Backgrounds ────────────────────────────────────────────────────────
     background:      '#050505',   // Page background — pure black
-    surface:         'rgba(255, 106, 0, 0.26)',   // Default card — bright orange-tinted
-    surfaceElevated: 'rgba(255, 106, 0, 0.40)',   // Elevated surface — modals, popovers
+    surface:         'rgba(255, 102, 0, 0.30)',   // Default card — bright orange tint (uses exact brand orange)
+    surfaceElevated: 'rgba(255, 102, 0, 0.44)',   // Elevated surface — modals, popovers
     surfaceDark:     'rgba(0, 0, 0, 0.28)',        // Dark overlay — nested within a card
 
     // ── Brand ──────────────────────────────────────────────────────────────
-    pink:   '#FF008C',            // Interactive: buttons, tabs, links, focus, selected
-    orange: '#FF7A00',            // Surface: 90 % of all cards and containers
-    yellow: '#FFD400',            // Status: today, online, badges, achievements
+    // Pixel-sampled directly from the official DAG Coach logo artwork
+    pink:   '#FF0366',            // Interactive: buttons, tabs, links, focus, selected
+    orange: '#FF6600',            // Surface tints and UI accents
+    yellow: '#FCCC02',            // Status: today, online, badges, achievements
 
     // ── Neutrals ───────────────────────────────────────────────────────────
     white: '#FFFFFF',
     black: '#050505',
 
     // ── Hero gradient ───────────────────────────────────────────────────────
-    // Horizontal left→right: Hot Pink → Bright Orange → Golden Yellow (matches logo)
-    gradient:      ['#FF008C', '#FF7A00', '#FFD400'],
-    gradientStart: { x: 0,   y: 0.5 },
-    gradientEnd:   { x: 1,   y: 0.5 },
+    // Pixel-sampled from DAG logo: #FF0366 (pink) → #FCCC02 (yellow)
+    // 4 stops + locations avoids the sRGB red zone between pink and orange.
+    // locations[1]=0.08 puts orange-red at 8% — red band is only ~4% wide.
+    gradient:          ['#FF0366', '#FF4500', '#FF8C00', '#FCCC02'],
+    gradientLocations: [0, 0.08, 0.55, 1.0] as [number, number, number, number],
+    gradientStart:     { x: 0, y: 0.5 },
+    gradientEnd:       { x: 1, y: 0.5 },
 
     // ── Text hierarchy ──────────────────────────────────────────────────────
     text:      '#FFFFFF',
@@ -64,21 +68,21 @@ export const T = {
   // Warm-tinted shadows — elevation over borders
   shadow: {
     card: {
-      shadowColor:   '#FF7A00',
+      shadowColor:   '#FF6600',
       shadowOffset:  { width: 0, height: 4 },
       shadowOpacity: 0.15,
       shadowRadius:  16,
       elevation:     6,
     },
     elevated: {
-      shadowColor:   '#FF7A00',
+      shadowColor:   '#FF6600',
       shadowOffset:  { width: 0, height: 8 },
       shadowOpacity: 0.25,
       shadowRadius:  24,
       elevation:     10,
     },
     hero: {
-      shadowColor:   '#FF7A00',
+      shadowColor:   '#FF6600',
       shadowOffset:  { width: 0, height: 6 },
       shadowOpacity: 0.08,   // 80% reduction — crisp, no bloom
       shadowRadius:  12,

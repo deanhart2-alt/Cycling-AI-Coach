@@ -119,9 +119,10 @@ export default function SignInScreen() {
             style={[s.primaryWrap, loading && s.btnDisabled]}
           >
             <LinearGradient
-              colors={T.colors.gradient as [string, string, string]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
+              colors={T.colors.gradient as [string, string, ...string[]]}
+              locations={T.colors.gradientLocations}
+              start={T.colors.gradientStart}
+              end={T.colors.gradientEnd}
               style={s.primaryBtn}
             >
               {loading

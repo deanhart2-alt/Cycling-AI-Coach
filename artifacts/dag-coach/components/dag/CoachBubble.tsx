@@ -26,9 +26,10 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
       <View style={s.coachRow}>
         {/* Gradient avatar — uses official DAG gradient, not a solid colour */}
         <LinearGradient
-          colors={T.colors.gradient as [string, string, string]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+          colors={T.colors.gradient as [string, string, ...string[]]}
+          locations={T.colors.gradientLocations}
+          start={T.colors.gradientStart}
+          end={T.colors.gradientEnd}
           style={s.coachAvatar}
         >
           <Text style={s.coachAvatarText}>D</Text>
@@ -38,7 +39,7 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
           {/* Orange-tinted bubble with pink-to-orange gradient left strip */}
           <View style={s.coachBubble}>
             <LinearGradient
-              colors={['#FF008C', '#FF7A00']}
+              colors={[T.colors.pink, T.colors.orange] as [string, string]}
               start={{ x: 0, y: 0 }}
               end={{ x: 0, y: 1 }}
               style={s.accentStrip}
@@ -127,7 +128,7 @@ const s = StyleSheet.create({
   },
   userWrap: { alignItems: 'flex-end', maxWidth: '78%' },
   userBubble: {
-    backgroundColor:         T.colors.pink,   // bright DAG Pink — #FF008C
+    backgroundColor:         T.colors.pink,   // bright DAG Pink — #FF0366 (logo-sampled)
     borderRadius:            T.radius.md,
     borderBottomRightRadius: T.radius.xs,
     paddingVertical:         T.space.md,

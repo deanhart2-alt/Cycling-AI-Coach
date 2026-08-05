@@ -53,9 +53,12 @@ export function HeroCard({ children, onPress, style, muted = false }: HeroCardPr
     ? ['#282828', '#1E1E1E']
     : T.colors.gradient) as [string, string, ...string[]];
 
+  const gradLocations = muted ? undefined : T.colors.gradientLocations;
+
   const gradient = (
     <LinearGradient
       colors={gradColors}
+      locations={gradLocations}
       start={T.colors.gradientStart}
       end={T.colors.gradientEnd}
       style={[innerStyle, style]}

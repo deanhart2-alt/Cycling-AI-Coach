@@ -23,7 +23,8 @@ export function ProfileCard({ name, goal, onEdit }: ProfileCardProps) {
 
   return (
     <LinearGradient
-      colors={T.colors.gradient as [string, string, string]}
+      colors={T.colors.gradient as [string, string, ...string[]]}
+      locations={T.colors.gradientLocations}
       start={T.colors.gradientStart}
       end={T.colors.gradientEnd}
       style={s.card}

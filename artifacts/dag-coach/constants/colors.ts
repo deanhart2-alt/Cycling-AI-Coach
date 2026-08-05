@@ -1,9 +1,9 @@
 /**
  * DAG Coach brand palette.
  * Approved colours: Black · White · Pink · Orange · Yellow
- * Gradient: #FF008C → #FF7A00 → #FFD400
+ * Gradient: #FF0366 → #FF4500 → #FF8C00 → #FCCC02 (pixel-sampled from logo)
  *
- * NEVER use: green, blue, purple, red, or grey as a feature colour.
+ * NEVER use: green, blue, purple, red, burgundy, maroon, or wine-red.
  * Grey is permitted ONLY for disabled/secondary text (mutedForeground).
  */
 
@@ -11,60 +11,58 @@ const colors = {
   /** Light palette */
   light: {
     text:                 '#050505',
-    tint:                 '#FF008C',
+    tint:                 '#FF0366',
     background:           '#F5F5F5',
     foreground:           '#050505',
     card:                 '#FFFFFF',
     cardForeground:       '#050505',
-    primary:              '#FF008C',   // hot pink
+    primary:              '#FF0366',   // hot pink — logo-sampled
     primaryForeground:    '#FFFFFF',
     secondary:            '#F0F0F0',
     secondaryForeground:  '#050505',
     muted:                '#EEEEEE',
     mutedForeground:      '#666666',   // grey — secondary/disabled only
-    accent:               '#FF7A00',   // bright orange
+    accent:               '#FF6600',   // bright orange
     accentForeground:     '#FFFFFF',
-    yellow:               '#FFD400',   // golden yellow
+    yellow:               '#FCCC02',   // golden yellow — logo-sampled
     yellowForeground:     '#050505',   // dark text on yellow
     border:               '#E8E8E8',
     input:                '#F0F0F0',
-    // Alias tokens — map to brand colours so existing screens compile
-    success:              '#FF7A00',   // orange (replaces green for completion states)
-    destructive:          '#FF008C',   // pink (replaces red for error states)
+    success:              '#FF6600',   // orange (replaces green)
+    destructive:          '#FF0366',   // pink (replaces red)
   },
 
   /** Dark palette — DAG premium dark */
   dark: {
     text:                 '#FFFFFF',
-    tint:                 '#FF008C',
-    background:           '#050505',   // near-black
+    tint:                 '#FF0366',
+    background:           '#050505',
     foreground:           '#FFFFFF',
-    card:                 '#111111',   // filled dark card
+    card:                 '#111111',
     cardForeground:       '#FFFFFF',
-    primary:              '#FF008C',   // hot pink
+    primary:              '#FF0366',   // hot pink — logo-sampled
     primaryForeground:    '#FFFFFF',
-    secondary:            '#1A1A1A',   // secondary surface
+    secondary:            '#1A1A1A',
     secondaryForeground:  '#FFFFFF',
     muted:                '#1A1A1A',
     mutedForeground:      '#888888',   // grey — secondary/disabled text only
-    accent:               '#FF7A00',   // bright orange
+    accent:               '#FF6600',   // bright orange
     accentForeground:     '#FFFFFF',
-    yellow:               '#FFD400',   // golden yellow
-    yellowForeground:     '#050505',   // dark text on yellow
-    border:               '#1E1E1E',   // very subtle — use sparingly
+    yellow:               '#FCCC02',   // golden yellow — logo-sampled
+    yellowForeground:     '#050505',
+    border:               '#1E1E1E',
     input:                '#151515',
-    // Alias tokens — map to brand colours so existing screens compile
-    success:              '#FF7A00',   // orange (replaces green for completion states)
-    destructive:          '#FF008C',   // pink (replaces red for error states)
+    success:              '#FF6600',   // orange (replaces green)
+    destructive:          '#FF0366',   // pink (replaces red)
   },
 
-  /** Training zone colours — interval bars only, not used for card backgrounds */
+  /** Training zone colours — interval bars only, never card backgrounds */
   zones: {
-    recovery:  '#FF7A00',   // bright orange (no blue)
-    endurance: '#FF008C',   // hot pink (no green)
-    tempo:     '#FFD400',   // golden yellow
-    threshold: '#FF7A00',   // bright orange
-    vo2max:    '#FF008C',   // hot pink
+    recovery:  '#FF6600',   // bright orange
+    endurance: '#FF0366',   // hot pink — logo-sampled
+    tempo:     '#FCCC02',   // golden yellow — logo-sampled
+    threshold: '#FF6600',   // bright orange
+    vo2max:    '#FF0366',   // hot pink — logo-sampled
     rest:      '#333333',   // dark neutral
   },
 

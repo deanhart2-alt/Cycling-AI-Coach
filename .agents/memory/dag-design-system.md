@@ -25,32 +25,47 @@ Old files (`constants/colors.ts`, `constants/design.ts`) kept for backward-compa
 
 ## Colour Hierarchy (strict — never break)
 
-1. **Gradient** `['#FF008C','#FF7A00','#FFD400']` — ONE hero element per screen only; horizontal L→R
-2. **Orange** `#FF7A00` — default card surface as rgba tint
-3. **Pink** `#FF008C` — interactive elements only (buttons, tabs, links, selected states, errors)
-4. **Yellow** `#FFD400` — status only (TODAY, Online, badges, achievements)
+1. **Gradient** `['#FF0366','#FF4500','#FF8C00','#FCCC02']` with `locations=[0,0.08,0.55,1]` — ONE element per screen; horizontal L→R
+2. **Orange** `#FF6600` — default card surface as rgba tint
+3. **Pink** `#FF0366` — interactive elements only (buttons, tabs, links, selected states, errors)
+4. **Yellow** `#FCCC02` — status only (TODAY, Online, badges, achievements)
 5. **White** `#FFFFFF` — text and icons
 6. **Black** `#050505` — background
 
 Never use: green, blue, purple, red, burgundy, maroon, wine-red, or any colour that reads as dark red.
 Surface tints MUST use actual brand colours — never darken with a red/brown cast.
 
-**Why:** `#FF007F`/`#FF6A00` rendered as burgundy/dark-red on AMOLED screens at low opacity.
-`#FF008C`/`#FF7A00` are the exact logo values — higher saturation, no red cast.
-`#1C1000` (the old warmCard/orangeCard hex) is dark maroon — completely wrong.
+**Why (root cause of all red/burgundy appearances):**
+- `#FF0366` (pink, B=102) → any orange (B=0): sRGB midpoint = R:255,G:35,B:51 = RED
+- Fix: add explicit orange-red stop at location=0.08 — red zone is only 4% wide (invisible)
+- Surface rgba on near-black background: opacity must be ≥0.26 or the tint reads as dark maroon
+- `#1C1000` (old warmCard hex) = dark maroon — banned permanently
 
 ## Key Token Values
 
 - `T.colors.background = '#050505'`
-- `T.colors.surface = 'rgba(255, 122, 0, 0.26)'` (90% of cards — bright orange tint)
-- `T.colors.surfaceElevated = 'rgba(255, 122, 0, 0.40)'`
+- `T.colors.surface = 'rgba(255, 102, 0, 0.30)'` (90% of cards — bright orange tint)
+- `T.colors.surfaceElevated = 'rgba(255, 102, 0, 0.44)'`
 - `T.colors.surfaceDark = 'rgba(0, 0, 0, 0.28)'`
-- `T.colors.pink = '#FF008C'` (interactive only)
-- `T.colors.orange = '#FF7A00'` (surface/accent)
-- `T.colors.yellow = '#FFD400'` (status only)
-- `T.colors.textMuted = 'rgba(255,255,255,0.55)'`
-- `T.colors.textDim = 'rgba(255,255,255,0.35)'`
-- `DAG.warmCard = DAG.orangeCard = 'rgba(255, 122, 0, 0.22)'` (NOT #1C1000)
+- `T.colors.pink = '#FF0366'` (pixel-sampled from logo D letter)
+- `T.colors.orange = '#FF6600'` (bright orange for surfaces/UI)
+- `T.colors.yellow = '#FCCC02'` (pixel-sampled from logo ring/G area)
+- `T.colors.gradient = ['#FF0366','#FF4500','#FF8C00','#FCCC02']` (4 stops)
+- `T.colors.gradientLocations = [0, 0.08, 0.55, 1.0]` (MUST be passed to every LinearGradient)
+- `DAG.warmCard = DAG.orangeCard = 'rgba(255, 102, 0, 0.26)'` (NOT #1C1000)
+
+## LinearGradient usage rule
+
+Every `LinearGradient` that uses the brand gradient MUST pass both `colors` AND `locations` props:
+```tsx
+<LinearGradient
+  colors={T.colors.gradient as [string, string, ...string[]]}
+  locations={T.colors.gradientLocations}
+  start={T.colors.gradientStart}
+  end={T.colors.gradientEnd}
+/>
+```
+Omitting `locations` causes the sRGB red zone to appear at ~50% of the gradient width.
 
 ## Components and Rules
 

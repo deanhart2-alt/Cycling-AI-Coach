@@ -38,19 +38,20 @@ export const D = {
 
 /** DAG Coach gradient — use ONLY for the single hero element on each screen */
 export const DAG = {
-  /** Hot Pink → Bright Orange → Golden Yellow — matches official logo */
-  gradient: ['#FF008C', '#FF7A00', '#FFD400'] as const,
+  /** Hot Pink → Bright Orange → Golden Yellow — pixel-sampled from official logo */
+  gradient: ['#FF0366', '#FF4500', '#FF8C00', '#FCCC02'] as const,
+  gradientLocations: [0, 0.08, 0.55, 1.0] as const,
   /** Gradient direction: horizontal left→right (matches logo sweep) */
   start: { x: 0, y: 0.5 } as const,
   end:   { x: 1, y: 0.5 } as const,
-  /** Brand colours */
-  pink:   '#FF008C',
-  orange: '#FF7A00',
-  yellow: '#FFD400',
+  /** Brand colours — pixel-sampled from official logo */
+  pink:   '#FF0366',
+  orange: '#FF6600',
+  yellow: '#FCCC02',
   black:  '#050505',
   white:  '#FFFFFF',
-  /** Standard orange surface card — bright orange tint, NOT dark/maroon */
-  warmCard:   'rgba(255, 122, 0, 0.22)',
+  /** Standard orange surface card — uses exact brand orange, NOT dark/maroon */
+  warmCard:   'rgba(255, 102, 0, 0.26)',
   /** Alias */
-  orangeCard: 'rgba(255, 122, 0, 0.22)',
+  orangeCard: 'rgba(255, 102, 0, 0.26)',
 } as const;
