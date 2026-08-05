@@ -112,10 +112,10 @@ export default function HomeScreen() {
           <Text style={s.name}>{name}</Text>
         </View>
         {profile && (
-          <LinearGradient colors={DAG.gradient} start={DAG.start} end={DAG.end} style={s.ftpBadge}>
+          <View style={s.ftpBadge}>
             <Text style={s.ftpLabel}>BASE</Text>
             <Text style={s.ftpValue}>{profile.ftp}w</Text>
-          </LinearGradient>
+          </View>
         )}
       </View>
 
@@ -216,15 +216,13 @@ export default function HomeScreen() {
                   {CHECKIN_OPTIONS.map(opt => (
                     <TouchableOpacity
                       key={opt.key}
-                      style={[s.checkinOption, { backgroundColor: opt.color + '22', borderColor: opt.color + '55' }]}
+                      style={s.checkinOption}
                       onPress={() => handleCheckin(opt.key)}
                       activeOpacity={0.75}
                     >
                       <View style={[s.checkinColorDot, { backgroundColor: opt.color }]} />
-                      <Text style={[s.checkinOptionLabel, { color: opt.color === DAG.yellow ? DAG.yellow : '#FFFFFF' }]}>
-                        {opt.label}
-                      </Text>
-                      <Feather name="chevron-right" size={14} color={opt.color + 'AA'} />
+                      <Text style={s.checkinOptionLabel}>{opt.label}</Text>
+                      <Feather name="chevron-right" size={14} color="rgba(255,106,0,0.5)" />
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -289,6 +287,7 @@ function makeStyles(c: any, insets: any) {
     greeting: { fontSize: 13, color: DAG.orange, fontFamily: 'Inter_600SemiBold', fontWeight: '600' as const },
     name:     { fontSize: 30, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold', marginTop: 3 },
     ftpBadge: {
+      backgroundColor: DAG.orange,
       borderRadius: D.radius.md, paddingHorizontal: 14, paddingVertical: 12,
       alignItems: 'center', minWidth: 68,
     },
@@ -346,7 +345,7 @@ function makeStyles(c: any, insets: any) {
     // ── Check-in ──────────────────────────────────────────────────────────
     checkinCard: {
       backgroundColor: c.card, borderRadius: D.radius.xl, padding: 20,
-      borderLeftWidth: 3, borderLeftColor: DAG.pink,
+      borderLeftWidth: 3, borderLeftColor: DAG.orange,
       marginBottom: D.sectionGap,
     },
     checkinPrompt: {
@@ -354,14 +353,15 @@ function makeStyles(c: any, insets: any) {
       fontWeight: '600' as const, marginBottom: 14, lineHeight: D.bodyLine,
     },
     checkinOptions: { gap: 8 },
-    checkinOption:  {
+    checkinOption: {
       flexDirection: 'row', alignItems: 'center', gap: 12,
+      backgroundColor: '#1A1200',          // uniform dark warm card — no per-option colour
       borderRadius: D.radius.md, paddingVertical: 14, paddingHorizontal: 16,
-      borderWidth: 1,
     },
-    checkinColorDot: { width: 11, height: 11, borderRadius: 6 },
+    checkinColorDot: { width: 10, height: 10, borderRadius: 5 },
     checkinOptionLabel: {
-      flex: 1, fontSize: 15, fontFamily: 'Inter_500Medium', fontWeight: '500' as const,
+      flex: 1, fontSize: 15, color: '#FFFFFF',
+      fontFamily: 'Inter_500Medium', fontWeight: '500' as const,
     },
     checkinDoneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
     checkinDoneIcon: {

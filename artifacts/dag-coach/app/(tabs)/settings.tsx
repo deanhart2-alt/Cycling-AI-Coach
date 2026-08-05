@@ -113,23 +113,20 @@ export default function SettingsScreen() {
         </LinearGradient>
       )}
 
-      {/* ── Three individual stat tiles ── */}
+      {/* ── Three stat tiles — uniform dark orange cards ── */}
       {profile && (
         <View style={s.statTiles}>
-          {/* Base Power — pink */}
-          <View style={[s.statTile, { backgroundColor: DAG.pink }]}>
+          <View style={s.statTile}>
             <Text style={s.statTileValue}>{profile.ftp}w</Text>
             <Text style={s.statTileLabel}>Base Power</Text>
           </View>
-          {/* Rides Done — orange */}
-          <View style={[s.statTile, { backgroundColor: DAG.orange }]}>
+          <View style={s.statTile}>
             <Text style={s.statTileValue}>{totalRides}</Text>
             <Text style={s.statTileLabel}>Rides Done</Text>
           </View>
-          {/* Total Load — yellow */}
-          <View style={[s.statTile, { backgroundColor: DAG.yellow }]}>
-            <Text style={[s.statTileValue, { color: DAG.black }]}>{totalLoad}</Text>
-            <Text style={[s.statTileLabel, { color: DAG.black + 'CC' }]}>Total Load</Text>
+          <View style={s.statTile}>
+            <Text style={s.statTileValue}>{totalLoad}</Text>
+            <Text style={s.statTileLabel}>Total Load</Text>
           </View>
         </View>
       )}
@@ -139,9 +136,9 @@ export default function SettingsScreen() {
         <>
           <Text style={s.sectionLabel}>YOUR PLAN</Text>
           <View style={s.planCards}>
-            <PlanCard label="Goal"          value={GOAL_LABELS[profile.goal] ?? profile.goal} accent={DAG.pink} />
-            <PlanCard label="Weekly hours"  value={`${profile.weeklyHours}h`}                  accent={DAG.orange} />
-            <PlanCard label="Training days" value={`${profile.daysAvailable.length} days`}      accent={DAG.yellow} dark />
+            <PlanCard label="Goal"          value={GOAL_LABELS[profile.goal] ?? profile.goal} />
+            <PlanCard label="Weekly hours"  value={`${profile.weeklyHours}h`} />
+            <PlanCard label="Training days" value={`${profile.daysAvailable.length} days`} />
           </View>
         </>
       )}
@@ -240,17 +237,19 @@ export default function SettingsScreen() {
 
 // ── Sub-components ──────────────────────────────────────────────────────────
 
-function PlanCard({ label, value, accent, dark }: {
-  label: string; value: string; accent: string; dark?: boolean;
-}) {
-  const textColor = dark ? DAG.black : '#FFFFFF';
-  const subColor  = dark ? DAG.black + 'BB' : 'rgba(255,255,255,0.75)';
+function PlanCard({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ backgroundColor: accent + '25', borderRadius: D.radius.md, padding: 14, marginBottom: 8 }}>
-      <Text style={{ fontSize: 11, fontWeight: '700' as const, color: accent, fontFamily: 'Inter_700Bold', letterSpacing: 1, marginBottom: 4 }}>
+    <View style={{
+      backgroundColor: '#1A1200',       // uniform dark warm card
+      borderRadius: D.radius.md, padding: 14, marginBottom: 8,
+    }}>
+      <Text style={{
+        fontSize: 11, fontWeight: '700' as const, color: DAG.orange,
+        fontFamily: 'Inter_700Bold', letterSpacing: 1, marginBottom: 4,
+      }}>
         {label.toUpperCase()}
       </Text>
-      <Text style={{ fontSize: 17, fontWeight: '700' as const, color: accent, fontFamily: 'Inter_700Bold' }}>
+      <Text style={{ fontSize: 17, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' }}>
         {value}
       </Text>
     </View>
@@ -337,11 +336,12 @@ function makeStyles(c: any, insets: any) {
     },
     statTile: {
       flex: 1, borderRadius: D.radius.lg,
-      paddingVertical: 16, paddingHorizontal: 10,
+      paddingVertical: 18, paddingHorizontal: 10,
       alignItems: 'center' as const,
+      backgroundColor: '#1A1200',          // uniform dark warm card — no rainbow colours
     },
     statTileValue: { fontSize: 22, fontWeight: '700' as const, color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
-    statTileLabel: { fontSize: 10, color: 'rgba(255,255,255,0.8)', marginTop: 3, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.5, textAlign: 'center' as const },
+    statTileLabel: { fontSize: 10, color: DAG.orange, marginTop: 4, fontFamily: 'Inter_700Bold', letterSpacing: 0.8, textAlign: 'center' as const },
 
     // ── Section label ─────────────────────────────────────────────────────
     sectionLabel: { ...D.sectionLabel, color: DAG.orange },
