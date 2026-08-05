@@ -1,2 +1,3 @@
 - [Theme context and color system](theme-context.md) — ThemeProvider must wrap entire app; useColors() depends on it; both dark/light palettes live in colors.ts
 - [Onboarding flow architecture](onboarding-flow.md) — 5-step wizard collects name/goal/days/hours with sensible defaults for the rest; rider-profile.tsx stays for full edit from Settings
+- [Supabase + Expo setup](supabase-expo-setup.md) — createClient crashes on empty URL; guard with isSupabaseConfigured; restart workflow after adding secrets; auth via onAuthStateChange only
