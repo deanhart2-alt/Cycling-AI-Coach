@@ -22,27 +22,27 @@ const colors = {
     success:              '#34C759',
   },
 
-  /** Dark palette — DAG brand: near-black surface, white text, pink/orange accents */
+  /** Dark palette — DAG brand: layered charcoal, white text, pink/orange/green accents */
   dark: {
     text:                 '#FFFFFF',
     tint:                 '#FF2D8A',
-    background:           '#0D0D0D',
+    background:           '#111113',   // layered charcoal — not pure black
     foreground:           '#FFFFFF',
-    card:                 '#141414',
+    card:                 '#1C1C1E',   // elevated charcoal card
     cardForeground:       '#FFFFFF',
-    primary:              '#FF2D8A',
+    primary:              '#FF2D8A',   // brand colour 1 — hot pink
     primaryForeground:    '#FFFFFF',
-    secondary:            '#1E1E1E',
+    secondary:            '#252527',   // secondary surface
     secondaryForeground:  '#E5E5E5',
-    muted:                '#1E1E1E',
-    mutedForeground:      '#888888',
-    accent:               '#FF5A00',
+    muted:                '#1C1C1E',
+    mutedForeground:      '#9A9A9E',   // improved contrast vs #888
+    accent:               '#FF5A00',   // brand colour 2 — orange
     accentForeground:     '#FFFFFF',
     destructive:          '#FF453A',
     destructiveForeground:'#FFFFFF',
-    border:               '#262626',
-    input:                '#1A1A1A',
-    success:              '#30D158',
+    border:               '#2D2D30',   // slightly lighter charcoal border
+    input:                '#1C1C1E',
+    success:              '#30D158',   // brand colour 3 — green
   },
 
   /** Training zone colours — used for interval bars, legend chips */

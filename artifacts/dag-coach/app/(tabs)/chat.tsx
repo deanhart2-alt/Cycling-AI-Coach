@@ -9,6 +9,13 @@ import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp, ChatMessage } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
+import { D } from '@/constants/design';
+
+// Brand colour roles:
+//  Rider bubbles → c.primary  (#FF2D8A — pink)
+//  Coach bubbles → orange left-accent on elevated charcoal
+//  Coach avatar  → c.accent   (#FF5A00 — orange)
+//  Online / send → c.success  (#30D158 — green)
 
 const WELCOME: ChatMessage = {
   id: 'welcome',
@@ -17,9 +24,6 @@ const WELCOME: ChatMessage = {
   timestamp: 0,
 };
 
-// The tab bar is position:'absolute', so screens extend underneath it.
-// We need explicit bottom clearance to keep the input above the tab bar.
-// Web tab bar has explicit height: 84. Native default is 49px.
 const TAB_BAR_BASE = Platform.select({ web: 84, default: 49 }) ?? 49;
 
 function formatTime(ts: number): string {
@@ -39,26 +43,16 @@ export default function ChatScreen() {
   const allMessages: ChatMessage[] = [WELCOME, ...chatMessages];
   const reversed = [...allMessages].reverse();
 
-  // -------------------------------------------------------------------
-  // Scroll helpers — FlatList is inverted, so offset 0 = newest message
-  // -------------------------------------------------------------------
   const scrollToLatest = (animated = true) => {
     listRef.current?.scrollToOffset({ offset: 0, animated });
   };
 
-  // Scroll when keyboard appears so the input stays in view
   useEffect(() => {
-    // iOS fires keyboardWillShow before the animation — smoothest
     const willShow = Keyboard.addListener('keyboardWillShow', () => scrollToLatest(true));
-    // Android / web only fire keyboardDidShow
-    const didShow = Keyboard.addListener('keyboardDidShow', () => scrollToLatest(true));
-    return () => {
-      willShow.remove();
-      didShow.remove();
-    };
+    const didShow  = Keyboard.addListener('keyboardDidShow',  () => scrollToLatest(true));
+    return () => { willShow.remove(); didShow.remove(); };
   }, []);
 
-  // Scroll when a new message is added (user or coach reply)
   const prevLenRef = useRef(chatMessages.length);
   useEffect(() => {
     if (chatMessages.length !== prevLenRef.current) {
@@ -79,14 +73,6 @@ export default function ChatScreen() {
     await sendMessage(msg);
   }
 
-  // -------------------------------------------------------------------
-  // Bottom clearance for the input bar:
-  //   TAB_BAR_BASE  — clears the absolute-positioned tab bar
-  //   insets.bottom — clears the iOS home indicator (already included
-  //                   in the tab bar paddingBottom on native, so skip
-  //                   on web where tab bar uses explicit height instead)
-  //   + 8           — breathing room between input and tab bar
-  // -------------------------------------------------------------------
   const inputBarBottom =
     TAB_BAR_BASE + (Platform.OS !== 'web' ? insets.bottom : 0) + 8;
 
@@ -97,8 +83,8 @@ export default function ChatScreen() {
     return (
       <View style={[s.msgRow, isCoach ? s.msgRowCoach : s.msgRowUser]}>
         {isCoach && (
-          <View style={s.avatar}>
-            <Text style={s.avatarText}>D</Text>
+          <View style={s.coachAvatar}>
+            <Text style={s.coachAvatarText}>D</Text>
           </View>
         )}
         <View style={[s.bubble, isCoach ? s.bubbleCoach : s.bubbleUser]}>
@@ -106,7 +92,9 @@ export default function ChatScreen() {
             {item.content}
           </Text>
           {item.timestamp > 0 && (
-            <Text style={[s.timestamp, !isCoach && s.timestampUser]}>{formatTime(item.timestamp)}</Text>
+            <Text style={[s.timestamp, !isCoach && s.timestampUser]}>
+              {formatTime(item.timestamp)}
+            </Text>
           )}
         </View>
       </View>
@@ -115,11 +103,11 @@ export default function ChatScreen() {
 
   const TypingIndicator = () => (
     <View style={[s.msgRow, s.msgRowCoach]}>
-      <View style={s.avatar}>
-        <Text style={s.avatarText}>D</Text>
+      <View style={s.coachAvatar}>
+        <Text style={s.coachAvatarText}>D</Text>
       </View>
       <View style={[s.bubble, s.bubbleCoach, s.typingBubble]}>
-        <ActivityIndicator size="small" color={c.mutedForeground} />
+        <ActivityIndicator size="small" color={c.accent} />
       </View>
     </View>
   );
@@ -127,16 +115,10 @@ export default function ChatScreen() {
   return (
     <KeyboardAvoidingView
       style={s.root}
-      // 'height' on Android shrinks the view — more reliable than 'padding'
-      // because Android doesn't always fire keyboardWillShow.
-      // 'padding' on iOS/web adds bottom padding, which pairs perfectly
-      // with the inverted FlatList.
       behavior={Platform.OS === 'android' ? 'height' : 'padding'}
-      // The KAV occupies the full screen height (the absolute tab bar
-      // floats over it), so offset stays 0.
       keyboardVerticalOffset={0}
     >
-      {/* Header */}
+      {/* ── Header ── */}
       <View style={[s.header, { paddingTop: Platform.OS === 'web' ? 67 : insets.top + 10 }]}>
         <View style={s.headerLeft}>
           <View style={s.headerAvatar}>
@@ -147,10 +129,13 @@ export default function ChatScreen() {
             <Text style={s.headerSub}>Your cycling coach</Text>
           </View>
         </View>
-        <View style={s.onlineDot} />
+        <View style={s.onlineIndicator}>
+          <View style={s.onlineDot} />
+          <Text style={s.onlineText}>Online</Text>
+        </View>
       </View>
 
-      {/* Messages — inverted so newest appears at the bottom */}
+      {/* ── Messages ── */}
       <FlatList
         ref={listRef}
         data={reversed}
@@ -160,12 +145,11 @@ export default function ChatScreen() {
         contentContainerStyle={s.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        // Keep keyboard open when tapping a message bubble
         keyboardDismissMode="none"
         ListHeaderComponent={isTyping ? <TypingIndicator /> : null}
       />
 
-      {/* Input bar — paddingBottom keeps it above the absolute tab bar */}
+      {/* ── Input bar ── */}
       <View style={[s.inputBar, { paddingBottom: inputBarBottom }]}>
         <TextInput
           style={s.input}
@@ -180,12 +164,12 @@ export default function ChatScreen() {
           blurOnSubmit={false}
         />
         <TouchableOpacity
-          style={[s.sendBtn, !text.trim() && s.sendBtnDisabled]}
+          style={[s.sendBtn, text.trim() ? s.sendBtnActive : s.sendBtnDisabled]}
           onPress={handleSend}
           disabled={!text.trim()}
-          activeOpacity={0.7}
+          activeOpacity={0.75}
         >
-          <Feather name="send" size={18} color={text.trim() ? '#FFFFFF' : c.mutedForeground} />
+          <Feather name="send" size={17} color={text.trim() ? '#FFFFFF' : c.mutedForeground} />
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
@@ -195,61 +179,87 @@ export default function ChatScreen() {
 function makeStyles(c: any, insets: any) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: c.background },
+
+    // ── Header ────────────────────────────────────────────────────────────
     header: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 20, paddingBottom: 16,
+      paddingHorizontal: 20, paddingBottom: 14,
       borderBottomWidth: 1, borderBottomColor: c.border,
-      backgroundColor: c.background,
+      backgroundColor: c.card,              // slightly elevated from bg
     },
     headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     headerAvatar: {
-      width: 40, height: 40, borderRadius: 20,
-      backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center',
+      width: 42, height: 42, borderRadius: 21,
+      backgroundColor: c.accent,            // orange — coach colour
+      alignItems: 'center', justifyContent: 'center',
+      borderWidth: 2, borderColor: c.accent + '60',
     },
-    headerAvatarText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' as const, fontFamily: 'Inter_700Bold' },
-    headerTitle: { fontSize: 15, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
+    headerAvatarText: {
+      color: '#FFFFFF', fontSize: 17, fontWeight: '700' as const, fontFamily: 'Inter_700Bold',
+    },
+    headerTitle: {
+      fontSize: 15, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold',
+    },
     headerSub: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
+    onlineIndicator: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.success },
+    onlineText: { fontSize: 12, color: c.success, fontFamily: 'Inter_500Medium' },
+
+    // ── Message list ──────────────────────────────────────────────────────
     listContent: {
       paddingHorizontal: 16,
-      paddingTop: 12,
+      paddingTop: 16,
       paddingBottom: 12,
     },
     msgRow: {
       flexDirection: 'row',
-      marginVertical: 6,
+      marginVertical: 5,
       alignItems: 'flex-end',
     },
     msgRowCoach: { justifyContent: 'flex-start' },
-    msgRowUser: { justifyContent: 'flex-end' },
-    avatar: {
-      width: 28, height: 28, borderRadius: 14,
-      backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center',
+    msgRowUser:  { justifyContent: 'flex-end'   },
+
+    // Coach avatar (inline) — orange
+    coachAvatar: {
+      width: 30, height: 30, borderRadius: 15,
+      backgroundColor: c.accent,
+      alignItems: 'center', justifyContent: 'center',
       marginRight: 8, marginBottom: 2,
     },
-    avatarText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' as const, fontFamily: 'Inter_700Bold' },
+    coachAvatarText: {
+      color: '#FFFFFF', fontSize: 13, fontWeight: '700' as const, fontFamily: 'Inter_700Bold',
+    },
+
+    // Bubbles
     bubble: {
-      maxWidth: '80%',
+      maxWidth: '78%',
       borderRadius: 18,
       paddingHorizontal: 14,
-      paddingVertical: 12,
+      paddingVertical: 11,
     },
     bubbleCoach: {
-      backgroundColor: c.card,
+      backgroundColor: c.secondary,        // elevated charcoal
       borderWidth: 1,
       borderColor: c.border,
+      borderLeftWidth: 3,
+      borderLeftColor: c.accent,           // orange left-accent bar
       borderBottomLeftRadius: 4,
+      borderTopLeftRadius: 14,
     },
     bubbleUser: {
-      backgroundColor: c.primary,
+      backgroundColor: c.primary,          // pink — rider colour
       borderBottomRightRadius: 4,
     },
-    typingBubble: { paddingVertical: 12, paddingHorizontal: 18 },
-    bubbleText: { fontSize: 14, lineHeight: 20, fontFamily: 'Inter_400Regular' },
+    typingBubble: { paddingVertical: 14, paddingHorizontal: 18 },
+    bubbleText: { fontSize: 14, lineHeight: 21, fontFamily: 'Inter_400Regular' },
     bubbleTextCoach: { color: c.foreground },
-    bubbleTextUser: { color: '#FFFFFF' },
-    timestamp: { fontSize: 10, color: c.mutedForeground, marginTop: 4, fontFamily: 'Inter_400Regular' },
-    timestampUser: { textAlign: 'right' as const, color: 'rgba(255,255,255,0.6)' },
+    bubbleTextUser:  { color: '#FFFFFF' },
+    timestamp: {
+      fontSize: 10, color: c.mutedForeground, marginTop: 5, fontFamily: 'Inter_400Regular',
+    },
+    timestampUser: { textAlign: 'right' as const, color: 'rgba(255,255,255,0.55)' },
+
+    // ── Input bar ─────────────────────────────────────────────────────────
     inputBar: {
       flexDirection: 'row',
       alignItems: 'flex-end',
@@ -257,13 +267,13 @@ function makeStyles(c: any, insets: any) {
       paddingTop: 10,
       borderTopWidth: 1,
       borderTopColor: c.border,
-      backgroundColor: c.background,
+      backgroundColor: c.card,            // elevated charcoal above bg
       gap: 10,
     },
     input: {
       flex: 1,
-      backgroundColor: c.card,
-      borderRadius: 22,
+      backgroundColor: c.secondary,
+      borderRadius: D.radius.xl,
       paddingHorizontal: 16,
       paddingTop: 10,
       paddingBottom: 10,
@@ -276,9 +286,9 @@ function makeStyles(c: any, insets: any) {
     },
     sendBtn: {
       width: 42, height: 42, borderRadius: 21,
-      backgroundColor: c.primary,
       alignItems: 'center', justifyContent: 'center',
     },
+    sendBtnActive:   { backgroundColor: c.primary },  // pink when ready
     sendBtnDisabled: { backgroundColor: c.secondary },
   });
 }

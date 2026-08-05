@@ -77,13 +77,15 @@ export default function PlannerScreen() {
     const done = workout ? isRideCompleted(workout.id) : false;
     const type = workout?.type ?? 'rest';
     const zoneC = typeColor(type);
+    const isRest = type === 'rest';
 
     if (locked) {
       return (
         <View key={dateStr} style={[s.dayCard, s.dayCardLocked]}>
           <View style={s.dayCardLeft}>
             <Text style={s.dayName}>{DAY_SHORT[date.getDay()]}</Text>
-            <Text style={s.dayDate}>{date.getDate()} {MONTH_SHORT[date.getMonth()]}</Text>
+            <Text style={s.dayDate}>{date.getDate()}</Text>
+            <Text style={s.dayMonth}>{MONTH_SHORT[date.getMonth()]}</Text>
           </View>
           <View style={s.lockedRight}>
             <Feather name="lock" size={14} color={c.mutedForeground} />
@@ -93,50 +95,88 @@ export default function PlannerScreen() {
       );
     }
 
+    const cardStyle = [
+      s.dayCard,
+      isToday && s.dayCardToday,
+      done && s.dayCardDone,
+      isPast && !done && !isToday && s.dayCardPast,
+    ];
+
     return (
       <TouchableOpacity
         key={dateStr}
-        style={[s.dayCard, isToday && s.dayCardToday, done && s.dayCardDone]}
+        style={cardStyle}
         onPress={() => {
-          if (type === 'rest') return;
+          if (isRest) return;
           if (isToday) {
             router.push('/todays-ride');
           } else {
             router.push(`/workout-details?date=${dateStr}`);
           }
         }}
-        activeOpacity={type === 'rest' ? 1 : 0.8}
+        activeOpacity={isRest ? 1 : 0.8}
       >
-        <View style={s.dayCardLeft}>
-          <Text style={[s.dayName, isToday && s.dayNameToday]}>{DAY_SHORT[date.getDay()]}</Text>
-          <Text style={[s.dayDate, isToday && s.dayDateToday]}>{date.getDate()} {MONTH_SHORT[date.getMonth()]}</Text>
-          {isToday && <View style={s.todayDot} />}
+        {/* Left: date column */}
+        <View style={[s.dayCardLeft, isToday && s.dayCardLeftToday]}>
+          <Text style={[s.dayName, isToday && s.dayNameToday, done && s.dayNameDone]}>
+            {DAY_SHORT[date.getDay()]}
+          </Text>
+          <Text style={[s.dayDate, isToday && s.dayDateToday, done && s.dayDateDone]}>
+            {date.getDate()}
+          </Text>
+          <Text style={[s.dayMonth, isToday && s.dayMonthToday]}>
+            {MONTH_SHORT[date.getMonth()]}
+          </Text>
         </View>
 
+        {/* Middle: workout info */}
         <View style={s.dayCardMiddle}>
-          <View style={[s.typeBar, { backgroundColor: zoneC + '22' }]}>
-            <Text style={[s.typeBarText, { color: zoneC }]}>{typeLabel(type)}</Text>
+          <View style={[
+            s.typeBar,
+            { backgroundColor: zoneC + (isRest ? '18' : '30') },
+          ]}>
+            <Text style={[s.typeBarText, { color: isRest ? c.mutedForeground : zoneC }]}>
+              {typeLabel(type)}
+            </Text>
           </View>
-          {workout && workout.type !== 'rest' && (
-            <View style={s.dayStats}>
-              <Text style={[s.dayStat, done && s.dayStatDone, isPast && !done && s.dayStatPast]}>
-                {formatDuration(workout.durationMins)}
+          {workout && !isRest && (
+            <>
+              <Text
+                style={[s.workoutName, done && s.workoutNameDone]}
+                numberOfLines={1}
+              >
+                {workout.title}
               </Text>
-              <Text style={s.dayStatDot}>·</Text>
-              <Text style={[s.dayStat, done && s.dayStatDone, isPast && !done && s.dayStatPast]}>
-                {workout.tss} load
-              </Text>
-            </View>
+              <View style={s.dayStats}>
+                <Text style={[s.dayStat, done && s.dayStatDone, isPast && !done && !isToday && s.dayStatPast]}>
+                  {formatDuration(workout.durationMins)}
+                </Text>
+                <Text style={s.dayStatDot}>·</Text>
+                <Text style={[s.dayStat, done && s.dayStatDone, isPast && !done && !isToday && s.dayStatPast]}>
+                  {workout.tss} load
+                </Text>
+              </View>
+            </>
+          )}
+          {isRest && (
+            <Text style={s.restLabel}>Recovery</Text>
           )}
         </View>
 
+        {/* Right: status icon */}
         <View style={s.dayCardRight}>
           {done ? (
-            <Feather name="check-circle" size={20} color={c.success} />
-          ) : type !== 'rest' ? (
-            <Feather name="chevron-right" size={18} color={c.mutedForeground} />
-          ) : (
+            <View style={s.doneIconBox}>
+              <Feather name="check" size={14} color={c.success} />
+            </View>
+          ) : isToday && !isRest ? (
+            <View style={s.todayIconBox}>
+              <Feather name="play" size={13} color={c.primary} />
+            </View>
+          ) : isRest ? (
             <Feather name="moon" size={16} color={c.mutedForeground} />
+          ) : (
+            <Feather name="chevron-right" size={18} color={c.mutedForeground} />
           )}
         </View>
       </TouchableOpacity>
@@ -145,11 +185,17 @@ export default function PlannerScreen() {
 
   return (
     <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-      <Text style={s.screenTitle}>Your Week</Text>
+      {/* Title */}
+      <View style={s.titleRow}>
+        <Text style={s.screenTitle}>Your </Text>
+        <Text style={[s.screenTitle, s.screenTitleAccent]}>Week</Text>
+      </View>
 
+      {/* This week */}
       <Text style={s.weekLabel}>THIS WEEK</Text>
       {thisWeekDays.map(d => renderDay(d, false))}
 
+      {/* Next week */}
       <View style={s.weekDivider}>
         <Text style={s.weekLabel}>NEXT WEEK</Text>
         {!nextWeekUnlocked && (
@@ -171,53 +217,124 @@ function makeStyles(c: any, insets: any) {
       paddingTop: Platform.OS === 'web' ? 80 : insets.top + 20,
       paddingBottom: Platform.OS === 'web' ? 34 + 84 : insets.bottom + 100,
     },
+
+    titleRow: { flexDirection: 'row', marginBottom: 28 },
     screenTitle: {
-      fontSize: 26, fontWeight: '700' as const, color: c.foreground,
-      fontFamily: 'Inter_700Bold', marginBottom: 28,
+      fontSize: 28, fontWeight: '700' as const, color: c.foreground,
+      fontFamily: 'Inter_700Bold',
     },
+    screenTitleAccent: { color: c.primary },
+
     weekLabel: {
       ...D.sectionLabel,
-      color: c.mutedForeground,
+      color: c.primary,
     },
     weekDivider: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      marginTop: 16, marginBottom: 0,
+      marginTop: 20, marginBottom: 0,
     },
     lockHint: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
+
+    // ── Day card ──────────────────────────────────────────────────────────
     dayCard: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: c.card,
       borderRadius: D.radius.lg,
-      padding: 16,
-      marginBottom: 8,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      marginBottom: 10,
       borderWidth: 1,
       borderColor: c.border,
     },
-    dayCardToday: { borderColor: c.primary },
-    // Done: intentional treatment — keep text muted/struck-through, but no blanket opacity
-    dayCardDone: { backgroundColor: c.card },
-    dayCardLocked: { opacity: 0.5 },
-    dayCardLeft: { width: 52, marginRight: 14 },
-    dayName: { fontSize: 11, fontWeight: '600' as const, color: c.mutedForeground, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.5 },
-    dayNameToday: { color: c.primary },
-    dayDate: { fontSize: 15, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginTop: 2 },
-    dayDateToday: { color: c.primary },
-    todayDot: {
-      width: 6, height: 6, borderRadius: 3, backgroundColor: c.primary, marginTop: 4,
+    dayCardToday: {
+      borderColor: c.primary,
+      borderWidth: 1.5,
+      backgroundColor: c.primary + '0D',
     },
+    dayCardDone: {
+      backgroundColor: c.success + '0A',
+      borderColor: c.success + '45',
+    },
+    dayCardPast: { opacity: 0.65 },
+    dayCardLocked: { opacity: 0.45 },
+
+    // Left column — date
+    dayCardLeft: {
+      width: 50,
+      marginRight: 14,
+      alignItems: 'center',
+    },
+    dayCardLeftToday: {
+      // no extra style needed — colours handled individually
+    },
+    dayName: {
+      fontSize: 11, fontWeight: '700' as const, color: c.mutedForeground,
+      fontFamily: 'Inter_700Bold', letterSpacing: 0.6,
+    },
+    dayNameToday: { color: c.primary },
+    dayNameDone:  { color: c.success },
+    dayDate: {
+      fontSize: 20, fontWeight: '700' as const, color: c.foreground,
+      fontFamily: 'Inter_700Bold', marginTop: 1,
+    },
+    dayDateToday: { color: c.primary },
+    dayDateDone:  { color: c.success },
+    dayMonth: {
+      fontSize: 11, color: c.mutedForeground, fontFamily: 'Inter_500Medium',
+      marginTop: 1,
+    },
+    dayMonthToday: { color: c.primary + 'CC' },
+
+    // Middle column — workout info
     dayCardMiddle: { flex: 1 },
     typeBar: {
-      paddingHorizontal: 8, paddingVertical: 4, borderRadius: D.radius.xs, alignSelf: 'flex-start',
+      paddingHorizontal: 8, paddingVertical: 4, borderRadius: D.radius.xs,
+      alignSelf: 'flex-start', marginBottom: 4,
     },
-    typeBarText: { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold' },
-    dayStats: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 4 },
-    dayStat: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
-    dayStatDone: { color: c.success, textDecorationLine: 'line-through' as const, opacity: 0.7 },
+    typeBarText: {
+      fontSize: 11, fontWeight: '700' as const, fontFamily: 'Inter_700Bold', letterSpacing: 0.4,
+    },
+    workoutName: {
+      fontSize: 15, fontWeight: '600' as const, color: c.foreground,
+      fontFamily: 'Inter_600SemiBold', marginBottom: 3,
+    },
+    workoutNameDone: {
+      color: c.mutedForeground, textDecorationLine: 'line-through' as const,
+    },
+    restLabel: {
+      fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginTop: 2,
+    },
+    dayStats: {
+      flexDirection: 'row', alignItems: 'center', gap: 5,
+    },
+    dayStat: {
+      fontSize: 13, fontWeight: '500' as const, color: c.mutedForeground,
+      fontFamily: 'Inter_500Medium',
+    },
+    dayStatDone: {
+      color: c.success, textDecorationLine: 'line-through' as const,
+    },
     dayStatPast: { textDecorationLine: 'line-through' as const },
     dayStatDot: { color: c.mutedForeground, fontSize: 12 },
+
+    // Right column — action icon
     dayCardRight: { marginLeft: 10 },
-    lockedRight: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
+    doneIconBox: {
+      width: 28, height: 28, borderRadius: 14,
+      backgroundColor: c.success + '22',
+      alignItems: 'center', justifyContent: 'center',
+    },
+    todayIconBox: {
+      width: 28, height: 28, borderRadius: 14,
+      backgroundColor: c.primary + '22',
+      alignItems: 'center', justifyContent: 'center',
+    },
+
+    lockedRight: {
+      flex: 1, flexDirection: 'row', alignItems: 'center',
+      justifyContent: 'flex-end', gap: 6,
+    },
     lockedText: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
   });
 }
