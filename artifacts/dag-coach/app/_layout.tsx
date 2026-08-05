@@ -24,7 +24,7 @@ const queryClient = new QueryClient();
 const STACK_SCREENS = ['todays-ride', 'workout-details', 'complete-ride'];
 
 function AuthGate({ children }: { children: React.ReactNode }) {
-  const { isLoading, isLoggedIn, profile } = useApp();
+  const { isLoading, isLoggedIn, isPasswordRecovery, profile } = useApp();
   const { isDark } = useTheme();
   const segments = useSegments();
   const router = useRouter();
@@ -35,11 +35,18 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!mounted || isLoading) return;
     const seg = segments[0] as string | undefined;
-    const inTabs       = seg === '(tabs)';
-    const inAuth       = seg === 'login' || seg === 'create-account' || seg === 'forgot-password';
-    const inOnboarding = seg === 'onboarding';
-    const inProfile    = seg === 'rider-profile';
-    const inStack      = STACK_SCREENS.includes(seg ?? '');
+    const inTabs        = seg === '(tabs)';
+    const inAuth        = seg === 'login' || seg === 'create-account' || seg === 'forgot-password';
+    const inOnboarding  = seg === 'onboarding';
+    const inProfile     = seg === 'rider-profile';
+    const inStack       = STACK_SCREENS.includes(seg ?? '');
+    const inSetPassword = seg === 'set-password';
+
+    // Password-recovery session: send to set-password regardless of other state
+    if (isPasswordRecovery) {
+      if (!inSetPassword) router.replace('/set-password');
+      return;
+    }
 
     if (!isLoggedIn && !inAuth) {
       router.replace('/login');
@@ -48,7 +55,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     } else if (isLoggedIn && profile && !inTabs && !inStack) {
       router.replace('/(tabs)');
     }
-  }, [mounted, isLoading, isLoggedIn, profile]);
+  }, [mounted, isLoading, isLoggedIn, isPasswordRecovery, profile]);
 
   if (isLoading) {
     return (
@@ -79,6 +86,7 @@ function RootLayoutNav() {
       <Stack.Screen name="onboarding"      options={{ headerShown: false }} />
       <Stack.Screen name="create-account"   options={{ title: 'Create Account' }} />
       <Stack.Screen name="forgot-password"  options={{ title: 'Reset Password' }} />
+      <Stack.Screen name="set-password"    options={{ headerShown: false }} />
       <Stack.Screen name="rider-profile"   options={{ title: 'Your Profile' }} />
       <Stack.Screen name="(tabs)"          options={{ headerShown: false }} />
       <Stack.Screen name="todays-ride"     options={{ title: "Today's Ride" }} />

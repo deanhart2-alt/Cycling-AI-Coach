@@ -6,7 +6,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured, getSiteUrl } from '@/lib/supabase';
 import * as Haptics from 'expo-haptics';
 
 export default function CreateAccountScreen() {
@@ -34,6 +34,11 @@ export default function CreateAccountScreen() {
     const { error: err } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
+      options: {
+        // After email confirmation, Supabase redirects here so the web app
+        // can pick up the session from the URL hash (detectSessionInUrl: true).
+        emailRedirectTo: getSiteUrl(),
+      },
     });
     setLoading(false);
     if (err) {

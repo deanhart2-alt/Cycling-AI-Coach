@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+// getSiteUrl imported lazily to avoid circular dep issues at module init time
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -88,6 +89,7 @@ export interface ChatMessage {
 interface AppContextType {
   isLoading: boolean;
   isLoggedIn: boolean;
+  isPasswordRecovery: boolean;
   email: string;
   user: User | null;
   profile: RiderProfile | null;
@@ -95,6 +97,7 @@ interface AppContextType {
   completedRides: CompletedRide[];
   chatMessages: ChatMessage[];
   logout: () => Promise<void>;
+  clearPasswordRecovery: () => void;
   saveProfile: (profile: RiderProfile) => Promise<void>;
   completeRide: (workoutId: string, feeling: string, notes: string) => Promise<void>;
   sendMessage: (content: string) => Promise<void>;
@@ -778,6 +781,7 @@ async function migrateLegacyKeys(userId: string): Promise<void> {
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<RiderProfile | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -832,8 +836,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          // User landed from a password-reset email link.
+          // Keep them authenticated but route to set-password instead of the app.
+          setUser(session?.user ?? null);
+          setIsPasswordRecovery(true);
+          setIsLoading(false);
+          return;
+        }
+
         const currentUser = session?.user ?? null;
         setUser(currentUser);
+        setIsPasswordRecovery(false);
 
         if (currentUser) {
           await loadUserData(currentUser.id);
@@ -852,6 +866,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   async function logout() {
     await supabase.auth.signOut();
     // onAuthStateChange will fire SIGNED_OUT and call clearUserData()
+  }
+
+  function clearPasswordRecovery() {
+    setIsPasswordRecovery(false);
   }
 
   async function saveProfile(p: RiderProfile) {
@@ -942,9 +960,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      isLoading, isLoggedIn, email, user,
+      isLoading, isLoggedIn, isPasswordRecovery, email, user,
       profile, workouts, completedRides, chatMessages,
-      logout, saveProfile, completeRide, sendMessage, isRideCompleted, getWorkoutForDate,
+      logout, clearPasswordRecovery, saveProfile, completeRide, sendMessage, isRideCompleted, getWorkoutForDate,
     }}>
       {children}
     </AppContext.Provider>

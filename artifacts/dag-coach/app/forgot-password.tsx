@@ -6,7 +6,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured, getSiteUrl } from '@/lib/supabase';
 import * as Haptics from 'expo-haptics';
 
 export default function ForgotPasswordScreen() {
@@ -29,6 +29,7 @@ export default function ForgotPasswordScreen() {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const { error: err } = await supabase.auth.resetPasswordForEmail(
       email.trim().toLowerCase(),
+      { redirectTo: getSiteUrl() },
     );
     setLoading(false);
     if (err) {
