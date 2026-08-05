@@ -1,214 +1,242 @@
-import React, { useState } from 'react';
+/**
+ * Welcome screen — the first impression of DAG Coach.
+ *
+ * Layout:
+ *   Upper third  — official DAG Coach logo (hero)
+ *   Middle       — tagline + main message
+ *   Lower third  — gradient Sign In + dark Create Account
+ *
+ * Animations: staggered fade-in driven by a single master Animated.Value.
+ * No decorative shapes, no background graphics — the logo dominates.
+ */
+import React, { useEffect, useRef } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Platform, KeyboardAvoidingView, ScrollView,
+  View, Text, Image, TouchableOpacity, StyleSheet,
+  Animated, Easing,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useColors } from '@/hooks/useColors';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import * as Haptics from 'expo-haptics';
-import { D } from '@/constants/design';
+import { LinearGradient } from 'expo-linear-gradient';
+import {
+  useFonts,
+  Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import { T } from '@/constants/theme';
 
-export default function LoginScreen() {
-  const colors = useColors();
-  const insets = useSafeAreaInsets();
+// Official DAG Coach logo — use exactly as supplied, no modification.
+const LOGO = require('../assets/images/icon.png');
+
+export default function WelcomeScreen() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const insets = useSafeAreaInsets();
 
-  async function handleLogin() {
-    if (!isSupabaseConfigured) {
-      setError('App is not connected to the backend yet. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to Replit Secrets, then restart the app.');
-      return;
-    }
-    if (!email.trim()) { setError('Please enter your email.'); return; }
-    if (!password.trim()) { setError('Please enter your password.'); return; }
-    setLoading(true);
-    setError('');
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const { error: err } = await supabase.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
-      password,
-    });
-    setLoading(false);
-    if (err) {
-      if (err.message.includes('Invalid login credentials') || err.message.includes('invalid_credentials')) {
-        setError('Email or password is incorrect.');
-      } else if (err.message.includes('Email not confirmed')) {
-        setError('Please confirm your email before signing in.');
-      } else {
-        setError(err.message);
-      }
-    }
-    // On success, onAuthStateChange in AppProvider handles navigation via AuthGate.
-  }
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
+  });
 
-  const s = styles(colors, insets);
+  // Single master timeline — staggered delays via interpolation
+  const master = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(master, {
+      toValue:         1,
+      duration:        1600,
+      easing:          Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, []);
+
+  // Logo: 0 ms – 600 ms
+  const logoOpacity   = master.interpolate({ inputRange: [0, 0.38], outputRange: [0, 1], extrapolate: 'clamp' });
+  const logoTranslate = master.interpolate({ inputRange: [0, 0.38], outputRange: [20, 0], extrapolate: 'clamp' });
+
+  // Tagline: 200 ms – 700 ms
+  const taglineOpacity = master.interpolate({ inputRange: [0.13, 0.44], outputRange: [0, 1], extrapolate: 'clamp' });
+
+  // Main message: 350 ms – 850 ms
+  const msgOpacity   = master.interpolate({ inputRange: [0.22, 0.53], outputRange: [0, 1], extrapolate: 'clamp' });
+  const msgTranslate = master.interpolate({ inputRange: [0.22, 0.53], outputRange: [10, 0], extrapolate: 'clamp' });
+
+  // Buttons: 500 ms – 1000 ms
+  const btnOpacity   = master.interpolate({ inputRange: [0.31, 0.63], outputRange: [0, 1], extrapolate: 'clamp' });
+  const btnTranslate = master.interpolate({ inputRange: [0.31, 0.63], outputRange: [18, 0], extrapolate: 'clamp' });
+
+  if (!fontsLoaded) return null;
 
   return (
-    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
-        <View style={s.header}>
-          <Text style={s.logo}>DAG</Text>
-          <Text style={s.logoSub}>COACH</Text>
-          <Text style={s.tagline}>Your cycling coach</Text>
-        </View>
+    <View style={[s.root, { paddingTop: insets.top + T.space.md, paddingBottom: insets.bottom + T.space.xl }]}>
 
-        <View style={s.form}>
-          <View style={s.field}>
-            <Text style={s.label}>Email</Text>
-            <TextInput
-              style={s.input}
-              placeholder="you@example.com"
-              placeholderTextColor={colors.mutedForeground}
-              value={email}
-              onChangeText={t => { setEmail(t); setError(''); }}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="next"
-            />
-          </View>
-          <View style={s.field}>
-            <Text style={s.label}>Password</Text>
-            <TextInput
-              style={s.input}
-              placeholder="••••••••"
-              placeholderTextColor={colors.mutedForeground}
-              value={password}
-              onChangeText={t => { setPassword(t); setError(''); }}
-              secureTextEntry
-              returnKeyType="done"
-              onSubmitEditing={handleLogin}
-            />
-          </View>
+      {/* ── Upper third — logo hero ────────────────────────────────── */}
+      <View style={s.logoZone}>
+        <Animated.View style={{ opacity: logoOpacity, transform: [{ translateY: logoTranslate }] }}>
+          <Image source={LOGO} style={s.logoImage} resizeMode="contain" />
+        </Animated.View>
+      </View>
 
-          {!!error && <Text style={s.errorText}>{error}</Text>}
+      {/* ── Middle — tagline + main message ───────────────────────── */}
+      <View style={s.messageZone}>
+        <Animated.View style={{ opacity: taglineOpacity }}>
+          <Text style={s.tagline}>
+            YOUR CYCLING COACH THAT FITS AROUND YOUR LIFE
+          </Text>
+        </Animated.View>
 
-          <TouchableOpacity
-            style={[s.btn, loading && s.btnDisabled]}
-            onPress={handleLogin}
-            disabled={loading}
-            activeOpacity={0.8}
+        <Animated.View style={{ opacity: msgOpacity, transform: [{ translateY: msgTranslate }], marginTop: T.space.lg }}>
+          <Text style={s.headline}>LIFE COMES FIRST.</Text>
+          <Text style={s.headline}>YOUR COACHING SHOULD TOO.</Text>
+        </Animated.View>
+      </View>
+
+      {/* ── Lower third — action buttons ──────────────────────────── */}
+      <Animated.View style={[s.buttonZone, { opacity: btnOpacity, transform: [{ translateY: btnTranslate }] }]}>
+
+        {/* Primary — official DAG gradient */}
+        <TouchableOpacity
+          onPress={() => router.push('/sign-in')}
+          activeOpacity={0.85}
+          style={s.primaryWrap}
+        >
+          <LinearGradient
+            colors={T.colors.gradient as [string, string, string]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={s.primaryBtn}
           >
-            <Text style={s.btnText}>{loading ? 'Signing in…' : 'Sign In'}</Text>
-          </TouchableOpacity>
+            <Text style={s.primaryText}>Sign In</Text>
+          </LinearGradient>
+        </TouchableOpacity>
 
-          <TouchableOpacity
-            onPress={() => router.push('/forgot-password')}
-            style={s.link}
-            activeOpacity={0.7}
-          >
-            <Text style={s.linkText}>Forgot password? <Text style={s.linkHighlight}>Reset it</Text></Text>
-          </TouchableOpacity>
+        {/* Secondary — dark surface, white text, orange accent */}
+        <TouchableOpacity
+          onPress={() => router.push('/create-account')}
+          activeOpacity={0.8}
+          style={s.secondaryBtn}
+        >
+          <Text style={s.secondaryText}>Create Account</Text>
+          <Text style={s.secondaryAccent}> →</Text>
+        </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => router.push('/create-account')} style={s.link} activeOpacity={0.7}>
-            <Text style={s.linkText}>New rider? <Text style={s.linkHighlight}>Create an account</Text></Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <Text style={s.footer}>
+          By continuing you agree to our{' '}
+          <Text style={s.footerLink}>Terms</Text>
+          {' '}and{' '}
+          <Text style={s.footerLink}>Privacy Policy</Text>
+        </Text>
+      </Animated.View>
+
+    </View>
   );
 }
 
-function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof useSafeAreaInsets>) {
-  return StyleSheet.create({
-    root: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    scroll: {
-      flexGrow: 1,
-      justifyContent: 'center',
-      paddingHorizontal: 24,
-      paddingTop: Platform.OS === 'web' ? 67 : insets.top + 20,
-      paddingBottom: Platform.OS === 'web' ? 34 : insets.bottom + 20,
-    },
-    header: {
-      alignItems: 'center',
-      marginBottom: 56,
-    },
-    logo: {
-      fontSize: 52,
-      fontWeight: '700' as const,
-      color: colors.primary,
-      letterSpacing: 10,
-      fontFamily: 'Inter_700Bold',
-    },
-    logoSub: {
-      fontSize: 14,
-      fontWeight: '600' as const,
-      color: colors.mutedForeground,
-      letterSpacing: 6,
-      marginTop: -4,
-      fontFamily: 'Inter_600SemiBold',
-    },
-    tagline: {
-      fontSize: 14,
-      color: colors.mutedForeground,
-      marginTop: 14,
-      fontFamily: 'Inter_400Regular',
-      lineHeight: D.bodyLine,
-    },
-    form: {
-      gap: 18,
-    },
-    field: {
-      gap: 8,
-    },
-    label: {
-      fontSize: 13,
-      fontWeight: '500' as const,
-      color: colors.mutedForeground,
-      fontFamily: 'Inter_500Medium',
-    },
-    input: {
-      backgroundColor: colors.card,
-      color: colors.foreground,
-      borderRadius: D.radius.md,
-      paddingHorizontal: 16,
-      paddingVertical: 16,
-      fontSize: 16,
-      borderWidth: 1,
-      borderColor: colors.border,
-      fontFamily: 'Inter_400Regular',
-    },
-    errorText: {
-      color: colors.destructive,
-      fontSize: 13,
-      fontFamily: 'Inter_400Regular',
-      lineHeight: D.bodyLine,
-      marginTop: -4,
-    },
-    btn: {
-      backgroundColor: colors.primary,
-      borderRadius: D.radius.lg,
-      paddingVertical: 18,
-      alignItems: 'center',
-      marginTop: 4,
-    },
-    btnDisabled: { opacity: 0.6 },
-    btnText: {
-      color: colors.primaryForeground,
-      fontSize: 16,
-      fontWeight: '600' as const,
-      fontFamily: 'Inter_600SemiBold',
-    },
-    link: {
-      alignItems: 'center',
-      paddingVertical: 8,
-    },
-    linkText: {
-      color: colors.mutedForeground,
-      fontSize: 14,
-      fontFamily: 'Inter_400Regular',
-    },
-    linkHighlight: {
-      color: colors.primary,
-      fontFamily: 'Inter_500Medium',
-    },
-  });
-}
+const s = StyleSheet.create({
+  root: {
+    flex:              1,
+    backgroundColor:   T.colors.background,
+    paddingHorizontal: T.space.lg,
+  },
+
+  // ── Logo ──────────────────────────────────────────────────────────────────
+  logoZone: {
+    flex:           3,
+    justifyContent: 'center',
+    alignItems:     'center',
+  },
+  logoImage: {
+    width:  230,
+    height: 230,
+  },
+
+  // ── Message ───────────────────────────────────────────────────────────────
+  messageZone: {
+    flex:           2,
+    justifyContent: 'center',
+    alignItems:     'center',
+  },
+  tagline: {
+    fontSize:      10,
+    fontFamily:    'Inter_500Medium',
+    fontWeight:    '500' as const,
+    color:         T.colors.textMuted,
+    letterSpacing: 2.4,
+    textAlign:     'center',
+    lineHeight:    18,
+  },
+  headline: {
+    fontSize:      22,
+    fontFamily:    'Inter_700Bold',
+    fontWeight:    '700' as const,
+    color:         T.colors.white,
+    letterSpacing: 0.8,
+    textAlign:     'center',
+    lineHeight:    32,
+  },
+
+  // ── Buttons ───────────────────────────────────────────────────────────────
+  buttonZone: {
+    flex:           2,
+    justifyContent: 'flex-end',
+    gap:            T.space.md,
+  },
+
+  // Gradient wrapper provides shadow; inner gradient provides visual
+  primaryWrap: {
+    borderRadius:  T.radius.xl,
+    shadowColor:   T.colors.pink,
+    shadowOffset:  { width: 0, height: 8 },
+    shadowOpacity: 0.38,
+    shadowRadius:  18,
+    elevation:     10,
+  },
+  primaryBtn: {
+    borderRadius:   T.radius.xl,
+    height:         60,
+    alignItems:     'center',
+    justifyContent: 'center',
+  },
+  primaryText: {
+    fontSize:      16,
+    fontFamily:    'Inter_600SemiBold',
+    fontWeight:    '600' as const,
+    color:         T.colors.white,
+    letterSpacing: 0.3,
+  },
+
+  secondaryBtn: {
+    height:          56,
+    borderRadius:    T.radius.xl,
+    backgroundColor: T.colors.surface,
+    flexDirection:   'row',
+    alignItems:      'center',
+    justifyContent:  'center',
+    shadowColor:     T.shadow.card.shadowColor,
+    shadowOffset:    T.shadow.card.shadowOffset,
+    shadowOpacity:   T.shadow.card.shadowOpacity,
+    shadowRadius:    T.shadow.card.shadowRadius,
+    elevation:       T.shadow.card.elevation,
+  },
+  secondaryText: {
+    fontSize:   15,
+    fontFamily: 'Inter_600SemiBold',
+    fontWeight: '600' as const,
+    color:      T.colors.white,
+  },
+  secondaryAccent: {
+    fontSize:   15,
+    fontFamily: 'Inter_600SemiBold',
+    color:      T.colors.orange,
+  },
+
+  // ── Footer ────────────────────────────────────────────────────────────────
+  footer: {
+    textAlign:  'center',
+    fontSize:   11,
+    fontFamily: 'Inter_400Regular',
+    color:      T.colors.textDim,
+    lineHeight: 16,
+    marginTop:  T.space.xs,
+  },
+  footerLink: {
+    color:      T.colors.orange,
+    fontFamily: 'Inter_500Medium',
+  },
+});
