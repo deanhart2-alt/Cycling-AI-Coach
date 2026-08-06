@@ -8,9 +8,7 @@ import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
-import { D } from '@/constants/design';
 import { T } from '@/constants/theme';
-import colors from '@/constants/colors';
 
 // ── Structured feelings ───────────────────────────────────────────────────
 
@@ -56,12 +54,13 @@ const FEELINGS = [
 type FeelingKey = typeof FEELINGS[number]['key'];
 
 // ── RPE colours ───────────────────────────────────────────────────────────
-// Intensity gradient sourced from colors.zones: yellow → orange → pink
+// Intensity scale: yellow (easy) → orange (moderate) → pink (hard/max)
+// Sourced from T.colors brand tokens — no raw colors import needed.
 function rpeColor(n: number, selected: boolean): string {
   if (!selected) return 'transparent';
-  if (n <= 3) return colors.zones.tempo;      // yellow — easy / recovery
-  if (n <= 7) return colors.zones.recovery;   // orange — moderate / threshold
-  return colors.zones.endurance;              // pink   — hard / max effort
+  if (n <= 3) return T.colors.yellow;   // golden yellow — easy / recovery effort
+  if (n <= 7) return T.colors.orange;   // bright orange — moderate / threshold
+  return T.colors.pink;                 // hot pink — hard / maximum effort
 }
 
 const RPE_ROWS = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10]];
@@ -103,7 +102,7 @@ export default function CompleteRideScreen() {
   if (alreadyDone) {
     return (
       <View style={s.empty}>
-        <Feather name="check-circle" size={48} color={c.success} />
+        <Feather name="check-circle" size={48} color={T.colors.orange} />
         <Text style={s.emptyTitle}>Ride already logged</Text>
         <Text style={s.emptySub}>You've already logged this one. Great work — enjoy the rest of your day.</Text>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
@@ -143,10 +142,11 @@ export default function CompleteRideScreen() {
         style={s.root}
         contentContainerStyle={s.content}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        {/* Ride summary */}
+        {/* Ride summary — card surface + orange accent border */}
         <View style={s.rideSummary}>
-          <Feather name="check-circle" size={20} color={c.primary} />
+          <Feather name="check-circle" size={20} color={T.colors.orange} />
           <Text style={s.rideSummaryText}>{workout.title}</Text>
         </View>
 
@@ -208,7 +208,7 @@ export default function CompleteRideScreen() {
                   <Feather
                     name={f.icon as any}
                     size={18}
-                    color={selected ? '#FFFFFF' : c.mutedForeground}
+                    color={selected ? T.colors.white : c.mutedForeground}
                   />
                 </View>
                 <View style={s.feelingTextBox}>
@@ -226,7 +226,7 @@ export default function CompleteRideScreen() {
         {/* Pain safety card — shown inline when pain is selected */}
         {feeling === 'pain' && (
           <View style={s.painCard}>
-            <Feather name="alert-triangle" size={16} color="#FF7A00" style={{ marginTop: 1 }} />
+            <Feather name="alert-triangle" size={16} color={T.colors.orange} style={{ marginTop: 1 }} />
             <Text style={s.painCardText}>
               Stop intense training until you understand the cause. If symptoms persist
               or worsen, please consult a sports physiotherapist or your doctor — don't
@@ -259,11 +259,11 @@ export default function CompleteRideScreen() {
           disabled={!feeling || rpe === null || saving}
           activeOpacity={0.85}
         >
-          <Feather name="check" size={20} color="#FFFFFF" />
+          <Feather name="check" size={20} color={T.colors.white} />
           <Text style={s.submitBtnText}>{saving ? 'Saving…' : 'Log Ride'}</Text>
         </TouchableOpacity>
 
-        <View style={{ height: 32 }} />
+        <View style={{ height: T.space.xl }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -275,15 +275,16 @@ function makeStyles(c: any) {
   return StyleSheet.create({
     root:    { flex: 1, backgroundColor: c.background },
     content: {
-      paddingHorizontal: D.cardPad,
-      paddingTop: 28,
-      paddingBottom: Platform.OS === 'web' ? 40 : 28,
+      paddingHorizontal: T.space.lg,
+      paddingTop:        T.space.xl,
+      paddingBottom:     T.space.xxl,
     },
 
-    // Edge-case screens
+    // ── Edge-case screens ───────────────────────────────────────────────
     empty: {
       flex: 1, backgroundColor: c.background,
-      alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12,
+      alignItems: 'center', justifyContent: 'center',
+      paddingHorizontal: T.space.xl, gap: T.space.sm,
     },
     emptyTitle: {
       fontSize: 20, fontWeight: '600' as const,
@@ -291,11 +292,11 @@ function makeStyles(c: any) {
     },
     emptySub: {
       fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const,
-      fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine,
+      fontFamily: 'Inter_400Regular', lineHeight: 20,
     },
     backBtn: {
-      marginTop: 8, backgroundColor: c.card, borderRadius: D.radius.sm,
-      paddingVertical: 12, paddingHorizontal: 24,
+      marginTop: T.space.sm, backgroundColor: c.card, borderRadius: T.radius.sm,
+      paddingVertical: 12, paddingHorizontal: T.space.lg,
       borderWidth: 1, borderColor: c.border,
     },
     backBtnText: {
@@ -303,57 +304,59 @@ function makeStyles(c: any) {
       fontFamily: 'Inter_500Medium', fontWeight: '500' as const,
     },
 
-    // Ride summary bar
+    // ── Ride summary bar — card surface + orange accent border ──────────
+    // No rgba-over-black tint (was c.primary + '18'): surfaces must be #111111.
     rideSummary: {
-      flexDirection: 'row', alignItems: 'center', gap: 10,
-      backgroundColor: c.primary + '18', borderRadius: D.radius.md,
-      padding: 14, marginBottom: D.sectionGap,
+      flexDirection: 'row', alignItems: 'center', gap: T.space.sm,
+      backgroundColor: '#111111', borderRadius: T.radius.md,
+      borderWidth: 1, borderColor: T.colors.orange,
+      padding: T.space.md, marginBottom: T.space.lg,
     },
     rideSummaryText: {
-      fontSize: 14, color: c.primary,
+      fontSize: 14, color: c.foreground,
       fontFamily: 'Inter_500Medium', fontWeight: '500' as const, flex: 1,
     },
 
-    // Section headings
+    // ── Section headings ────────────────────────────────────────────────
     question: {
       fontSize: 20, fontWeight: '700' as const,
-      color: c.foreground, fontFamily: 'Inter_700Bold', marginBottom: 4,
+      color: c.foreground, fontFamily: 'Inter_700Bold', marginBottom: T.space.xs,
     },
     questionSub: {
       fontSize: 13, color: c.mutedForeground,
-      fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine, marginBottom: 16,
+      fontFamily: 'Inter_400Regular', lineHeight: 20, marginBottom: T.space.md,
     },
 
-    // RPE picker
-    rpeGrid:  { gap: 8, marginBottom: 8 },
-    rpeRow:   { flexDirection: 'row', gap: 8 },
+    // ── RPE picker ──────────────────────────────────────────────────────
+    rpeGrid: { gap: T.space.sm, marginBottom: T.space.sm },
+    rpeRow:  { flexDirection: 'row', gap: T.space.sm },
     rpeTile: {
       flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center',
-      borderRadius: D.radius.md, borderWidth: 1, backgroundColor: c.card,
+      borderRadius: T.radius.md, borderWidth: 1, backgroundColor: c.card,
       minHeight: 52,
     },
     rpeTileNum: {
       fontSize: 17, fontWeight: '700' as const,
       color: c.mutedForeground, fontFamily: 'Inter_700Bold',
     },
-    rpeTileNumSelected: { color: '#FFFFFF' },
+    rpeTileNumSelected: { color: T.colors.white },
     rpeLegend: {
-      flexDirection: 'row', justifyContent: 'space-between', marginBottom: 28,
+      flexDirection: 'row', justifyContent: 'space-between', marginBottom: T.space.xl,
     },
     rpeLegendText: {
       fontSize: 11, color: c.mutedForeground, fontFamily: 'Inter_400Regular',
     },
 
-    // Feeling cards
-    feelingList:         { gap: 10, marginBottom: 16 },
+    // ── Feeling cards ───────────────────────────────────────────────────
+    feelingList:         { gap: T.space.sm, marginBottom: T.space.md },
     feelingCard: {
-      flexDirection: 'row', alignItems: 'center', gap: 14,
-      backgroundColor: c.card, borderRadius: D.radius.md, padding: 16,
+      flexDirection: 'row', alignItems: 'center', gap: T.space.md,
+      backgroundColor: c.card, borderRadius: T.radius.md, padding: T.space.md,
       borderWidth: 1, borderColor: c.border,
     },
     feelingCardSelected: { borderColor: c.primary },
     feelingIconBox: {
-      width: 40, height: 40, borderRadius: D.radius.md,
+      width: 40, height: 40, borderRadius: T.radius.md,
       backgroundColor: c.secondary, alignItems: 'center', justifyContent: 'center',
     },
     feelingIconBoxSelected: { backgroundColor: c.primary },
@@ -365,37 +368,40 @@ function makeStyles(c: any) {
     feelingLabelSelected: { color: c.primary },
     feelingDesc: {
       fontSize: 12, color: c.mutedForeground,
-      fontFamily: 'Inter_400Regular', marginTop: 2, lineHeight: D.bodyLine,
+      fontFamily: 'Inter_400Regular', marginTop: 2, lineHeight: 20,
     },
 
-    // Pain safety card
+    // ── Pain safety card — card surface + orange border ─────────────────
+    // No rgba tint (was '#FF7A0015' / '#FF7A0040'): surfaces must be #111111.
     painCard: {
-      flexDirection: 'row', gap: 10, alignItems: 'flex-start',
-      backgroundColor: '#FF7A0015', borderRadius: D.radius.md,
-      borderWidth: 1, borderColor: '#FF7A0040',
-      padding: 14, marginBottom: 24,
+      flexDirection: 'row', gap: T.space.sm, alignItems: 'flex-start',
+      backgroundColor: '#111111', borderRadius: T.radius.md,
+      borderWidth: 1, borderColor: T.colors.orange,
+      padding: T.space.md, marginBottom: T.space.xl,
     },
     painCardText: {
       flex: 1, fontSize: 13, color: c.foreground,
-      fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine,
+      fontFamily: 'Inter_400Regular', lineHeight: 20,
     },
 
-    // Notes — inputCard pattern
+    // ── Notes input ─────────────────────────────────────────────────────
     notesInput: {
       backgroundColor: c.card, color: c.foreground, borderRadius: T.radius.md,
-      padding: 16, fontSize: 15, borderWidth: 1, borderColor: c.border,
+      padding: T.space.md, fontSize: 15, lineHeight: 20,
+      borderWidth: 1, borderColor: c.border,
       fontFamily: 'Inter_400Regular', minHeight: 100,
     },
     charCount: {
       fontSize: 11, color: c.mutedForeground,
-      textAlign: 'right' as const, marginTop: 6, marginBottom: 24,
+      textAlign: 'right' as const, marginTop: T.space.xs, marginBottom: T.space.xl,
       fontFamily: 'Inter_400Regular',
     },
 
-    // Submit — PrimaryButton spec: T.radius.xl, height 60, pink shadow
+    // ── Submit — PrimaryButton spec: T.radius.xl, height 60, pink glow ──
     submitBtn: {
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-      backgroundColor: c.primary, borderRadius: T.radius.xl, height: 60,
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+      gap: T.space.sm, backgroundColor: c.primary,
+      borderRadius: T.radius.xl, height: 60,
       shadowColor: T.colors.pink,
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.35,
@@ -405,7 +411,7 @@ function makeStyles(c: any) {
     submitBtnDisabled: { opacity: 0.5 },
     submitBtnText: {
       fontSize: 16, fontWeight: '600' as const,
-      color: '#FFFFFF', fontFamily: 'Inter_600SemiBold',
+      color: T.colors.white, fontFamily: 'Inter_600SemiBold',
     },
   });
 }
