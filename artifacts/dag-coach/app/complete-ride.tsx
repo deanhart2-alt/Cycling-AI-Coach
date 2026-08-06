@@ -9,6 +9,8 @@ import { useColors } from '@/hooks/useColors';
 import { useApp } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
 import { D } from '@/constants/design';
+import { T } from '@/constants/theme';
+import colors from '@/constants/colors';
 
 // ── Structured feelings ───────────────────────────────────────────────────
 
@@ -54,13 +56,12 @@ const FEELINGS = [
 type FeelingKey = typeof FEELINGS[number]['key'];
 
 // ── RPE colours ───────────────────────────────────────────────────────────
-// Intensity gradient: 1–3 muted, 4–6 amber, 7–8 orange, 9–10 primary pink
-function rpeColor(n: number, primary: string, selected: boolean): string {
+// Intensity gradient sourced from colors.zones: yellow → orange → pink
+function rpeColor(n: number, selected: boolean): string {
   if (!selected) return 'transparent';
-  if (n <= 3) return '#22C55E';   // green
-  if (n <= 6) return '#EAB308';   // amber
-  if (n <= 8) return '#FF7A00';   // orange
-  return primary;                  // pink / brand colour
+  if (n <= 3) return colors.zones.tempo;      // yellow — easy / recovery
+  if (n <= 7) return colors.zones.recovery;   // orange — moderate / threshold
+  return colors.zones.endurance;              // pink   — hard / max effort
 }
 
 const RPE_ROWS = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10]];
@@ -160,7 +161,7 @@ export default function CompleteRideScreen() {
             <View key={ri} style={s.rpeRow}>
               {row.map(n => {
                 const selected = rpe === n;
-                const bg = rpeColor(n, c.primary, selected);
+                const bg = rpeColor(n, selected);
                 return (
                   <TouchableOpacity
                     key={n}
@@ -350,7 +351,7 @@ function makeStyles(c: any) {
       backgroundColor: c.card, borderRadius: D.radius.md, padding: 16,
       borderWidth: 1, borderColor: c.border,
     },
-    feelingCardSelected: { borderColor: c.primary, backgroundColor: c.primary + '0D' },
+    feelingCardSelected: { borderColor: c.primary },
     feelingIconBox: {
       width: 40, height: 40, borderRadius: D.radius.md,
       backgroundColor: c.secondary, alignItems: 'center', justifyContent: 'center',
@@ -379,9 +380,9 @@ function makeStyles(c: any) {
       fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine,
     },
 
-    // Notes
+    // Notes — inputCard pattern
     notesInput: {
-      backgroundColor: c.card, color: c.foreground, borderRadius: D.radius.md,
+      backgroundColor: c.card, color: c.foreground, borderRadius: T.radius.md,
       padding: 16, fontSize: 15, borderWidth: 1, borderColor: c.border,
       fontFamily: 'Inter_400Regular', minHeight: 100,
     },
@@ -391,10 +392,15 @@ function makeStyles(c: any) {
       fontFamily: 'Inter_400Regular',
     },
 
-    // Submit
+    // Submit — PrimaryButton spec: T.radius.xl, height 60, pink shadow
     submitBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-      backgroundColor: c.primary, borderRadius: D.radius.xl, paddingVertical: 20,
+      backgroundColor: c.primary, borderRadius: T.radius.xl, height: 60,
+      shadowColor: T.colors.pink,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.35,
+      shadowRadius: 12,
+      elevation: 8,
     },
     submitBtnDisabled: { opacity: 0.5 },
     submitBtnText: {
