@@ -32,13 +32,10 @@ const GOAL_LABELS: Record<string, string> = {
   return:     'Return After Injury',
 };
 
-// Legal URLs — served from the API server.
-// EXPO_PUBLIC_LEGAL_BASE_URL must be set to the deployment base URL
-// (e.g. https://your-app.replit.app) before App Store submission.
-// Falls back to the dev domain so links work during development.
-const LEGAL_BASE  = (process.env.EXPO_PUBLIC_LEGAL_BASE_URL ?? '').replace(/\/$/, '');
-const PRIVACY_URL = LEGAL_BASE ? `${LEGAL_BASE}/api/legal/privacy` : '';
-const TERMS_URL   = LEGAL_BASE ? `${LEGAL_BASE}/api/legal/terms`   : '';
+// C-8: real Privacy Policy and Terms URLs.
+// Replace with production-hosted documents before App Store submission.
+const PRIVACY_URL = 'https://dagcoach.app/privacy';
+const TERMS_URL   = 'https://dagcoach.app/terms';
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
@@ -102,24 +99,16 @@ export default function SettingsScreen() {
     saveProfile({ ...profile, weightUnit: profile.weightUnit === 'kg' ? 'lbs' : 'kg' });
   }
 
-  // Open legal documents in the system browser
+  // C-8: open legal documents in the system browser
   function openPrivacyPolicy() {
-    if (!PRIVACY_URL) {
-      Alert.alert('Not Available', 'Privacy Policy is not configured yet. Contact support@dagcoach.app for details.');
-      return;
-    }
     Linking.openURL(PRIVACY_URL).catch(() =>
-      Alert.alert('Error', 'Unable to open Privacy Policy. Please visit your app deployment URL/api/legal/privacy in your browser.')
+      Alert.alert('Error', 'Unable to open Privacy Policy. Please visit dagcoach.app/privacy in your browser.')
     );
   }
 
   function openTerms() {
-    if (!TERMS_URL) {
-      Alert.alert('Not Available', 'Terms of Use is not configured yet. Contact support@dagcoach.app for details.');
-      return;
-    }
     Linking.openURL(TERMS_URL).catch(() =>
-      Alert.alert('Error', 'Unable to open Terms of Use. Please visit your app deployment URL/api/legal/terms in your browser.')
+      Alert.alert('Error', 'Unable to open Terms of Use. Please visit dagcoach.app/terms in your browser.')
     );
   }
 

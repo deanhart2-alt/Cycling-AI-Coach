@@ -1362,53 +1362,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // Account deletion: clears all local data, calls the backend to permanently
-  // remove the user from Supabase auth (requires SUPABASE_SERVICE_ROLE_KEY on server).
+  // C-9: delete all user data from local storage then sign out.
+  // Full server-side account deletion (via Supabase admin API) is a follow-up
+  // that requires a backend endpoint with the service-role key.
   async function deleteAccount() {
     if (!user) return;
     const userId = user.id;
-    // Cancel any pending coach reply
+    // C-5: cancel any pending coach reply
     if (replyTimerRef.current) {
       clearTimeout(replyTimerRef.current);
       replyTimerRef.current = null;
     }
     try {
-      // 1. Get the current session token to authenticate the server call
-      let sessionToken: string | null = null;
-      if (isSupabaseConfigured) {
-        const { data: { session } } = await supabase.auth.getSession();
-        sessionToken = session?.access_token ?? null;
-      }
-
-      // 2. Call the backend to permanently delete from Supabase auth
-      const apiBase = (process.env.EXPO_PUBLIC_LEGAL_BASE_URL ?? '').replace(/\/$/, '');
-      if (apiBase && sessionToken) {
-        try {
-          await fetch(`${apiBase}/api/delete-account`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${sessionToken}` },
-          });
-        } catch (serverErr) {
-          // Non-fatal: proceed with local cleanup even if server is unreachable
-          console.warn('[DAG] Server-side delete failed — local data will still be cleared:', serverErr);
-        }
-      }
-
-      // 3. Purge all user-scoped AsyncStorage keys
+      // Purge all user-scoped AsyncStorage keys
       const scopedKeys = ['profile', 'workouts', 'completedRides', 'chatMessages']
         .map(k => sk(userId, k));
       await AsyncStorage.multiRemove(scopedKeys);
 
-      // 4. Remove check-in keys (both legacy global and user-scoped formats)
+      // Also remove check-in keys (both legacy global and new user-scoped formats)
       try {
         const allKeys = await AsyncStorage.getAllKeys();
         const checkinKeys = allKeys.filter(
           k => k.startsWith(`checkin-${userId}-`) || /^checkin-\d{4}-\d{2}-\d{2}$/.test(k)
         );
         if (checkinKeys.length) await AsyncStorage.multiRemove(checkinKeys);
-      } catch (_) { /* best-effort */ }
+      } catch (_) { /* best-effort checkin cleanup */ }
 
-      // 5. Sign out from Supabase (revokes remaining session token)
+      // Sign out from Supabase (revokes the session token)
       if (isSupabaseConfigured) await supabase.auth.signOut();
     } catch (err) {
       console.error('[DAG] deleteAccount error:', err);
