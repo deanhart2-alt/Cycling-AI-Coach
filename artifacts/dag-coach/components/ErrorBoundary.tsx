@@ -32,6 +32,22 @@ export class ErrorBoundary extends Component<
     if (typeof this.props.onError === 'function') {
       this.props.onError(error, info.componentStack);
     }
+    // Post crash report to API server (best-effort — never throws)
+    try {
+      const apiBase = (process.env.EXPO_PUBLIC_LEGAL_BASE_URL ?? '').replace(/\/$/, '');
+      if (apiBase) {
+        fetch(`${apiBase}/api/log-error`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: error.message,
+            stack: error.stack ?? '',
+            componentStack: info.componentStack,
+            context: { appVersion: '1.0.0' },
+          }),
+        }).catch(() => { /* swallow — crash logging must never cause another crash */ });
+      }
+    } catch (_) { /* swallow */ }
   }
 
   resetError = (): void => {
