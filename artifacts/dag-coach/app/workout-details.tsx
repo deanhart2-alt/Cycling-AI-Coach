@@ -7,9 +7,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp, WorkoutInterval } from '@/context/AppContext';
-import colors from '@/constants/colors';
 import { exportZwoFile } from '@/utils/zwoExport';
-import { D } from '@/constants/design';
+import { T } from '@/constants/theme';
 import { zoneForPower } from '@/constants/ftpZones';
 
 function formatDuration(mins: number): string {
@@ -20,18 +19,18 @@ function formatDuration(mins: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}min`;
 }
 
-/** Return the zone colour for an interval using the canonical Coggan zone engine. */
-function intervalColor(isRecovery: boolean, wattsMax: number, ftp: number): string {
-  if (isRecovery) return colors.zones.recovery;
+/** Zone colour via canonical Coggan engine — zones sourced from the active palette. */
+function intervalColor(zones: Record<string, string>, isRecovery: boolean, wattsMax: number, ftp: number): string {
+  if (isRecovery) return zones.recovery;
   const zone = zoneForPower(wattsMax, ftp);
-  if (zone.number <= 1) return colors.zones.recovery;
-  if (zone.number === 2) return colors.zones.endurance;
-  if (zone.number === 3) return colors.zones.tempo;
-  if (zone.number === 4) return colors.zones.threshold;
-  return colors.zones.vo2max; // Z5, Z6, Z7
+  if (zone.number <= 1) return zones.recovery;
+  if (zone.number === 2) return zones.endurance;
+  if (zone.number === 3) return zones.tempo;
+  if (zone.number === 4) return zones.threshold;
+  return zones.vo2max; // Z5, Z6, Z7
 }
 
-/** Return the zone label (e.g. "Z4") for an interval using the canonical zone engine. */
+/** Zone label (e.g. "Z4") via canonical Coggan engine. */
 function zoneName(isRecovery: boolean, wattsMax: number, ftp: number): string {
   if (isRecovery) return 'Recovery';
   const zone = zoneForPower(wattsMax, ftp);
@@ -46,6 +45,7 @@ export default function WorkoutDetailsScreen() {
   const dateStr = date ?? new Date().toISOString().split('T')[0];
   const workout = getWorkoutForDate(dateStr);
   const ftp     = parseInt(profile?.ftp ?? '200');
+  const zones   = c.zones as Record<string, string>;
 
   const [exporting, setExporting] = useState(false);
   const [exported,  setExported]  = useState(false);
@@ -95,9 +95,10 @@ export default function WorkoutDetailsScreen() {
 
   return (
     <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+
       {/* Summary stats */}
       <View style={s.summaryCard}>
-        <SummaryItem label="Duration" value={formatDuration(workout.durationMins)} colors={c} />
+        <SummaryItem label="Duration"  value={formatDuration(workout.durationMins)} colors={c} />
         <View style={s.summaryDivider} />
         <SummaryItem label="Est. Load" value={String(workout.tss)} colors={c} />
         <View style={s.summaryDivider} />
@@ -117,27 +118,29 @@ export default function WorkoutDetailsScreen() {
           <Feather
             name={exported ? 'check-circle' : 'download'}
             size={16}
-            color={exported ? c.success : c.primaryForeground}
+            color={exported ? T.colors.orange : c.primaryForeground}
           />
         )}
-        <Text style={[s.exportBtnText, exported && { color: c.success }]}>
-          {exporting ? 'Exporting…' : exported
-            ? Platform.OS === 'web' ? 'Downloaded!' : 'File shared!'
-            : 'Export to Zwift (.zwo)'}
+        <Text style={[s.exportBtnText, exported && { color: T.colors.orange }]}>
+          {exporting
+            ? 'Exporting…'
+            : exported
+              ? Platform.OS === 'web' ? 'Downloaded!' : 'File shared!'
+              : 'Export to Zwift (.zwo)'}
         </Text>
       </TouchableOpacity>
 
       {/* Zone legend */}
       <View style={s.legend}>
         {[
-          { label: 'Z1 Recovery', key: 'recovery' },
+          { label: 'Z1 Recovery',  key: 'recovery'  },
           { label: 'Z2 Endurance', key: 'endurance' },
-          { label: 'Z3 Tempo', key: 'tempo' },
+          { label: 'Z3 Tempo',     key: 'tempo'     },
           { label: 'Z4 Threshold', key: 'threshold' },
-          { label: 'Z5 VO2max', key: 'vo2max' },
+          { label: 'Z5 VO2max',    key: 'vo2max'    },
         ].map(z => (
           <View key={z.key} style={s.legendItem}>
-            <View style={[s.legendDot, { backgroundColor: (colors.zones as any)[z.key] }]} />
+            <View style={[s.legendDot, { backgroundColor: zones[z.key] }]} />
             <Text style={s.legendText}>{z.label}</Text>
           </View>
         ))}
@@ -148,13 +151,13 @@ export default function WorkoutDetailsScreen() {
 
       {allIntervals.map((item, idx) => {
         const { interval, kind } = item;
-        const iColor  = intervalColor(interval.isRecovery, interval.wattsMax, ftp);
-        const zName   = zoneName(interval.isRecovery, interval.wattsMax, ftp);
+        const iColor     = intervalColor(zones, interval.isRecovery, interval.wattsMax, ftp);
+        const zName      = zoneName(interval.isRecovery, interval.wattsMax, ftp);
         const isWarmCool = kind === 'warmup' || kind === 'cooldown';
 
         return (
           <View key={idx} style={s.intervalCard}>
-            {/* Left color bar */}
+            {/* Left accent bar */}
             <View style={[s.intervalBar, { backgroundColor: iColor }]} />
 
             <View style={s.intervalContent}>
@@ -167,12 +170,14 @@ export default function WorkoutDetailsScreen() {
                     </View>
                   )}
                   {interval.isRecovery && (
-                    <View style={[s.kindBadge, { backgroundColor: iColor + '22' }]}>
+                    // Recovery badge — surface background + zone-colour text (no rgba over black)
+                    <View style={[s.kindBadge, { backgroundColor: c.secondary }]}>
                       <Text style={[s.kindBadgeText, { color: iColor }]}>RECOVERY</Text>
                     </View>
                   )}
                 </View>
-                <View style={[s.zoneBadge, { backgroundColor: iColor + '22' }]}>
+                {/* Zone badge — outlined with zone colour, no tinted background */}
+                <View style={[s.zoneBadge, { borderColor: iColor }]}>
                   <Text style={[s.zoneBadgeText, { color: iColor }]}>{zName}</Text>
                 </View>
               </View>
@@ -180,11 +185,11 @@ export default function WorkoutDetailsScreen() {
               <Text style={s.intervalDescription}>{interval.description}</Text>
 
               <View style={s.intervalStats}>
-                <IntervalStat icon="clock"    label="Duration"     value={formatDuration(interval.durationMins)} colors={c} />
+                <IntervalStat icon="clock"     label="Duration"     value={formatDuration(interval.durationMins)} colors={c} />
                 {interval.wattsMin > 0 && (
-                  <IntervalStat icon="zap"    label="Target Watts" value={`${interval.wattsMin}–${interval.wattsMax}w`} colors={c} />
+                  <IntervalStat icon="zap"     label="Target Watts" value={`${interval.wattsMin}–${interval.wattsMax}w`} colors={c} />
                 )}
-                <IntervalStat icon="rotate-cw" label="Cadence"    value={`${interval.cadenceMin}–${interval.cadenceMax}`} colors={c} />
+                <IntervalStat icon="rotate-cw" label="Cadence"      value={`${interval.cadenceMin}–${interval.cadenceMax}`} colors={c} />
               </View>
             </View>
           </View>
@@ -194,14 +199,14 @@ export default function WorkoutDetailsScreen() {
       {/* Nutrition notes */}
       <Text style={s.sectionTitle}>FUEL</Text>
       <View style={s.nutritionCard}>
-        <Feather name="zap" size={16} color={c.accent} style={{ marginTop: 1 }} />
+        <Feather name="zap" size={16} color={T.colors.orange} style={{ marginTop: 1 }} />
         <Text style={s.nutritionText}>{workout.nutritionNotes}</Text>
       </View>
 
       {/* Recovery advice */}
       <Text style={s.sectionTitle}>RECOVERY</Text>
       <View style={s.nutritionCard}>
-        <Feather name="heart" size={16} color={c.primary} style={{ marginTop: 1 }} />
+        <Feather name="heart" size={16} color={T.colors.orange} style={{ marginTop: 1 }} />
         <Text style={s.nutritionText}>{workout.recoveryAdvice}</Text>
       </View>
 
@@ -212,9 +217,13 @@ export default function WorkoutDetailsScreen() {
 
 function SummaryItem({ label, value, colors: c }: { label: string; value: string; colors: any }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: D.statRowPad }}>
-      <Text style={{ fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' }}>{value}</Text>
-      <Text style={{ fontSize: 11, color: c.mutedForeground, marginTop: 3, fontFamily: 'Inter_500Medium' }}>{label}</Text>
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: T.space.md }}>
+      <Text style={{ fontSize: 20, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' }}>
+        {value}
+      </Text>
+      <Text style={{ fontSize: 11, color: c.mutedForeground, marginTop: 3, fontFamily: 'Inter_500Medium' }}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -222,11 +231,14 @@ function SummaryItem({ label, value, colors: c }: { label: string; value: string
 function IntervalStat({ icon, label, value, colors: c }: { icon: string; label: string; value: string; colors: any }) {
   return (
     <View style={{ alignItems: 'flex-start' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: T.space.xs }}>
         <Feather name={icon as any} size={12} color={c.mutedForeground} />
         <Text style={{ fontSize: 11, color: c.mutedForeground, fontFamily: 'Inter_400Regular' }}>{label}</Text>
       </View>
-      <Text style={{ fontSize: 14, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold', marginTop: 2 }}>{value}</Text>
+      <Text style={{
+        fontSize: 14, fontWeight: '600' as const,
+        color: c.foreground, fontFamily: 'Inter_600SemiBold', marginTop: 2,
+      }}>{value}</Text>
     </View>
   );
 }
@@ -234,76 +246,92 @@ function IntervalStat({ icon, label, value, colors: c }: { icon: string; label: 
 function makeStyles(c: any) {
   return StyleSheet.create({
     root:    { flex: 1, backgroundColor: c.background },
-    content: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 40 },
+    content: { paddingHorizontal: T.space.lg, paddingTop: T.space.lg, paddingBottom: T.space.xxl },
+
     empty: {
       flex: 1, backgroundColor: c.background,
       alignItems: 'center', justifyContent: 'center',
-      paddingHorizontal: 32, gap: 12,
+      paddingHorizontal: T.space.xl, gap: T.space.sm,
     },
     emptyTitle: { fontSize: 20, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    emptySub:   { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },
+    emptySub:   {
+      fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const,
+      fontFamily: 'Inter_400Regular', lineHeight: 20,
+    },
 
     summaryCard: {
-      flexDirection: 'row', backgroundColor: c.card, borderRadius: D.radius.lg,
-      borderWidth: 1, borderColor: c.border, marginBottom: 14,
+      flexDirection: 'row', backgroundColor: c.card, borderRadius: T.radius.md,
+      borderWidth: 1, borderColor: c.border, marginBottom: T.space.sm,
     },
     summaryDivider: { width: 1, backgroundColor: c.border },
 
-    // Export button — radius unified to D.radius.md (14)
+    // Export button — primary action, matches PrimaryButton spec
     exportBtn: {
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-      backgroundColor: c.primary, borderRadius: D.radius.md, paddingVertical: 14, paddingHorizontal: 20,
-      marginBottom: 20,
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: T.space.sm,
+      backgroundColor: c.primary, borderRadius: T.radius.xl, height: 60,
+      paddingHorizontal: T.space.lg, marginBottom: T.space.lg,
+      shadowColor: c.primary, shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.35, shadowRadius: 16, elevation: 8,
     },
-    exportBtnSuccess: { backgroundColor: c.card, borderWidth: 1, borderColor: c.success + '66' },
+    // Success state — card surface + orange border (no shadow)
+    exportBtnSuccess: {
+      backgroundColor: c.card, borderWidth: 1, borderColor: T.colors.orange,
+      shadowOpacity: 0, elevation: 0,
+    },
     exportBtnLoading: { opacity: 0.7 },
     exportBtnText: {
-      fontSize: 14, fontWeight: '600' as const, color: c.primaryForeground,
-      fontFamily: 'Inter_600SemiBold',
+      fontSize: 14, fontWeight: '600' as const,
+      color: c.primaryForeground, fontFamily: 'Inter_600SemiBold',
     },
 
     // Legend — wrapping chip row
-    legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
+    legend: { flexDirection: 'row', flexWrap: 'wrap', gap: T.space.sm, marginBottom: T.space.lg },
     legendItem: {
-      flexDirection: 'row', alignItems: 'center', gap: 6,
-      backgroundColor: c.secondary, borderRadius: D.radius.xs,
-      paddingHorizontal: 8, paddingVertical: 4,
+      flexDirection: 'row', alignItems: 'center', gap: T.space.xs,
+      backgroundColor: c.secondary, borderRadius: T.radius.xs,
+      paddingHorizontal: T.space.sm, paddingVertical: T.space.xs,
     },
     legendDot:  { width: 8, height: 8, borderRadius: 4 },
     legendText: { fontSize: 11, color: c.mutedForeground, fontFamily: 'Inter_400Regular' },
 
+    // Section labels — T.type.section (11px, letterSpacing 1.6, muted white)
     sectionTitle: {
-      ...D.sectionLabel,
-      color: c.mutedForeground,
+      ...T.type.section,
+      marginBottom: T.space.sm,
     },
 
     intervalCard: {
-      flexDirection: 'row', backgroundColor: c.card, borderRadius: D.radius.lg,
-      borderWidth: 1, borderColor: c.border, marginBottom: 10, overflow: 'hidden',
+      flexDirection: 'row', backgroundColor: c.card, borderRadius: T.radius.md,
+      borderWidth: 1, borderColor: c.border, marginBottom: T.space.sm, overflow: 'hidden',
     },
     intervalBar:     { width: 5 },
-    intervalContent: { flex: 1, padding: 16 },
+    intervalContent: { flex: 1, padding: T.space.md },
     intervalHeader: {
       flexDirection: 'row', justifyContent: 'space-between',
-      alignItems: 'flex-start', marginBottom: 6,
+      alignItems: 'flex-start', marginBottom: T.space.xs,
     },
     intervalTitleRow: {
       flex: 1, flexDirection: 'row', alignItems: 'center',
-      flexWrap: 'wrap', gap: 6, marginRight: 8,
+      flexWrap: 'wrap', gap: T.space.xs, marginRight: T.space.sm,
     },
     intervalLabel:   { fontSize: 15, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    kindBadge:       { paddingHorizontal: 6, paddingVertical: 2, borderRadius: D.radius.xs },
+    // Phase badge — surface background, no rgba tint
+    kindBadge:       { paddingHorizontal: T.space.xs, paddingVertical: 2, borderRadius: T.radius.xs },
     kindBadgeText:   { fontSize: 10, fontWeight: '600' as const, color: c.mutedForeground, letterSpacing: 0.5, fontFamily: 'Inter_600SemiBold' },
-    zoneBadge:       { paddingHorizontal: 8, paddingVertical: 3, borderRadius: D.radius.xs },
+    // Zone badge — outlined with zone colour, no background tint
+    zoneBadge:       { paddingHorizontal: T.space.sm, paddingVertical: 3, borderRadius: T.radius.xs, borderWidth: 1 },
     zoneBadgeText:   { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold' },
-    intervalDescription: { fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginBottom: 12, lineHeight: D.bodyLine },
-    intervalStats:   { flexDirection: 'row', gap: 20 },
+    intervalDescription: {
+      fontSize: 13, color: c.mutedForeground, fontFamily: 'Inter_400Regular',
+      marginBottom: T.space.sm, lineHeight: 20,
+    },
+    intervalStats:   { flexDirection: 'row', gap: T.space.lg - 4 },
 
     nutritionCard: {
-      flexDirection: 'row', gap: 12, backgroundColor: c.card,
-      borderRadius: D.radius.md, padding: D.cardPad, borderWidth: 1, borderColor: c.border,
-      marginBottom: 16,
+      flexDirection: 'row', gap: T.space.sm, backgroundColor: c.card,
+      borderRadius: T.radius.md, padding: T.space.md,
+      borderWidth: 1, borderColor: c.border, marginBottom: T.space.md,
     },
-    nutritionText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },
+    nutritionText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: 20 },
   });
 }

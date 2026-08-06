@@ -4,8 +4,7 @@ import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp } from '@/context/AppContext';
-import colors from '@/constants/colors';
-import { D } from '@/constants/design';
+import { T } from '@/constants/theme';
 
 function formatDuration(mins: number): string {
   const h = Math.floor(mins / 60);
@@ -14,8 +13,8 @@ function formatDuration(mins: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}min`;
 }
 
-function typeColor(type: string): string {
-  return (colors.zones as Record<string, string>)[type] ?? colors.zones.rest;
+function typeColor(zones: Record<string, string>, type: string): string {
+  return zones[type] ?? zones.rest;
 }
 
 function typeLabel(type: string): string {
@@ -32,8 +31,9 @@ export default function TodaysRideScreen() {
   const { getWorkoutForDate, isRideCompleted } = useApp();
 
   const todayStr = new Date().toISOString().split('T')[0];
-  const workout = getWorkoutForDate(todayStr);
-  const done = workout ? isRideCompleted(workout.id) : false;
+  const workout  = getWorkoutForDate(todayStr);
+  const done     = workout ? isRideCompleted(workout.id) : false;
+  const zones    = c.zones as Record<string, string>;
 
   const s = makeStyles(c);
 
@@ -57,38 +57,39 @@ export default function TodaysRideScreen() {
     );
   }
 
-  const zoneC = typeColor(workout.type);
+  const zoneC = typeColor(zones, workout.type);
 
   return (
     <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-      {/* Type + title */}
-      <View style={[s.typeBadge, { backgroundColor: zoneC + '22' }]}>
+      {/* Zone type badge — outlined, no rgba-over-black tint */}
+      <View style={[s.typeBadge, { borderColor: zoneC }]}>
         <Text style={[s.typeBadgeText, { color: zoneC }]}>{typeLabel(workout.type)}</Text>
       </View>
+
       <Text style={s.title}>{workout.title}</Text>
 
       {done && (
         <View style={s.doneBanner}>
-          <Feather name="check-circle" size={18} color={c.success} />
+          <Feather name="check-circle" size={18} color={T.colors.orange} />
           <Text style={s.doneBannerText}>Ride completed</Text>
         </View>
       )}
 
-      {/* Stats */}
+      {/* Stats row */}
       <View style={s.statsCard}>
-        <StatItem label="Duration" value={formatDuration(workout.durationMins)} colors={c} />
+        <StatItem label="Duration"  value={formatDuration(workout.durationMins)} colors={c} />
         <View style={s.statDivider} />
-        <StatItem label="Load" value={String(workout.tss)} colors={c} />
+        <StatItem label="Load"      value={String(workout.tss)} colors={c} />
         <View style={s.statDivider} />
         <StatItem label="Intensity" value={workout.estimatedIF.toFixed(2)} colors={c} />
         <View style={s.statDivider} />
-        <StatItem label="Effort" value={`${Math.round(workout.estimatedIF * 100)}%`} colors={c} />
+        <StatItem label="Effort"    value={`${Math.round(workout.estimatedIF * 100)}%`} colors={c} />
       </View>
 
-      {/* Session Objective — neutral icon colour, foreground label */}
+      {/* Session objective */}
       <View style={s.notesCard}>
         <View style={s.notesHeader}>
-          <Feather name="target" size={16} color={c.primary} />
+          <Feather name="target" size={16} color={T.colors.orange} />
           <Text style={s.notesLabel}>What this session trains</Text>
         </View>
         <Text style={s.notesText}>{workout.coachingObjective}</Text>
@@ -97,7 +98,7 @@ export default function TodaysRideScreen() {
       {/* Why today */}
       <View style={s.notesCard}>
         <View style={s.notesHeader}>
-          <Feather name="message-square" size={16} color={c.primary} />
+          <Feather name="message-square" size={16} color={T.colors.orange} />
           <Text style={s.notesLabel}>Why today?</Text>
         </View>
         <Text style={s.notesText}>{workout.coachNotes}</Text>
@@ -106,35 +107,36 @@ export default function TodaysRideScreen() {
       {/* Nutrition */}
       <View style={s.notesCard}>
         <View style={s.notesHeader}>
-          <Feather name="zap" size={16} color={c.accent} />
+          <Feather name="zap" size={16} color={T.colors.orange} />
           <Text style={s.notesLabel}>Fuel</Text>
         </View>
         <Text style={s.notesText}>{workout.nutritionNotes}</Text>
       </View>
 
-      {/* Actions */}
+      {/* Secondary action */}
       <TouchableOpacity
         style={s.detailsBtn}
         onPress={() => router.push(`/workout-details?date=${todayStr}`)}
         activeOpacity={0.8}
       >
-        <Feather name="list" size={18} color={c.foreground} />
+        <Feather name="list" size={18} color={c.mutedForeground} />
         <Text style={s.detailsBtnText}>View Full Workout</Text>
         <Feather name="chevron-right" size={18} color={c.mutedForeground} />
       </TouchableOpacity>
 
+      {/* Primary CTA */}
       {!done ? (
         <TouchableOpacity
           style={s.completeBtn}
           onPress={() => router.push(`/complete-ride?date=${todayStr}`)}
           activeOpacity={0.85}
         >
-          <Feather name="check" size={20} color="#FFFFFF" />
+          <Feather name="check" size={20} color={T.colors.white} />
           <Text style={s.completeBtnText}>Complete Ride</Text>
         </TouchableOpacity>
       ) : (
         <View style={s.completedStub}>
-          <Feather name="check-circle" size={20} color={c.success} />
+          <Feather name="check-circle" size={20} color={T.colors.orange} />
           <Text style={s.completedStubText}>Ride logged</Text>
         </View>
       )}
@@ -146,56 +148,109 @@ export default function TodaysRideScreen() {
 
 function StatItem({ label, value, colors: c }: { label: string; value: string; colors: any }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: D.statRowPad }}>
-      <Text style={{ fontSize: 22, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' }}>{value}</Text>
-      <Text style={{ fontSize: 11, color: c.mutedForeground, marginTop: 3, fontFamily: 'Inter_500Medium' }}>{label}</Text>
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: T.space.md }}>
+      <Text style={{ fontSize: 22, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold' }}>
+        {value}
+      </Text>
+      <Text style={{ fontSize: 11, color: c.mutedForeground, marginTop: 3, fontFamily: 'Inter_500Medium' }}>
+        {label}
+      </Text>
     </View>
   );
 }
 
 function makeStyles(c: any) {
   return StyleSheet.create({
-    root: { flex: 1, backgroundColor: c.background },
-    content: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 40 },
-    empty: { flex: 1, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 },
-    emptyTitle: { fontSize: 20, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    emptySub: { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },
-    typeBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: D.radius.xs, alignSelf: 'flex-start', marginBottom: 10 },
-    typeBadgeText: { fontSize: 11, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.5 },
-    title: { fontSize: 26, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginBottom: 16 },
-    doneBanner: {
-      flexDirection: 'row', alignItems: 'center', gap: 8,
-      backgroundColor: c.success + '18', borderRadius: D.radius.sm,
-      padding: 12, marginBottom: 16,
+    root:    { flex: 1, backgroundColor: c.background },
+    content: { paddingHorizontal: T.space.lg, paddingTop: T.space.xl, paddingBottom: T.space.xxl },
+
+    empty: {
+      flex: 1, backgroundColor: c.background,
+      alignItems: 'center', justifyContent: 'center',
+      paddingHorizontal: T.space.xl, gap: T.space.sm,
     },
-    doneBannerText: { fontSize: 14, color: c.success, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
+    emptyTitle: { fontSize: 20, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
+    emptySub:   {
+      fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const,
+      fontFamily: 'Inter_400Regular', lineHeight: 20,
+    },
+
+    // Zone type badge — outlined with zone colour, surface background (no rgba tint over black)
+    typeBadge: {
+      paddingHorizontal: T.space.sm, paddingVertical: T.space.xs,
+      borderRadius: T.radius.xs, borderWidth: 1,
+      backgroundColor: T.colors.surface,
+      alignSelf: 'flex-start', marginBottom: T.space.sm,
+    },
+    typeBadgeText: {
+      ...T.type.section,
+    },
+
+    title: {
+      ...T.type.hero,
+      fontSize: 26, lineHeight: 32,
+      marginBottom: T.space.md,
+    },
+
+    // Completed ride banner — card surface + orange border (no rgba-over-black)
+    doneBanner: {
+      flexDirection: 'row', alignItems: 'center', gap: T.space.sm,
+      backgroundColor: c.card, borderRadius: T.radius.sm,
+      borderWidth: 1, borderColor: T.colors.orange,
+      padding: T.space.sm + 4, marginBottom: T.space.md,
+    },
+    doneBannerText: { fontSize: 14, color: T.colors.orange, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
+
     statsCard: {
       flexDirection: 'row', backgroundColor: c.card,
-      borderRadius: D.radius.md, borderWidth: 1, borderColor: c.border, marginBottom: 16,
+      borderRadius: T.radius.md, borderWidth: 1, borderColor: c.border,
+      marginBottom: T.space.md,
     },
     statDivider: { width: 1, backgroundColor: c.border },
+
     notesCard: {
-      backgroundColor: c.card, borderRadius: D.radius.md, padding: 20,
-      borderWidth: 1, borderColor: c.border, marginBottom: 12,
+      backgroundColor: c.card, borderRadius: T.radius.md,
+      padding: T.space.md + 4,
+      borderWidth: 1, borderColor: c.border, marginBottom: T.space.sm,
     },
-    notesHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
-    notesLabel: { fontSize: 13, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
-    notesText: { fontSize: 14, color: c.foreground, lineHeight: D.bodyLine, fontFamily: 'Inter_400Regular' },
+    notesHeader: { flexDirection: 'row', alignItems: 'center', gap: T.space.sm, marginBottom: T.space.sm },
+    notesLabel:  { fontSize: 13, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
+    notesText:   { fontSize: 14, color: c.foreground, lineHeight: 20, fontFamily: 'Inter_400Regular' },
+
+    // Secondary nav row
     detailsBtn: {
       flexDirection: 'row', alignItems: 'center', backgroundColor: c.card,
-      borderRadius: D.radius.md, padding: D.cardPad, gap: 12, borderWidth: 1, borderColor: c.border, marginBottom: 12,
+      borderRadius: T.radius.md, padding: T.space.md, gap: T.space.sm,
+      borderWidth: 1, borderColor: c.border, marginBottom: T.space.sm,
     },
-    detailsBtnText: { flex: 1, fontSize: 15, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
+    detailsBtnText: {
+      flex: 1, fontSize: 15, color: c.foreground,
+      fontFamily: 'Inter_500Medium', fontWeight: '500' as const,
+    },
+
+    // Primary CTA — matches PrimaryButton spec (T.radius.xl, height 60, pink glow)
     completeBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-      backgroundColor: c.primary, borderRadius: D.radius.xl, paddingVertical: 20, gap: 10, marginTop: 4,
+      backgroundColor: c.primary, borderRadius: T.radius.xl,
+      height: 60, gap: T.space.sm, marginTop: T.space.xs,
+      shadowColor: c.primary, shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.35, shadowRadius: 16, elevation: 8,
     },
-    completeBtnText: { fontSize: 16, fontWeight: '600' as const, color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' },
+    completeBtnText: {
+      fontSize: 16, fontWeight: '600' as const,
+      color: T.colors.white, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.2,
+    },
+
+    // Logged state — card surface + orange border (no rgba-over-black tint)
     completedStub: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-      gap: 8, paddingVertical: 16, borderRadius: D.radius.md,
-      borderWidth: 1, borderColor: c.success + '44', backgroundColor: c.success + '11', marginTop: 4,
+      gap: T.space.sm, height: 60, borderRadius: T.radius.xl,
+      borderWidth: 1, borderColor: T.colors.orange,
+      backgroundColor: c.card, marginTop: T.space.xs,
     },
-    completedStubText: { fontSize: 15, color: c.success, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
+    completedStubText: {
+      fontSize: 15, color: T.colors.orange,
+      fontFamily: 'Inter_500Medium', fontWeight: '500' as const,
+    },
   });
 }
