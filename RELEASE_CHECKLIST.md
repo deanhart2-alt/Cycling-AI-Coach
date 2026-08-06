@@ -9,11 +9,18 @@
 ## Priority 1 — Legal (required for App Store approval)
 - [x] Privacy Policy page hosted and accessible at a public URL
 - [x] Terms of Use page hosted and accessible at a public URL
-- [x] Privacy Policy URL wired into Settings screen
-- [x] Terms URL wired into Settings screen
-- [ ] Update `EXPO_PUBLIC_LEGAL_BASE_URL` to production deployment URL before submission
+- [x] Privacy Policy URL wired into Settings screen (tappable, opens in system browser)
+- [x] Terms URL wired into Settings screen (tappable, opens in system browser)
+- [x] Login screen footer "Terms" and "Privacy Policy" links wired up
+- [x] URL auto-derived from EXPO_PUBLIC_DOMAIN in dev — no extra config needed
+- [x] EXPO_PUBLIC_LEGAL_BASE_URL override available for production deployment URL
+- [ ] Set EXPO_PUBLIC_LEGAL_BASE_URL to the production deployment URL before App Store submission
 - [ ] Privacy Policy URL added to App Store Connect listing
 - [ ] Privacy Policy URL added to Google Play Console listing
+
+**Live dev URLs (functional now):**
+- Privacy: `https://fa7a0c8d-dd70-4e34-8631-40da8b24e5ae-00-16ctgh9fa2f9o.spock.replit.dev/api/legal/privacy`
+- Terms: `https://fa7a0c8d-dd70-4e34-8631-40da8b24e5ae-00-16ctgh9fa2f9o.spock.replit.dev/api/legal/terms`
 
 ## Priority 2 — Account Deletion (required for App Store approval, GDPR, CCPA)
 - [x] Local data deletion (AsyncStorage + Supabase session sign-out)
