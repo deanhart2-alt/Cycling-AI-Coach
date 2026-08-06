@@ -671,65 +671,531 @@ function refreshPlanIfNeeded(
   return updated;
 }
 
-// ── Coach chat responses ──────────────────────────────────────────────────
+// ── Coach context ─────────────────────────────────────────────────────────
 
-function coachReply(message: string, profile: RiderProfile | null): string {
-  const name = profile?.name?.split(' ')[0] ?? 'rider';
-  const m = message.toLowerCase();
+/**
+ * Full training context assembled by sendMessage and passed to the coaching engine.
+ * This replaces the old (message, profile) signature, giving the coach access to
+ * today's workout, the week's schedule, completed rides, and conversation history.
+ */
+interface CoachContext {
+  /** ISO date string 'YYYY-MM-DD' representing today */
+  today: string;
+  profile: RiderProfile | null;
+  /** Today's planned workout (null when off-plan or no plan generated yet) */
+  todayWorkout: Workout | null;
+  /** All workouts for the current Mon–Sun week */
+  weekWorkouts: Workout[];
+  /** All rides the rider has logged (lifetime, for completed-this-week detection) */
+  completedRides: CompletedRide[];
+  /** Last 8 chat messages for lightweight conversation continuity */
+  recentChat: ChatMessage[];
+}
 
-  // Wellbeing & mental health — always respond with warmth first
-  if (/stress|stressed|anxious|overwhelmed|burned out|burn out/.test(m))
-    return `${name}, I hear you. When life feels overwhelming, even getting on the bike — however briefly — can help. But I'd never push you to train through that. If you need to step back, step back. Riding should add to your life, not add pressure. What would feel manageable right now?`;
-  if (/low motivation|can't be bothered|no motivation|unmotivated|don't feel like/.test(m))
-    return `That feeling is completely normal — every rider has weeks like this. You don't need to feel motivated to go; motivation often follows action. Try a short, easy ride with no goals. Just turn the pedals. If you still want to stop after 10 minutes, stop. No guilt.`;
-  if (/mental health|mental wellbeing|mood|anxious|depression|feeling down|feeling low/.test(m))
-    return `Thank you for sharing that with me, ${name}. Cycling can be genuinely powerful for mental wellbeing — the rhythm, the fresh air, the sense of control. I'll keep your plan gentle on the hard days. You don't have to earn rest, and you never have to train when you're struggling. I'm always here.`;
-  if (/cycle|period|menstrual|hormones|pms|luteal|follicular|ovulation/.test(m))
-    return `Your cycle is real training data, ${name}. In the follicular phase (week 1–2) you'll often feel stronger and recover faster — ideal for harder sessions. Around ovulation, energy peaks. In the luteal phase (week 3–4) and during your period, fatigue, cramps and lower perceived effort threshold are all normal. I'll adapt your plan around this when I can. The most important thing: listen to your body, not your ego.`;
-  if (/tired|fatigue|exhausted|wrecked|dead legs/.test(m))
-    return `${name}, fatigue is data and it matters. I'm dialling back your next session. Aim for 8+ hours of sleep, stay hydrated, and make sure you're eating enough. Adaptation happens during recovery, not during the ride — you are not failing by resting.`;
-  if (/ftp|fitness test|power test|training zones?|my zones?|zone \d/.test(m)) {
-    const ftpNum = sanitiseFTP(profile?.ftp);
-    const z2 = wattsForZone(ZONES[1], ftpNum);
-    const z3 = wattsForZone(ZONES[2], ftpNum);
-    const z4 = wattsForZone(ZONES[3], ftpNum);
-    const z5 = wattsForZone(ZONES[4], ftpNum);
-    return `Your FTP is ${ftpNum}w. Here are your training zones:\n\n` +
-      `Z2 Endurance:  ${z2.lo}–${z2.hi}w — aerobic base, 70–80% of your training volume\n` +
-      `Z3 Tempo:      ${z3.lo}–${z3.hi}w — "comfortably hard", lactate threshold development\n` +
-      `Z4 Threshold:  ${z4.lo}–${z4.hi}w — FTP zone, the most impactful training intensity\n` +
-      `Z5 VO2max:     ${z5.lo}–${z5.hi}w — aerobic ceiling, short all-out intervals\n\n` +
-      `To re-test: 20-min warm-up, then hold the highest average power you can sustain for 20 minutes. Multiply by 0.95 — that's your new FTP. Update it in Settings → Update Profile and I'll rebuild your plan straight away.`;
+// ── Coaching display helpers ───────────────────────────────────────────────
+
+function fmtWorkoutType(type: WorkoutType | undefined): string {
+  const labels: Partial<Record<WorkoutType, string>> = {
+    endurance: 'endurance ride',
+    tempo:     'tempo session',
+    threshold: 'threshold session',
+    vo2max:    'VO2max session',
+    recovery:  'recovery ride',
+    rest:      'rest day',
+  };
+  return type ? (labels[type] ?? 'session') : 'session';
+}
+
+function workoutOneLiner(w: Workout): string {
+  if (w.type === 'rest') return 'Rest day';
+  return `${w.title}  (${w.durationMins} min · ~${w.tss} TSS)`;
+}
+
+function nextPlannedSession(weekWorkouts: Workout[], today: string): Workout | null {
+  return (
+    weekWorkouts
+      .filter(w => w.date > today && w.type !== 'rest')
+      .sort((a, b) => a.date.localeCompare(b.date))[0] ?? null
+  );
+}
+
+/**
+ * Returns a phrase that completes "…this session is about ___"
+ * given the rider's goal key and the workout type.
+ */
+function goalRationale(goal: string, type: WorkoutType): string {
+  const map: Partial<Record<string, Partial<Record<WorkoutType, string>>>> = {
+    fitness: {
+      endurance:  'building your aerobic engine — the foundation everything else sits on.',
+      tempo:      'pushing your lactate threshold up, making "hard" feel progressively easier.',
+      threshold:  'raising your FTP — the single most important marker of cycling fitness.',
+      vo2max:     'lifting your aerobic ceiling to the level your fitness can eventually grow up to.',
+      recovery:   'letting adaptation happen. Gains occur during recovery, not during the ride.',
+    },
+    faster: {
+      endurance:  'building the base that underpins every fast effort.',
+      tempo:      'spending time at race pace so it feels more sustainable.',
+      threshold:  'directly raising your FTP — more watts at threshold means more speed.',
+      vo2max:     'developing the ability to sustain high power output — the speed weapon.',
+      recovery:   'clearing fatigue so your next hard session can be genuinely hard.',
+    },
+    race: {
+      endurance:  'banking aerobic base miles — critical even for racers.',
+      tempo:      'race-pace conditioning and mental toughness at sustained efforts.',
+      threshold:  'building the power you\'ll need in breakaways and on climbs.',
+      vo2max:     'sharpening the top-end power that wins races and closes gaps.',
+      recovery:   'managing accumulated fatigue — race prep is as much about rest as about work.',
+    },
+    sportive: {
+      endurance:  'building the endurance base for long days in the saddle.',
+      tempo:      'training your body to sustain good power output for hours on end.',
+      threshold:  'making the climbs and harder sections feel manageable.',
+      vo2max:     'giving you something in reserve for the tough moments on the road.',
+      recovery:   'protecting you from accumulated fatigue across the training block.',
+    },
+    weightloss: {
+      endurance:  'maximising fat oxidation — Zone 2 is where your body burns the most fat as fuel.',
+      tempo:      'elevating your metabolism and building muscle that burns more calories at rest.',
+      threshold:  'creating a significant training stimulus for body-composition change.',
+      vo2max:     'boosting metabolic rate and cardiovascular capacity.',
+      recovery:   'preventing cortisol build-up, which can actively hinder fat loss.',
+    },
+    wellbeing: {
+      endurance:  'quality time on the bike — steady, enjoyable riding that genuinely clears the mind.',
+      tempo:      'a satisfying challenge that builds fitness without crushing you.',
+      threshold:  'structured training that gives real, measurable progress to feel proud of.',
+      vo2max:     'a short, sharp stimulus — done quickly, meaningful results.',
+      recovery:   'active recovery that reinforces the habit and feels good in the body.',
+    },
+    return: {
+      endurance:  'gently rebuilding your aerobic engine after time away. Patience here pays off.',
+      tempo:      'carefully reintroducing higher intensity as your body readapts.',
+      threshold:  'a sign of real progress returning — your body is ready for this.',
+      vo2max:     'ambitious but achievable — you\'re further along than you think.',
+      recovery:   'just as important as the riding sessions. Your body is rebuilding — support it.',
+    },
+  };
+  return map[goal]?.[type] ?? 'building your fitness one session at a time.';
+}
+
+interface WeekStats {
+  totalSessions:    number;
+  completedCount:   number;
+  remainingCount:   number;
+  totalTSS:         number;
+  earnedTSS:        number;
+  hardestRemaining: Workout | null;
+}
+
+function computeWeekStats(weekWorkouts: Workout[], completedRides: CompletedRide[]): WeekStats {
+  const nonRest = weekWorkouts.filter(w => w.type !== 'rest');
+  const completedIds = new Set(completedRides.map(r => r.workoutId));
+  const completedThisWeek = nonRest.filter(w => completedIds.has(w.id));
+  const remaining = nonRest.filter(w => !completedIds.has(w.id));
+  const typePriority: WorkoutType[] = ['vo2max', 'threshold', 'tempo', 'endurance', 'recovery'];
+  const hardestRemaining =
+    [...remaining].sort(
+      (a, b) => typePriority.indexOf(a.type) - typePriority.indexOf(b.type)
+    )[0] ?? null;
+  return {
+    totalSessions:    nonRest.length,
+    completedCount:   completedThisWeek.length,
+    remainingCount:   remaining.length,
+    totalTSS:         nonRest.reduce((s, w) => s + w.tss, 0),
+    earnedTSS:        completedThisWeek.reduce((s, w) => s + w.tss, 0),
+    hardestRemaining,
+  };
+}
+
+// ── Intent detector ────────────────────────────────────────────────────────
+
+const matchIntent = {
+  greeting:       (m: string) => /^(hi|hey|hello|good morning|good afternoon|good evening|hiya|howdy)\b/.test(m),
+  stress:         (m: string) => /stress(?:ed)?|burned? out|overwhelmed/.test(m),
+  lowMotivation:  (m: string) => /low motivation|can'?t be bothered|no motivation|unmotivated|don'?t feel like/.test(m),
+  mentalHealth:   (m: string) => /mental health|mental wellbeing|depression|feeling (?:down|low)/.test(m),
+  mood:           (m: string) => /\bmood\b|anxious|anxiety/.test(m),
+  cycle:          (m: string) => /\bcycle\b|period|menstrual|hormones|\bpms\b|luteal|follicular|ovulation/.test(m),
+  fatigueIllness: (m: string) => /tired|fatigue|exhausted|wrecked|dead legs|sick|\bill\b|illness|\bcold\b|fever|unwell|sore (?:legs?|muscles?)/.test(m),
+  injury:         (m: string) => /(?:sharp |knee |hip |back |ankle |shoulder )?(?:pain|hurt(?!le)|injur(?:y|ed)|strain|pulled)\b|sore (?:knee|hip|back|ankle|shoulder)/.test(m),
+  preBriefing:    (m: string) => /brief(?:ing)? me|pre.?ride|before (?:my |the )?(?:ride|session|workout)|about to (?:ride|train)|ready to (?:ride|train|go)|(?:what(?:'s| is)|what do i have) (?:today|my session|on today|planned)|(?:today'?s|todays) (?:session|workout|ride|training)|tell me about today|what(?:'s| is) (?:today|on today|planned today|my workout)/.test(m),
+  postRide:       (m: string) => /just (?:finished|done|completed|ridden)|finished (?:my |the )?(?:ride|session|workout)|done (?:my |the )?(?:ride|session|workout)|how (?:did|was) (?:i do|it go|that go|my (?:ride|session))|completed (?:my|the|a) (?:ride|session|workout)|after (?:my |the )?(?:ride|session)|post.?ride/.test(m),
+  weekOverview:   (m: string) => /how(?:'s| is) my week|this week(?:'s)? (?:plan|schedule|sessions|workouts?)|week overview|how many sessions|what(?:'s| is) (?:coming up|the plan|left this week)|remaining (?:sessions?|workouts?|this week)|week (?:progress|summary|looking)/.test(m),
+  workoutWhy:     (m: string) => /why (?:this|am i doing|are we doing|today'?s?) (?:workout|session|training|ride)|what(?:'s| is) the (?:point|purpose|reason|goal) (?:of|for) (?:today|this)|explain (?:this|today'?s?) (?:workout|session)|why do i have|why (?:the |a )?(?:threshold|tempo|endurance|vo2max|recovery)/.test(m),
+  skipAdjust:     (m: string) => /can i skip|should i skip|miss(?:ing)? (?:today|this)|can'?t ride|no time today|too busy today|not going to (?:ride|train)|skip (?:today|this session)|won'?t make it/.test(m),
+  ftpZones:       (m: string) => /\bftp\b|fitness test|power test|training zones?|my zones?|zone \d/.test(m),
+  nutrition:      (m: string) => /nutrition|what (?:to |should i )?eat|carbs?|protein|fuel|pre.?ride (?:snack|meal)|energy (?:drink|gel)|\bgel\b/.test(m),
+  cadence:        (m: string) => /cadence|\brpm\b|\bspin\b|pedal(?:l?ing)/.test(m),
+  sleep:          (m: string) => /\bsleep\b|sleeping|insomnia|can'?t sleep/.test(m),
+  zone2:          (m: string) => /zone 2|\bz2\b|easy ride|\bbase\b/.test(m),
+  raceGoal:       (m: string) => /\brace\b|\bevent\b|target event|sportive|gran fondo/.test(m),
+  weightBody:     (m: string) => /\bweight\b|lose weight|lighter|lean(?:er)?|\bdiet\b|body (?:comp|composition|fat)/.test(m),
+  zwift:          (m: string) => /zwift|indoor (?:ride|training|workout)|\bturbo\b|\btrainer\b/.test(m),
+  busy:           (m: string) => /\bbusy\b|juggling|life (?:gets?|got) in the way|(?:kids|family|work) (?:got|came) in/.test(m),
+};
+
+// ── Intent handlers ────────────────────────────────────────────────────────
+
+function handleGreeting(ctx: CoachContext, name: string): string {
+  const { todayWorkout } = ctx;
+  if (!todayWorkout || todayWorkout.type === 'rest') {
+    return `Hey ${name}! Rest day today — your body is doing the real work right now. Ask me about your training zones, your week, or anything on your mind.`;
   }
-  if (/race|event|goal|target/.test(m))
-    return `${profile?.targetEvent ? `Your target is ${profile.targetEvent}. ` : ''}Every session — even the easy ones — is building toward that. Trust the structure and stay consistent.`;
-  if (/pain|hurt|injury|ache|sore knee|sore hip/.test(m))
-    return `Don't push through pain. There's a difference between training discomfort and injury. Sharp or localised pain: take the day off. Rest is training, not failure. Where does it hurt?`;
-  if (/weight|lose|lighter|lean|diet/.test(m))
-    return `Fuelling well on training days matters more than cutting back. Prioritise protein, complex carbs around your rides, and plenty of vegetables. Body composition improves as fitness builds — fuel the work, and the rest follows naturally.`;
-  if (/zwift|indoor|trainer|turbo/.test(m))
-    return `${profile?.zwiftUser ? 'As a Zwift rider you know this: ' : ''}Indoor training is incredibly efficient — no coasting, no traffic. Just the work. Calibrate your trainer regularly for accurate power data.`;
-  if (/zone 2|z2|easy ride|base/.test(m))
-    return `Zone 2 is the backbone of endurance fitness. It builds mitochondrial density and fat oxidation. Most riders go too hard on easy days and pay for it on hard days. Keep it genuinely easy.`;
-  if (/skip|miss|can't ride|no time|busy|kids|family|work/.test(m))
-    return `Life comes first, ${name}. One missed session won't derail your fitness — and I'd never want you to feel guilty for being a parent, a partner, or a person. Pick up the plan where it is and carry on. Consistency over perfection, always.`;
-  if (/hi|hello|hey|good morning|good afternoon|good evening/.test(m))
-    return `Hey ${name}! How's training going? I'm here to help with workouts, answer plan questions, or talk through anything on your mind — training or otherwise.`;
-  if (/nutrition|eat|food|carbs|protein|fuel/.test(m))
-    return `Fuelling right is as important as training. Under 90 min you can often ride with just a small snack. Longer: 30–60g carbs/hr. Post-ride: protein + carbs within 45 minutes for optimal recovery.`;
-  if (/cadence|rpm|spin|pedaling/.test(m))
-    return `Cadence is a tool. Higher (90–100 rpm) reduces muscular stress and improves cardiovascular efficiency. Lower (70–80 rpm) builds strength. I prescribe targets in your workouts — stick to them for the intended stimulus.`;
-  if (/sleep|sleeping|insomnia/.test(m))
-    return `Sleep is the single most powerful recovery tool you have, ${name}. 7–9 hours is the target. If life is disrupting your sleep, I'll reduce training load — tired muscles don't adapt well. Protect your sleep window as much as you can.`;
-  if (/busy|overwhelmed|juggling|balance/.test(m))
+  return `Hey ${name}! You've got ${workoutOneLiner(todayWorkout)} on the plan today. Ask me for a pre-ride briefing, or ask why this session was prescribed — I'm here.`;
+}
+
+function handlePreRideBriefing(ctx: CoachContext, name: string): string {
+  const { todayWorkout, weekWorkouts, today } = ctx;
+
+  if (!todayWorkout || todayWorkout.type === 'rest') {
+    const next = nextPlannedSession(weekWorkouts, today);
+    return next
+      ? `Today is a rest day, ${name} — your body is building right now. Your next session is ${workoutOneLiner(next)} on ${next.date}. Rest fully.`
+      : `Today is a rest day. Enjoy it — recovery is half the training.`;
+  }
+
+  const {
+    title, type, durationMins, tss,
+    warmup, intervals, cooldown,
+    coachingObjective, nutritionNotes,
+  } = todayWorkout;
+
+  const workingInts  = intervals.filter(i => !i.isRecovery);
+  const recoveryInts = intervals.filter(i => i.isRecovery);
+
+  const lines: string[] = [
+    `📋 PRE-RIDE BRIEFING — ${title}`,
+    `Duration: ${durationMins} min · Estimated TSS: ~${tss}`,
+    '',
+    `🎯 Objective: ${coachingObjective}`,
+    '',
+    `🔥 Warm-up (${warmup.durationMins} min): ${warmup.wattsMin}–${warmup.wattsMax}w @ ${warmup.cadenceMin}–${warmup.cadenceMax} rpm`,
+  ];
+
+  if (workingInts.length > 0) {
+    const wi = workingInts[0];
+    const ri = recoveryInts[0];
+    const recStr = ri ? ` · Recovery: ${ri.durationMins} min @ ${ri.wattsMin}–${ri.wattsMax}w` : '';
+    lines.push(
+      `⚡ Intervals: ${workingInts.length} × ${wi.durationMins} min @ ${wi.wattsMin}–${wi.wattsMax}w (${wi.cadenceMin}–${wi.cadenceMax} rpm)${recStr}`
+    );
+  } else if (intervals.length > 0) {
+    const main = intervals[0];
+    lines.push(`⚡ Main effort: ${main.durationMins} min @ ${main.wattsMin}–${main.wattsMax}w`);
+  }
+
+  lines.push(`❄️ Cool-down (${cooldown.durationMins} min): easy spin @ ${cooldown.wattsMin}–${cooldown.wattsMax}w`);
+
+  if (nutritionNotes) {
+    lines.push('', `🍌 Nutrition: ${nutritionNotes}`);
+  }
+
+  const cueFocus: Partial<Record<WorkoutType, string>> = {
+    endurance:  'Keep the power honest — if it feels easy, that\'s correct. Resist the urge to push.',
+    tempo:      'Comfortably hard. Short sentences only. Find a rhythm and hold it.',
+    threshold:  'This will feel uncomfortable. Lean into it — that\'s exactly where your FTP grows.',
+    vo2max:     'Each interval should feel very hard. Recover fully between reps, then go again.',
+    recovery:   'Genuinely easy. Soft pedalling. Let your legs clear, not work.',
+  };
+  const cue = cueFocus[type];
+  if (cue) lines.push('', `💡 Key focus: ${cue}`);
+
+  lines.push('', `Good luck out there, ${name}. Let me know how it goes.`);
+  return lines.join('\n');
+}
+
+function handlePostRideDebrief(ctx: CoachContext, name: string, m: string): string {
+  const { todayWorkout, weekWorkouts, today } = ctx;
+
+  const feltHard  = /hard|tough|struggled|brutal|difficult|heavy/.test(m);
+  const feltGood  = /great|good|loved|amazing|strong|felt (?:strong|great|good)|enjoyed|fantastic/.test(m);
+  const feltEasy  = /easy|felt easy|too easy|comfortable|cruised/.test(m);
+  const feltTired = /tired|fatigue|exhausted/.test(m);
+
+  const lines: string[] = [`Well done for getting it done, ${name}! 💪`];
+
+  if (todayWorkout && todayWorkout.type !== 'rest') {
+    lines.push('', `You completed: ${workoutOneLiner(todayWorkout)}`, '');
+
+    if (feltHard) {
+      if (todayWorkout.type === 'threshold' || todayWorkout.type === 'vo2max') {
+        lines.push('That\'s exactly how it should feel. Threshold and VO2max sessions are meant to be hard — the discomfort is the adaptation signal. Well done for pushing through.');
+      } else if (todayWorkout.type === 'tempo') {
+        lines.push('Tempo can be deceptively tough mid-block. Check sleep and nutrition tonight — both are recovery levers you can pull right now.');
+      } else if (todayWorkout.type === 'endurance') {
+        lines.push('If an endurance session felt genuinely hard, that\'s a signal — possibly accumulated fatigue or under-fuelling. Eat well tonight and protect your sleep.');
+      } else {
+        lines.push('Noted. Fuel up and rest — your body is working hard.');
+      }
+    } else if (feltGood) {
+      if (todayWorkout.type === 'threshold' || todayWorkout.type === 'vo2max') {
+        lines.push('Feeling strong on a hard session — that\'s a fitness signal. Your body is adapting. 🔥');
+      } else {
+        lines.push('Great execution. Consistency like this is how fitness compounds over months.');
+      }
+    } else if (feltEasy) {
+      if (todayWorkout.type === 'endurance' || todayWorkout.type === 'recovery') {
+        lines.push('That\'s the goal for this session type. Easy days should feel easy — you\'re executing the plan perfectly.');
+      } else {
+        lines.push('If it felt genuinely easy at the target watts, that\'s a signal your FTP may have moved. Consider a retest soon.');
+      }
+    } else if (feltTired) {
+      lines.push('Post-ride fatigue is normal, especially after harder sessions. If it\'s still there tomorrow morning, I\'d dial back the next session.');
+    }
+
+    if (todayWorkout.recoveryAdvice) {
+      lines.push('', `🔄 Recovery: ${todayWorkout.recoveryAdvice}`);
+    }
+
+    const next = nextPlannedSession(weekWorkouts, today);
+    if (next) {
+      lines.push('', `Next up: ${workoutOneLiner(next)}.`);
+      if (next.type === 'recovery') {
+        lines.push('Good timing — an easy spin tomorrow will help flush today\'s fatigue.');
+      } else if (next.type === 'threshold' || next.type === 'vo2max') {
+        lines.push('Make sure you recover well tonight — tomorrow is a key session.');
+      }
+    }
+  } else {
+    lines.push('Every completed session is a deposit in the fitness bank. Well done.');
+    const next = nextPlannedSession(weekWorkouts, today);
+    if (next) lines.push('', `Next up: ${workoutOneLiner(next)}.`);
+  }
+
+  return lines.join('\n');
+}
+
+function handleFatigueIllness(ctx: CoachContext, name: string, m: string): string {
+  const { todayWorkout, weekWorkouts, completedRides } = ctx;
+  const isSick = /sick|\bill\b|illness|\bcold\b|fever|unwell/.test(m);
+
+  const lines: string[] = [`${name}, fatigue is data — and I'm taking it seriously.`, ''];
+
+  if (isSick) {
+    lines.push(
+      'If you\'re genuinely ill — fever, cold, or feeling unwell — the answer is always rest. Training while sick extends illness and risks your heart. No session is worth that.',
+      '',
+      'Rule of thumb: symptoms above the neck (runny nose, mild headache) → gentle exercise is usually fine. Symptoms below the neck (chest, stomach, whole-body fatigue) → full rest.',
+      '',
+      'I\'d recommend skipping today\'s session and picking the plan back up when you feel better. Two or three days off won\'t meaningfully affect your fitness.'
+    );
+  } else if (todayWorkout) {
+    if (todayWorkout.type === 'rest') {
+      lines.push('Good news — today is already a rest day. Your plan has already given you the right answer. Sleep well tonight and you\'ll be in a much better position tomorrow.');
+    } else if (todayWorkout.type === 'recovery') {
+      lines.push(
+        'Today is a recovery ride — which may actually help. A 30–45 min very easy spin promotes circulation and speeds recovery.',
+        'But if you\'re truly exhausted, treat it as a full rest day instead. No guilt either way.'
+      );
+    } else if (todayWorkout.type === 'endurance') {
+      lines.push(
+        `Today is a ${todayWorkout.durationMins}-min endurance ride (~${todayWorkout.tss} TSS).`,
+        'My recommendation: cut it to 30–40 min at Zone 1–2 only, or take a full rest day.',
+        'Don\'t push to complete the full session on tired legs — you won\'t get the intended adaptation.'
+      );
+    } else {
+      // tempo, threshold, vo2max
+      lines.push(
+        `Today was a ${fmtWorkoutType(todayWorkout.type)} — ${todayWorkout.durationMins} min · ~${todayWorkout.tss} TSS.`,
+        'My recommendation: swap it for a 20–30 min easy recovery spin, or take a full rest day.',
+        '',
+        'A hard session on fatigued legs is counterproductive — you won\'t hit the power targets, you\'ll accumulate excess fatigue, and you risk the overreaching spiral. The smart play is recovery.'
+      );
+    }
+  } else {
+    lines.push('Rest is not failure — it\'s the other half of training. Adaptation happens during recovery.');
+  }
+
+  lines.push('', 'Priority tonight: 8+ hours of sleep, eat well (don\'t skip carbs), stay hydrated.');
+
+  const stats = computeWeekStats(weekWorkouts, completedRides);
+  if (stats.totalTSS > 0) {
+    lines.push('', `Week so far: ${stats.earnedTSS} of ${stats.totalTSS} planned TSS · ${stats.completedCount}/${stats.totalSessions} sessions done.`);
+  }
+
+  return lines.join('\n');
+}
+
+function handleWeekOverview(ctx: CoachContext, name: string): string {
+  const { weekWorkouts, today, completedRides } = ctx;
+
+  if (weekWorkouts.length === 0) {
+    return `${name}, your plan is loading — check the Planner tab or give it a moment.`;
+  }
+
+  const stats  = computeWeekStats(weekWorkouts, completedRides);
+  const sorted = [...weekWorkouts].sort((a, b) => a.date.localeCompare(b.date));
+  const lines: string[] = [`📅 THIS WEEK — ${name}`, ''];
+
+  for (const w of sorted) {
+    const isToday   = w.date === today;
+    const dayLabel  = new Date(w.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' });
+    const done      = completedRides.some(r => r.workoutId === w.id);
+    const icon      = done ? '✅' : isToday ? '👉' : w.date < today ? '·' : '○';
+    const sessionLabel = w.type === 'rest'
+      ? 'Rest'
+      : `${w.title}  ${w.durationMins} min · ${w.tss} TSS`;
+    lines.push(`${icon} ${dayLabel}  ${sessionLabel}`);
+  }
+
+  lines.push('', `Progress: ${stats.completedCount} of ${stats.totalSessions} sessions · ${stats.earnedTSS} of ${stats.totalTSS} TSS earned`);
+
+  if (stats.hardestRemaining) {
+    lines.push('', `Key session still to go: ${stats.hardestRemaining.title}`);
+    lines.push(stats.hardestRemaining.coachingObjective.split('.')[0] + '.');
+  } else if (stats.remainingCount === 0 && stats.totalSessions > 0) {
+    lines.push('', '🏆 You\'ve completed every session this week. Outstanding work.');
+  }
+
+  return lines.join('\n');
+}
+
+function handleWorkoutWhy(ctx: CoachContext, name: string): string {
+  const { todayWorkout, profile } = ctx;
+
+  if (!todayWorkout || todayWorkout.type === 'rest') {
+    return `Today is a rest day, ${name}. Rest is prescribed, not optional — it\'s when muscles rebuild and the aerobic system consolidates the gains from hard sessions. Skipping rest to "do more" is one of the most common training mistakes.`;
+  }
+
+  const { title, type, coachingObjective, coachNotes, tss, durationMins } = todayWorkout;
+  const goal     = profile?.goal ?? 'fitness';
+  const tssLabel = tss < 40 ? 'light' : tss < 80 ? 'moderate' : tss < 120 ? 'solid' : 'high';
+
+  return [
+    `🧭 WHY ${title.toUpperCase()}`,
+    '',
+    `Physiological purpose: ${coachingObjective}`,
+    '',
+    `For your ${goal} goal, this session is about ${goalRationale(goal, type)}`,
+    '',
+    `Coach's note: ${coachNotes}`,
+    '',
+    `At ${durationMins} min and ~${tss} TSS, this is a ${tssLabel}-load session. Every workout in your plan earns its place — this one is no different.`,
+  ].join('\n');
+}
+
+function handleSkipAdjust(ctx: CoachContext, name: string): string {
+  const { todayWorkout } = ctx;
+
+  if (!todayWorkout || todayWorkout.type === 'rest') {
+    return `Today is already a rest day, ${name} — you\'re all good!`;
+  }
+
+  const lines: string[] = [
+    `Life comes first, ${name}. Here\'s how to think about today\'s ${fmtWorkoutType(todayWorkout.type)}:`,
+    '',
+  ];
+
+  if (todayWorkout.type === 'recovery') {
+    lines.push('Today is a recovery ride — low stakes. Skipping it just means taking an extra rest day. Fitness cost: minimal.');
+  } else if (todayWorkout.type === 'endurance') {
+    lines.push(`Today is ${todayWorkout.durationMins} min of endurance (~${todayWorkout.tss} TSS). Even 30–40 min keeps the aerobic stimulus going. If that\'s not possible, one missed session won\'t derail your fitness — pick up the plan tomorrow.`);
+  } else {
+    lines.push(`Today is ${fmtWorkoutType(todayWorkout.type)} — a high-value session (${todayWorkout.durationMins} min · ~${todayWorkout.tss} TSS). These are the sessions that move the needle most.`);
+    lines.push('', 'If you can\'t ride today, try to shift it to the next open slot this week. If that\'s not possible — it\'s one session. Fitness is built over months, not lost in a day.');
+  }
+
+  lines.push('', 'Consistency over perfection, always.');
+  return lines.join('\n');
+}
+
+function handleFtpZones(ctx: CoachContext): string {
+  const ftpNum = sanitiseFTP(ctx.profile?.ftp);
+  const z1 = wattsForZone(ZONES[0], ftpNum);
+  const z2 = wattsForZone(ZONES[1], ftpNum);
+  const z3 = wattsForZone(ZONES[2], ftpNum);
+  const z4 = wattsForZone(ZONES[3], ftpNum);
+  const z5 = wattsForZone(ZONES[4], ftpNum);
+  return [
+    `⚡ YOUR TRAINING ZONES — FTP: ${ftpNum}w`,
+    '',
+    `Z1 Recovery:   ${z1.lo}–${z1.hi}w  — active recovery, flush the legs`,
+    `Z2 Endurance:  ${z2.lo}–${z2.hi}w  — aerobic base, the bulk of your training`,
+    `Z3 Tempo:      ${z3.lo}–${z3.hi}w  — comfortably hard, lactate threshold`,
+    `Z4 Threshold:  ${z4.lo}–${z4.hi}w  — FTP zone, where real fitness is forged`,
+    `Z5 VO2max:     ${z5.lo}–${z5.hi}w  — aerobic ceiling, short all-out intervals`,
+    '',
+    'To retest: 20-min warm-up, then hold the highest average power you can sustain for 20 minutes. Multiply by 0.95 = your new FTP. Update in Settings → Update Profile and I\'ll rebuild your plan immediately.',
+  ].join('\n');
+}
+
+// ── Coaching engine (replaces the old regex chatbot) ──────────────────────
+
+function coachReply(message: string, ctx: CoachContext): string {
+  const name = ctx.profile?.name?.split(' ')[0] ?? 'rider';
+  const m    = message.toLowerCase();
+
+  // ── Priority 1: Safety & wellbeing — always handled first, no plan context needed ──
+  if (matchIntent.stress(m))
+    return `${name}, I hear you. When life feels overwhelming, even getting on the bike — however briefly — can help. But I'd never push you to train through that. If you need to step back, step back. Riding should add to your life, not add pressure. What would feel manageable right now?`;
+
+  if (matchIntent.lowMotivation(m))
+    return `That feeling is completely normal, ${name} — every rider has weeks like this. You don't need to feel motivated to go; motivation often follows action. Try a short, easy ride with no goals. Just turn the pedals. If you still want to stop after 10 minutes, stop. No guilt.`;
+
+  if (matchIntent.mentalHealth(m) || matchIntent.mood(m))
+    return `Thank you for sharing that with me, ${name}. Cycling can be genuinely powerful for mental wellbeing — the rhythm, the fresh air, the sense of control. I'll keep your plan gentle on the hard days. You don't have to earn rest, and you never have to train when you're struggling. I'm always here.`;
+
+  if (matchIntent.cycle(m))
+    return `Your cycle is real training data, ${name}. In the follicular phase (week 1–2) you'll often feel stronger and recover faster — ideal for harder sessions. Around ovulation, energy peaks. In the luteal phase (week 3–4) and during your period, fatigue and lower perceived-effort threshold are both normal. The most important thing: listen to your body, not your ego.`;
+
+  if (matchIntent.injury(m))
+    return `Don't push through pain, ${name}. Sharp or localised pain means take the day off — rest is training, not failure. If it persists, please see a physio. Where does it hurt? I can help you think through whether to modify or take a full rest day.`;
+
+  // ── Priority 2: Plan-aware intents — use full CoachContext ────────────
+  if (matchIntent.preBriefing(m))    return handlePreRideBriefing(ctx, name);
+  if (matchIntent.postRide(m))       return handlePostRideDebrief(ctx, name, m);
+  if (matchIntent.fatigueIllness(m)) return handleFatigueIllness(ctx, name, m);
+  if (matchIntent.weekOverview(m))   return handleWeekOverview(ctx, name);
+  if (matchIntent.workoutWhy(m))     return handleWorkoutWhy(ctx, name);
+  if (matchIntent.skipAdjust(m))     return handleSkipAdjust(ctx, name);
+  if (matchIntent.greeting(m))       return handleGreeting(ctx, name);
+
+  // ── Priority 3: Knowledge & zone queries ──────────────────────────────
+  if (matchIntent.ftpZones(m))       return handleFtpZones(ctx);
+
+  if (matchIntent.zone2(m))
+    return `Zone 2 is the backbone of endurance fitness, ${name}. It builds mitochondrial density and fat oxidation — the aerobic base everything else sits on. Most riders go too hard on easy days and pay for it on hard days. Keep it genuinely easy: you should be able to hold a full conversation without effort.`;
+
+  if (matchIntent.nutrition(m)) {
+    const { todayWorkout } = ctx;
+    const lines = ['Fuelling right is as important as the training itself.'];
+    if (todayWorkout?.nutritionNotes) {
+      lines.push('', `For today\'s ${todayWorkout.title}: ${todayWorkout.nutritionNotes}`);
+    }
+    lines.push('', 'General rules: under 90 min you can often ride without mid-session fuel. Longer: 30–60 g carbs/hr. Post-ride: protein + carbs within 45 min for optimal recovery.');
+    return lines.join('\n');
+  }
+
+  if (matchIntent.sleep(m))
+    return `Sleep is the most powerful recovery tool you have, ${name}. 7–9 hours. If life is disrupting that, I'll reduce training load — tired muscles don't adapt well. Protect your sleep window like a training session.`;
+
+  if (matchIntent.cadence(m))
+    return `Cadence is a tool. Higher rpm (90–100) reduces muscular stress and improves cardiovascular efficiency. Lower (70–80) builds strength endurance. Your prescribed intervals include cadence targets — stick to them for the intended stimulus.`;
+
+  if (matchIntent.zwift(m))
+    return `${ctx.profile?.zwiftUser ? 'As a Zwift rider you know this: ' : ''}Indoor training is incredibly efficient — no coasting, no traffic, just the work. Calibrate your trainer regularly. Your FTP on file is ${sanitiseFTP(ctx.profile?.ftp)}w — make sure your Zwift FTP matches.`;
+
+  if (matchIntent.raceGoal(m)) {
+    const target = ctx.profile?.targetEvent;
+    return `${target ? `Your target is ${target}. ` : ''}Every session — even the easy ones — is building toward that goal. Endurance base, threshold work, recovery rides: they\'re all part of the same plan. Trust the structure and stay consistent.`;
+  }
+
+  if (matchIntent.weightBody(m))
+    return `Fuelling well on training days matters more than cutting back, ${name}. Prioritise protein, complex carbs around your rides, and plenty of vegetables. Body composition improves as fitness builds — fuel the work, and the rest follows naturally.`;
+
+  if (matchIntent.busy(m))
     return `You're doing a lot, ${name}. Your plan is built around your real life — not an idealised version of it. Short sessions still count. Imperfect consistency beats perfect inconsistency every time.`;
 
+  // ── Priority 4: Fallback — lightly plan-aware ─────────────────────────
+  const { todayWorkout } = ctx;
   const defaults = [
     `Consistency is the most underrated variable, ${name}. Show up for the easy days, give the hard days what you have, and let recovery do the rest. Fitness follows.`,
-    `Every session has a purpose — even the easy ones are building your engine. Trust the plan.`,
-    `I'm watching your training load closely. Keep communicating like this — the more context I have, the better I can tune your plan. How's your sleep been?`,
+    todayWorkout && todayWorkout.type !== 'rest'
+      ? `Looking at your plan, you have ${workoutOneLiner(todayWorkout)} today. Every session has a purpose — trust the structure.`
+      : 'Every session has a purpose — even the easy ones are building your engine. Trust the plan.',
+    `I'm tracking your training load closely, ${name}. Keep communicating — the more context I have, the better I can tune your plan. How's your sleep been lately?`,
     `${name}, you're building something real. Fitness isn't linear — there will be hard weeks and breakthrough weeks. Stay patient with the process.`,
-    `Remember why you started. Whether it's performance, wellbeing, or just time for yourself — it all counts. I'm here for all of it.`,
+    `Remember why you started, ${name}. Whether it's performance, wellbeing, or just time for yourself — it all counts. I'm here for all of it.`,
   ];
   return defaults[Math.floor(Math.random() * defaults.length)];
 }
@@ -1008,10 +1474,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
     replyTimerRef.current = setTimeout(() => {
       replyTimerRef.current = null;
+
+      // Assemble full CoachContext from current state at reply time
+      const today = new Date().toISOString().split('T')[0];
+      const todayDt = new Date();
+      todayDt.setHours(0, 0, 0, 0);
+      const thisMonday  = getMondayOfWeek(todayDt);
+      const nextMonday  = new Date(thisMonday);
+      nextMonday.setDate(thisMonday.getDate() + 7);
+      const mondayStr     = thisMonday.toISOString().split('T')[0];
+      const nextMondayStr = nextMonday.toISOString().split('T')[0];
+
+      const ctx: CoachContext = {
+        today,
+        profile,
+        todayWorkout: workouts.find(w => w.date === today) ?? null,
+        weekWorkouts:  workouts.filter(w => w.date >= mondayStr && w.date < nextMondayStr),
+        completedRides,
+        recentChat: withUser.slice(-8),
+      };
+
       const cid = `${Date.now()}${Math.random().toString(36).substr(2, 6)}`;
       const coachMsg: ChatMessage = {
         id: cid, role: 'coach',
-        content: coachReply(content, profile),
+        content: coachReply(content, ctx),
         timestamp: Date.now(),
       };
       // Move AsyncStorage write outside the state updater (safe pattern)

@@ -43,7 +43,7 @@ pLo inclusive, pHi exclusive. Z7 pHi is 9.99 as open-upper sentinel.
 
 - Local `mkInterval` and `tss()` removed; replaced with imports from ftpZones.
 - `generateWeekWorkouts` uses `sanitiseFTP(profile.ftp)` — not `parseInt || 200`.
-- `coachReply` now includes actual zone watt targets when FTP/zones keywords matched.
+- Full coaching engine (CoachContext) implemented — see coaching-engine.md.
 
 ## Onboarding flow (now 5 steps)
 
