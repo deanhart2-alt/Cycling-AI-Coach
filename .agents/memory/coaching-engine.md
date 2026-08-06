@@ -1,53 +1,60 @@
 ---
-name: Coaching engine module
-description: Architecture of the isolated coach/ module extracted from AppContext — handler types, public API, test setup, and extension points.
+name: Coaching Engine
+description: Architecture and intent map for the DAG Coach AI coaching engine — CoachContext, handler functions, intent detector, and sendMessage wiring.
 ---
 
-## Rule
-The coaching engine lives entirely in `artifacts/dag-coach/coach/`. AppContext contains NO coaching logic.
+## Location
 
-## Structure
-```
-coach/
-  types.ts          — CoachContext, WeekStats, Intent union, CoachHandler type
-  format.ts         — fmtWorkoutType, workoutOneLiner, goalRationale
-  analysis.ts       — computeWeekStats, nextPlannedSession (pure functions)
-  intents.ts        — matchIntent (named regex testers), detectIntent → Intent
-  context.ts        — buildCoachContext({ today, profile, workouts, completedRides, chatMessages })
-  index.ts          — getCoachReply(message, ctx): Promise<string>; HANDLERS registry
-  handlers/
-    safety.ts       — stress, lowMotivation, mentalHealth, cycle, injury
-    greeting.ts
-    preBriefing.ts
-    postRide.ts
-    fatigue.ts
-    weekOverview.ts
-    workoutWhy.ts
-    skipAdjust.ts
-    ftpZones.ts
-    knowledge.ts    — zone2, nutrition, sleep, cadence, zwift, race, weight, busy
-  __tests__/
-    fixtures.ts     — buildMockContext(), buildMockWorkout(), buildCompletedRide()
-    intents.test.ts
-    analysis.test.ts
-    handlers.test.ts
+All engine code is inlined in `artifacts/dag-coach/context/AppContext.tsx`.
+No separate file — kept in AppContext to avoid circular import with exported types.
+
+## CoachContext (assembled in sendMessage)
+
+```typescript
+interface CoachContext {
+  today: string;            // ISO 'YYYY-MM-DD'
+  profile: RiderProfile | null;
+  todayWorkout: Workout | null;
+  weekWorkouts: Workout[];  // Mon–Sun of current week only
+  completedRides: CompletedRide[];
+  recentChat: ChatMessage[]; // last 8 messages
+}
 ```
 
-## CoachHandler type
-`(ctx: CoachContext, message: string) => string`
+`sendMessage` assembles CoachContext using `getMondayOfWeek` (already at module scope), then calls `coachReply(content, ctx)` inside the 1,200 ms deferred callback. `withUser` (chat with user msg appended) is captured for `recentChat` before the timeout fires.
 
-To replace ANY handler with an LLM call, change just the function body in `handlers/` and register in `HANDLERS` in `coach/index.ts`. No other code changes needed.
+## Intent priority order (in coachReply)
 
-## Why
-AppContext was 1,556 lines with the coaching engine fully inline. Extraction isolates concerns, enables unit testing without React Native, and creates a clean LLM upgrade path where each handler is independently swappable.
+1. Safety/wellbeing — stress, lowMotivation, mentalHealth/mood, cycle, injury → always first, no plan needed
+2. Plan-aware — preBriefing, postRide, fatigueIllness, weekOverview, workoutWhy, skipAdjust, greeting
+3. Knowledge — ftpZones, zone2, nutrition, sleep, cadence, zwift, raceGoal, weightBody, busy
+4. Fallback pool (5 responses, lightly plan-aware via todayWorkout)
 
-## How to apply
-- New coaching behaviours: add a handler file in `coach/handlers/`, add an `Intent` variant to `types.ts`, add a matcher to `intents.ts`, register in `HANDLERS` in `index.ts`.
-- Tests: `pnpm --filter @workspace/dag-coach run test` — jest 29.x with ts-jest, node environment, no React/Native deps needed.
+## Handler summary
 
-## Key rules
-- `zone2` must be checked BEFORE `ftpZones` in detectIntent — "zone 2" matches `zone \d` in ftpZones regex.
-- Domain types (RiderProfile, Workout, etc.) live in `types/training.ts`; AppContext re-exports them for backward compat.
-- `getMondayOfWeek` lives in `utils/dates.ts`; imported by both AppContext plan engine and coach/context.ts.
-- `buildCoachContext` and `getCoachReply` imported in AppContext; `sendMessage` uses `async setTimeout` callback to support async handlers.
-- Metro config excludes istanbul-lib-source-maps temp dirs (ENOENT watch error after jest install).
+| Handler | Key data used |
+|---|---|
+| handleGreeting | todayWorkout title/type |
+| handlePreRideBriefing | title, type, durationMins, tss, warmup, intervals, cooldown, coachingObjective, nutritionNotes |
+| handlePostRideDebrief | todayWorkout, recoveryAdvice, next session from weekWorkouts, feeling sentiment from message |
+| handleFatigueIllness | todayWorkout type → specific swap rec; computeWeekStats for TSS load context |
+| handleWeekOverview | weekWorkouts sorted Mon–Sun, completedRides IDs, computeWeekStats |
+| handleWorkoutWhy | coachingObjective, coachNotes, goalRationale(goal, type), tss label |
+| handleSkipAdjust | todayWorkout type + TSS, tiered advice by session importance |
+| handleFtpZones | sanitiseFTP(profile.ftp), wattsForZone for Z1–Z5 |
+
+## Helper functions
+
+- `fmtWorkoutType(type)` — human label for WorkoutType
+- `workoutOneLiner(w)` — "Title (X min · ~Y TSS)"
+- `nextPlannedSession(weekWorkouts, today)` — next non-rest session after today
+- `goalRationale(goal, type)` — goal-specific rationale phrase, 7 goals × 5 types map
+- `computeWeekStats(weekWorkouts, completedRides)` → `{ totalSessions, completedCount, remainingCount, totalTSS, earnedTSS, hardestRemaining }`
+- `matchIntent` — object of (m: string) => boolean detectors for all intents
+
+## Key constraints
+
+- `weekWorkouts` only covers Mon–Sun of the CURRENT week. Next week's sessions are not visible to the coach for "preview tomorrow" if today is Sun.
+- `recentChat` is the last 8 messages — used for light context continuity but the engine does NOT parse prior chat content programmatically.
+- No external API calls — entirely local rule-based engine.
+- All safety handlers (stress, mental health, injury, cycle) return immediately without plan context; this is intentional.
