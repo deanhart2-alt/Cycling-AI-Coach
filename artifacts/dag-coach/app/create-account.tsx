@@ -173,7 +173,7 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     input: {
       backgroundColor: colors.card,
       color: colors.foreground,
-      borderRadius: D.radius.md,
+      borderRadius: D.radius.sm,
       paddingHorizontal: 16,
       paddingVertical: 16,
       fontSize: 16,
@@ -190,7 +190,7 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
     },
     btn: {
       backgroundColor: colors.primary,
-      borderRadius: D.radius.lg,
+      borderRadius: D.radius.md,
       paddingVertical: 18,
       alignItems: 'center',
       marginTop: 4,

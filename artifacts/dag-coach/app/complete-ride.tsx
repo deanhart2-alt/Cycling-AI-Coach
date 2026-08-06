@@ -155,7 +155,7 @@ function makeStyles(c: any) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: c.background },
     content: {
-      paddingHorizontal: 20,
+      paddingHorizontal: D.cardPad,
       paddingTop: 28,
       paddingBottom: Platform.OS === 'web' ? 40 : 28,
     },
@@ -166,7 +166,7 @@ function makeStyles(c: any) {
     emptyTitle: { fontSize: 20, fontWeight: '600' as const, color: c.foreground, fontFamily: 'Inter_600SemiBold' },
     emptySub: { fontSize: 14, color: c.mutedForeground, textAlign: 'center' as const, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },
     backBtn: {
-      marginTop: 8, backgroundColor: c.card, borderRadius: D.radius.md, paddingVertical: 12,
+      marginTop: 8, backgroundColor: c.card, borderRadius: D.radius.sm, paddingVertical: 12,
       paddingHorizontal: 24, borderWidth: 1, borderColor: c.border,
     },
     backBtnText: { fontSize: 15, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
@@ -180,7 +180,7 @@ function makeStyles(c: any) {
     feelingList: { gap: 10, marginBottom: 32 },
     feelingCard: {
       flexDirection: 'row', alignItems: 'center', gap: 14,
-      backgroundColor: c.card, borderRadius: D.radius.lg, padding: 16,
+      backgroundColor: c.card, borderRadius: D.radius.md, padding: 16,
       borderWidth: 1, borderColor: c.border,
     },
     feelingCardSelected: { borderColor: c.primary, backgroundColor: c.primary + '0D' },
@@ -194,7 +194,7 @@ function makeStyles(c: any) {
     feelingLabelSelected: { color: c.primary },
     feelingDesc: { fontSize: 12, color: c.mutedForeground, fontFamily: 'Inter_400Regular', marginTop: 2, lineHeight: D.bodyLine },
     notesInput: {
-      backgroundColor: c.card, color: c.foreground, borderRadius: D.radius.lg,
+      backgroundColor: c.card, color: c.foreground, borderRadius: D.radius.md,
       padding: 16, fontSize: 15, borderWidth: 1, borderColor: c.border,
       fontFamily: 'Inter_400Regular', minHeight: 100,
     },

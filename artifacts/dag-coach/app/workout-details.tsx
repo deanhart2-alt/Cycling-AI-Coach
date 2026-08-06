@@ -249,10 +249,10 @@ function makeStyles(c: any) {
     },
     summaryDivider: { width: 1, backgroundColor: c.border },
 
-    // Export button — radius unified to D.radius.lg
+    // Export button — radius unified to D.radius.md (14)
     exportBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-      backgroundColor: c.primary, borderRadius: D.radius.lg, paddingVertical: 14, paddingHorizontal: 20,
+      backgroundColor: c.primary, borderRadius: D.radius.md, paddingVertical: 14, paddingHorizontal: 20,
       marginBottom: 20,
     },
     exportBtnSuccess: { backgroundColor: c.card, borderWidth: 1, borderColor: c.success + '66' },
@@ -301,7 +301,7 @@ function makeStyles(c: any) {
 
     nutritionCard: {
       flexDirection: 'row', gap: 12, backgroundColor: c.card,
-      borderRadius: D.radius.lg, padding: D.cardPad, borderWidth: 1, borderColor: c.border,
+      borderRadius: D.radius.md, padding: D.cardPad, borderWidth: 1, borderColor: c.border,
       marginBottom: 16,
     },
     nutritionText: { flex: 1, fontSize: 13, color: c.foreground, fontFamily: 'Inter_400Regular', lineHeight: D.bodyLine },

@@ -165,17 +165,17 @@ function makeStyles(c: any) {
     title: { fontSize: 26, fontWeight: '700' as const, color: c.foreground, fontFamily: 'Inter_700Bold', marginBottom: 16 },
     doneBanner: {
       flexDirection: 'row', alignItems: 'center', gap: 8,
-      backgroundColor: c.success + '18', borderRadius: D.radius.md,
+      backgroundColor: c.success + '18', borderRadius: D.radius.sm,
       padding: 12, marginBottom: 16,
     },
     doneBannerText: { fontSize: 14, color: c.success, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
     statsCard: {
       flexDirection: 'row', backgroundColor: c.card,
-      borderRadius: D.radius.lg, borderWidth: 1, borderColor: c.border, marginBottom: 16,
+      borderRadius: D.radius.md, borderWidth: 1, borderColor: c.border, marginBottom: 16,
     },
     statDivider: { width: 1, backgroundColor: c.border },
     notesCard: {
-      backgroundColor: c.card, borderRadius: D.radius.lg, padding: 20,
+      backgroundColor: c.card, borderRadius: D.radius.md, padding: 20,
       borderWidth: 1, borderColor: c.border, marginBottom: 12,
     },
     notesHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
@@ -183,7 +183,7 @@ function makeStyles(c: any) {
     notesText: { fontSize: 14, color: c.foreground, lineHeight: D.bodyLine, fontFamily: 'Inter_400Regular' },
     detailsBtn: {
       flexDirection: 'row', alignItems: 'center', backgroundColor: c.card,
-      borderRadius: D.radius.lg, padding: D.cardPad, gap: 12, borderWidth: 1, borderColor: c.border, marginBottom: 12,
+      borderRadius: D.radius.md, padding: D.cardPad, gap: 12, borderWidth: 1, borderColor: c.border, marginBottom: 12,
     },
     detailsBtnText: { flex: 1, fontSize: 15, color: c.foreground, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },
     completeBtn: {
@@ -193,7 +193,7 @@ function makeStyles(c: any) {
     completeBtnText: { fontSize: 16, fontWeight: '600' as const, color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' },
     completedStub: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-      gap: 8, paddingVertical: 16, borderRadius: D.radius.lg,
+      gap: 8, paddingVertical: 16, borderRadius: D.radius.md,
       borderWidth: 1, borderColor: c.success + '44', backgroundColor: c.success + '11', marginTop: 4,
     },
     completedStubText: { fontSize: 15, color: c.success, fontFamily: 'Inter_500Medium', fontWeight: '500' as const },

@@ -745,11 +745,11 @@ function makeStyles(c: any, insets: any) {
       paddingBottom: 24,
     },
     stepHeading: {
-      fontSize: 30,
+      fontSize: 28,
       fontWeight: '700' as const,
       color: c.foreground,
       fontFamily: 'Inter_700Bold',
-      lineHeight: 38,
+      lineHeight: 36,
       marginBottom: 10,
     },
     stepSub: {
@@ -767,7 +767,7 @@ function makeStyles(c: any, insets: any) {
     // ── Shared button ──────────────────────────────────────────────────
     primaryBtn: {
       backgroundColor: c.primary,
-      borderRadius: 16,
+      borderRadius: 14,
       paddingVertical: 18,
       alignItems: 'center' as const,
     },
@@ -804,7 +804,7 @@ function makeStyles(c: any, insets: any) {
       flexDirection: 'row' as const,
       alignItems: 'center' as const,
       backgroundColor: c.card,
-      borderRadius: 16,
+      borderRadius: 14,
       padding: 16,
       gap: 14,
       borderWidth: 1.5,

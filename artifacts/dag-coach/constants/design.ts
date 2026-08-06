@@ -10,9 +10,9 @@ export const D = {
   /** Border radius scale */
   radius: {
     xs:   6,   // type badges, small chips
-    sm:   10,  // icon boxes, minor UI
-    md:   12,  // inputs, minor cards
-    lg:   16,  // primary cards, day cards
+    sm:   12,  // inputs, minor banners
+    md:   14,  // cards, buttons
+    lg:   16,  // large overlays, section containers
     xl:   20,  // hero cards, gradient cards
     full: 999, // pills, avatars
   },
@@ -36,7 +36,7 @@ export const D = {
   },
 
   /** Standard stat row paddingVertical */
-  statRowPad: 18,
+  statRowPad: 16,
 } as const;
 
 /** DAG Coach gradient — use ONLY for the single hero element on each screen */

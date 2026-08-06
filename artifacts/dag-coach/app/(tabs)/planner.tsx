@@ -269,7 +269,7 @@ const s = StyleSheet.create({
   },
 
   // Locked card
-  lockedCard: { opacity: 0.4 },
+  lockedCard: { opacity: 0.5 },
 
   // Empty state
   emptyState: {

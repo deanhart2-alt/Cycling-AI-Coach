@@ -20,6 +20,7 @@ import {
 import * as Haptics from 'expo-haptics';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { T } from '@/constants/theme';
+import { D } from '@/constants/design';
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets();
@@ -172,7 +173,7 @@ const s = StyleSheet.create({
     color:        T.colors.textMuted,
     marginTop:    T.space.xs,
     marginBottom: T.space.xl,
-    lineHeight:   22,
+    lineHeight:   20,
   },
 
   form:  { gap: T.space.md },
@@ -187,7 +188,7 @@ const s = StyleSheet.create({
   input: {
     backgroundColor:   T.colors.surface,
     color:             T.colors.white,
-    borderRadius:      T.radius.md,
+    borderRadius:      D.radius.sm,
     paddingHorizontal: T.space.md,
     paddingVertical:   T.space.md,
     fontSize:          16,

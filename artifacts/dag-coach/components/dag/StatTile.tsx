@@ -26,7 +26,7 @@ const s = StyleSheet.create({
     flex:              1,
     backgroundColor:   T.colors.surface,
     borderRadius:      T.radius.lg,
-    paddingVertical:   T.space.lg,
+    paddingVertical:   16,
     paddingHorizontal: T.space.sm,
     alignItems:        'center',
     shadowColor:       T.shadow.card.shadowColor,
