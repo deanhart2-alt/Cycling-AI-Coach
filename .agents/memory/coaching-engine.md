@@ -36,7 +36,7 @@ interface CoachContext {
 |---|---|
 | handleGreeting | todayWorkout title/type |
 | handlePreRideBriefing | title, type, durationMins, tss, warmup, intervals, cooldown, coachingObjective, nutritionNotes |
-| handlePostRideDebrief | todayWorkout, recoveryAdvice, next session from weekWorkouts, feeling sentiment from message |
+| handlePostRideDebrief | todayWorkout, completedRides (today's rpe + structuredFeeling), detectFatiguePattern on week rides, keyword fallback when no structured data |
 | handleFatigueIllness | todayWorkout type → specific swap rec; computeWeekStats for TSS load context |
 | handleWeekOverview | weekWorkouts sorted Mon–Sun, completedRides IDs, computeWeekStats |
 | handleWorkoutWhy | coachingObjective, coachNotes, goalRationale(goal, type), tss label |
@@ -51,6 +51,15 @@ interface CoachContext {
 - `goalRationale(goal, type)` — goal-specific rationale phrase, 7 goals × 5 types map
 - `computeWeekStats(weekWorkouts, completedRides)` → `{ totalSessions, completedCount, remainingCount, totalTSS, earnedTSS, hardestRemaining }`
 - `matchIntent` — object of (m: string) => boolean detectors for all intents
+
+## Post-ride feedback data model (added Aug 2026)
+
+`CompletedRide` now has two optional fields (backward-compatible, undefined on old rides):
+- `rpe?: number` — 1–10 effort rating
+- `structuredFeeling?: string` — one of: `excellent | good | as_expected | hard | exhausted | pain`
+
+Pure interpretation logic lives in `utils/feedbackInterpreter.ts` (no React imports) — unit tested with Jest + ts-jest.
+`handlePostRideDebrief` reads stored ride data first; falls back to keyword parsing of the chat message when no structured data is present. `pain` feeling returns a safety-only response with no further coaching content.
 
 ## Key constraints
 

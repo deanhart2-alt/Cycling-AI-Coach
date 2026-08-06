@@ -10,6 +10,11 @@ import {
   wattsForZone,
   ZONES,
 } from '../constants/ftpZones';
+import {
+  interpretRPE,
+  interpretStructuredFeeling,
+  detectFatiguePattern,
+} from '../utils/feedbackInterpreter';
 // getSiteUrl imported lazily to avoid circular dep issues at module init time
 
 // ── Types ─────────────────────────────────────────────────────────────────
@@ -83,8 +88,13 @@ export interface Workout {
 export interface CompletedRide {
   workoutId: string;
   date: string;
+  /** Legacy free-text feeling kept for backward compat */
   feeling: string;
   notes: string;
+  /** RPE 1–10; undefined on rides logged before this feature */
+  rpe?: number;
+  /** Structured feeling key; undefined on rides logged before this feature */
+  structuredFeeling?: string;
 }
 
 export interface ChatMessage {
@@ -108,7 +118,7 @@ interface AppContextType {
   deleteAccount: () => Promise<void>;
   clearPasswordRecovery: () => void;
   saveProfile: (profile: RiderProfile) => Promise<void>;
-  completeRide: (workoutId: string, feeling: string, notes: string) => Promise<void>;
+  completeRide: (workoutId: string, feeling: string, notes: string, rpe: number, structuredFeeling: string) => Promise<void>;
   sendMessage: (content: string) => Promise<void>;
   isRideCompleted: (workoutId: string) => boolean;
   getWorkoutForDate: (date: string) => Workout | undefined;
@@ -905,19 +915,43 @@ function handlePreRideBriefing(ctx: CoachContext, name: string): string {
 }
 
 function handlePostRideDebrief(ctx: CoachContext, name: string, m: string): string {
-  const { todayWorkout, weekWorkouts, today } = ctx;
+  const { todayWorkout, weekWorkouts, today, completedRides } = ctx;
 
-  const feltHard  = /hard|tough|struggled|brutal|difficult|heavy/.test(m);
-  const feltGood  = /great|good|loved|amazing|strong|felt (?:strong|great|good)|enjoyed|fantastic/.test(m);
-  const feltEasy  = /easy|felt easy|too easy|comfortable|cruised/.test(m);
-  const feltTired = /tired|fatigue|exhausted/.test(m);
+  // ── Pull structured data from today's logged ride ─────────────────────
+  const todayRide = completedRides.find(r => r.date === today);
+  const sf  = todayRide?.structuredFeeling;  // may be undefined for legacy rides
+  const rpe = todayRide?.rpe;                // may be undefined for legacy rides
+
+  // Safety: pain feeling always takes priority — no further coaching content
+  if (sf === 'pain') {
+    return [
+      `Thanks for flagging that, ${name}.`,
+      '',
+      interpretStructuredFeeling('pain', todayWorkout?.type ?? ''),
+    ].join('\n');
+  }
+
+  // ── Keyword fallback for when no structured data is stored ────────────
+  const feltHard  = !sf && /hard|tough|struggled|brutal|difficult|heavy/.test(m);
+  const feltGood  = !sf && /great|good|loved|amazing|strong|felt (?:strong|great|good)|enjoyed|fantastic/.test(m);
+  const feltEasy  = !sf && /easy|felt easy|too easy|comfortable|cruised/.test(m);
+  const feltTired = !sf && /tired|fatigue|exhausted/.test(m);
 
   const lines: string[] = [`Well done for getting it done, ${name}! 💪`];
 
   if (todayWorkout && todayWorkout.type !== 'rest') {
     lines.push('', `You completed: ${workoutOneLiner(todayWorkout)}`, '');
 
-    if (feltHard) {
+    // RPE line — only when structured data is available
+    if (rpe !== undefined) {
+      const { label, advice } = interpretRPE(rpe);
+      lines.push(`RPE ${rpe}/10 — ${label}. ${advice}`);
+    }
+
+    // Feeling interpretation — structured data first, keyword fallback second
+    if (sf) {
+      lines.push('', interpretStructuredFeeling(sf, todayWorkout.type));
+    } else if (feltHard) {
       if (todayWorkout.type === 'threshold' || todayWorkout.type === 'vo2max') {
         lines.push('That\'s exactly how it should feel. Threshold and VO2max sessions are meant to be hard — the discomfort is the adaptation signal. Well done for pushing through.');
       } else if (todayWorkout.type === 'tempo') {
@@ -943,8 +977,21 @@ function handlePostRideDebrief(ctx: CoachContext, name: string, m: string): stri
       lines.push('Post-ride fatigue is normal, especially after harder sessions. If it\'s still there tomorrow morning, I\'d dial back the next session.');
     }
 
+    // Rider notes from the log
+    if (todayRide?.notes) {
+      lines.push('', `📝 Your note: "${todayRide.notes}"`);
+    }
+
     if (todayWorkout.recoveryAdvice) {
       lines.push('', `🔄 Recovery: ${todayWorkout.recoveryAdvice}`);
+    }
+
+    // Fatigue pattern — scan completed rides for this week's workouts
+    const weekWorkoutIds = new Set(weekWorkouts.map(w => w.id));
+    const weekRides = completedRides.filter(r => weekWorkoutIds.has(r.workoutId));
+    const fatigue = detectFatiguePattern(weekRides);
+    if (fatigue.fatigued) {
+      lines.push('', `⚠️ Pattern this week: ${fatigue.reason} Consider adding a rest day or scaling back intensity.`);
     }
 
     const next = nextPlannedSession(weekWorkouts, today);
@@ -1446,10 +1493,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return completedRides.some(r => r.workoutId === workoutId);
   }
 
-  async function completeRide(workoutId: string, feeling: string, notes: string) {
+  async function completeRide(
+    workoutId: string,
+    feeling: string,
+    notes: string,
+    rpe: number,
+    structuredFeeling: string,
+  ) {
     if (!user) return;
     const ride: CompletedRide = {
-      workoutId, feeling, notes,
+      workoutId, feeling, notes, rpe, structuredFeeling,
       date: new Date().toISOString().split('T')[0],
     };
     const updated = [...completedRides, ride];
