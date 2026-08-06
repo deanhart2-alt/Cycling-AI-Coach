@@ -3,20 +3,23 @@
  *
  * Layout architecture (critical for mobile):
  *   Root View (flex: 1)
- *     ├── Header  — outside KAV, always visible, never lifted by keyboard
- *     └── KeyboardAvoidingView (flex: 1)
- *           ├── Message list / empty state  — flex: 1, scrollable
- *           └── Composer row  — sits at bottom of KAV with tab-bar clearance
+ *     ├── Header  (onLayout → headerH)  — outside KAV, never lifted by keyboard
+ *     └── KeyboardAvoidingView (flex: 1, behavior='padding', offset=headerH)
+ *           ├── FlatList (flex:1, paddingBottom=composerH so last msg clears composer)
+ *           └── Composer (onLayout → composerH)
  *
- * Tab bar is position:absolute — TAB_BODY_HEIGHT + insets.bottom + 8 clears it.
- * On iOS (behavior='padding') KAV adds keyboard height → composer rises above keyboard.
- * On Android (behavior='height') KAV shrinks → messages compress, composer stays at top of keyboard.
+ * Composer bottom padding:
+ *   Keyboard CLOSED → insets.bottom + TAB_BODY_HEIGHT + 8   (clears absolute tab bar)
+ *   Keyboard OPEN   → insets.bottom + 4                      (keyboard already above tab bar)
+ *
+ * Uses react-native-keyboard-controller's KeyboardAvoidingView for reliable
+ * cross-platform behaviour — it uses native keyboard animation frames rather
+ * than Android's windowSoftInputMode resize hack, preventing double-adjustment.
  *
  * Colours (no red / crimson / maroon anywhere):
  *   Coach avatar  → T.colors.gradient  (#FF008C → #FF7A00 → #FFD400)
  *   Coach bubble  → #111111 surface + T.colors.orange left-accent bar
- *   User bubble   → T.colors.orange  (#FF7A00) — orange is unambiguously brand, never reddish
- *   Accent strip  → T.colors.orange solid  (removes any pinkish gradient stop)
+ *   User bubble   → T.colors.orange  (#FF7A00) — orange is unambiguously brand
  *   Send (active) → T.colors.gradient
  *   Send (idle)   → #1A1A1A
  *   Input field   → #111111 bg + T.colors.orange border
@@ -24,8 +27,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, FlatList,
-  KeyboardAvoidingView, Platform, StyleSheet, ActivityIndicator,
+  Platform, StyleSheet, ActivityIndicator, Keyboard,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -39,8 +43,25 @@ import { T } from '@/constants/theme';
 import { CoachBubble, StatusBadge } from '@/components/dag';
 
 // Tab bar body height (excluding safe-area inset).
-// Keeps the composer above the tab bar when the keyboard is closed.
+// Keeps the composer above the absolute-positioned tab bar when keyboard is closed.
 const TAB_BODY_HEIGHT = Platform.select({ ios: 49, android: 56, default: 49 })!;
+
+// ── Hook: real keyboard height, cross-platform ────────────────────────────────
+
+function useKeyboardHeight(): number {
+  const [kbH, setKbH] = useState(0);
+  useEffect(() => {
+    // 'Will' events on iOS give the height before animation so the UI moves in sync.
+    // 'Did' events on Android fire after the keyboard is fully shown.
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const s1 = Keyboard.addListener(showEvent, e => setKbH(e.endCoordinates.height));
+    const s2 = Keyboard.addListener(hideEvent, () => setKbH(0));
+    // Web: keyboard events don't fire, kbH stays 0 (correct — browser handles scroll)
+    return () => { s1.remove(); s2.remove(); };
+  }, []);
+  return kbH;
+}
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
@@ -54,6 +75,21 @@ export default function ChatScreen() {
   const [text, setText]   = useState('');
   const listRef           = useRef<FlatList<ChatMessage>>(null);
   const inputRef          = useRef<TextInput>(null);
+
+  // Layout measurements — used to set KAV offset and list padding dynamically
+  const [headerH,   setHeaderH]   = useState(0);   // header height for KAV offset
+  const [composerH, setComposerH] = useState(80);  // composer height for list padding
+
+  // Real keyboard height — 0 when hidden, > 0 when visible
+  const kbHeight = useKeyboardHeight();
+  const kbOpen   = kbHeight > 0;
+
+  // Bottom padding on the composer view:
+  //   • Keyboard OPEN:   insets.bottom + 4   → keyboard sits above the tab bar, no extra gap
+  //   • Keyboard CLOSED: insets.bottom + TAB_BODY_HEIGHT + 8  → clear absolute tab bar
+  const composerPaddingBottom = kbOpen
+    ? insets.bottom + 4
+    : insets.bottom + TAB_BODY_HEIGHT + 8;
 
   // Scroll to bottom when new messages arrive
   useEffect(() => {
@@ -71,15 +107,15 @@ export default function ChatScreen() {
 
   if (!fontsLoaded) return null;
 
-  // Composer bottom clearance: safe-area + tab bar body + 8pt gap
-  const composerBottom = insets.bottom + TAB_BODY_HEIGHT + 8;
-
   return (
-    // Root is a plain View — not KAV — so the header never lifts with the keyboard
+    // Root: plain View so the header is never lifted by the keyboard
     <View style={[s.root, { backgroundColor: T.colors.background }]}>
 
       {/* ── Header — always visible, unaffected by keyboard ─────────────── */}
-      <View style={[s.header, { paddingTop: insets.top + 12 }]}>
+      <View
+        style={[s.header, { paddingTop: insets.top + 12 }]}
+        onLayout={e => setHeaderH(e.nativeEvent.layout.height)}
+      >
         <LinearGradient
           colors={T.colors.gradient as [string, string, ...string[]]}
           locations={T.colors.gradientLocations}
@@ -96,10 +132,21 @@ export default function ChatScreen() {
       </View>
 
       {/* ── KAV: messages + composer only ───────────────────────────────── */}
+      {/*
+        behavior='padding': KAV adds paddingBottom equal to keyboard height,
+        pushing content (list + composer) up as a unit.
+
+        keyboardVerticalOffset=headerH: tells KAV how far its top sits from
+        the screen top, so it calculates the correct padding amount.
+
+        react-native-keyboard-controller's KAV uses native keyboard animation
+        frames on both iOS and Android, avoiding the Android adjustResize
+        double-adjustment issue seen with the built-in KAV + behavior='height'.
+      */}
       <KeyboardAvoidingView
         style={s.kavFill}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={0}
+        behavior="padding"
+        keyboardVerticalOffset={headerH}
       >
 
         {/* ── Message area ─────────────────────────────────────────────── */}
@@ -124,13 +171,15 @@ export default function ChatScreen() {
 
         ) : (
 
-          /* Message list — flex:1 fills KAV above composer */
+          /* Message list
+             paddingBottom = composerH ensures the last message is never hidden
+             behind the composer bar, even at the very bottom of the scroll.  */
           <FlatList
             ref={listRef}
             data={messages}
             keyExtractor={m => m.id}
             style={s.listFill}
-            contentContainerStyle={s.listContent}
+            contentContainerStyle={[s.listContent, { paddingBottom: composerH }]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => (
@@ -167,8 +216,17 @@ export default function ChatScreen() {
         )}
 
         {/* ── Composer — anchored to bottom of KAV ─────────────────────── */}
-        <View style={[s.composer, { paddingBottom: composerBottom }]}>
-          {/* Thin orange separator line above composer */}
+        {/*
+          onLayout captures the full composer height (including paddingBottom)
+          so the list can reserve exactly that much space at its bottom.
+          paddingBottom switches between tab-bar clearance and safe-area-only
+          depending on whether the keyboard is currently open.
+        */}
+        <View
+          style={[s.composer, { paddingBottom: composerPaddingBottom }]}
+          onLayout={e => setComposerH(e.nativeEvent.layout.height)}
+        >
+          {/* Thin separator line above composer */}
           <View style={s.composerSep} />
 
           <View style={s.composerInner}>
@@ -295,8 +353,9 @@ const s = StyleSheet.create({
   // ── Message list ────────────────────────────────────────────────────────────
   listFill: { flex: 1 },
   listContent: {
-    paddingTop:    12,
-    paddingBottom: 8,
+    paddingTop: 12,
+    // paddingBottom is set dynamically to composerH (measured via onLayout)
+    // so the last message is always fully visible above the composer bar.
   },
 
   // ── Typing indicator — orange accent, no pink/reddish gradient ─────────────
@@ -344,6 +403,7 @@ const s = StyleSheet.create({
   // ── Composer ────────────────────────────────────────────────────────────────
   composer: {
     backgroundColor: T.colors.background,
+    // paddingBottom is set dynamically in JSX (composerPaddingBottom)
   },
   // Hairline separator above composer so it reads as a fixed bar
   composerSep: {
@@ -356,6 +416,7 @@ const s = StyleSheet.create({
     alignItems:        'flex-end',
     gap:               8,
     paddingHorizontal: T.space.lg,
+    // No paddingBottom here — handled by parent composer view
   },
 
   // Charcoal input field with orange border — #111111 background, T.colors.orange border
