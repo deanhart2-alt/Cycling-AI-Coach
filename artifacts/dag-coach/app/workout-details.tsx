@@ -10,6 +10,7 @@ import { useApp, WorkoutInterval } from '@/context/AppContext';
 import colors from '@/constants/colors';
 import { exportZwoFile } from '@/utils/zwoExport';
 import { D } from '@/constants/design';
+import { zoneForPower } from '@/constants/ftpZones';
 
 function formatDuration(mins: number): string {
   if (mins === 0) return '–';
@@ -19,24 +20,22 @@ function formatDuration(mins: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}min`;
 }
 
+/** Return the zone colour for an interval using the canonical Coggan zone engine. */
 function intervalColor(isRecovery: boolean, wattsMax: number, ftp: number): string {
   if (isRecovery) return colors.zones.recovery;
-  const pct = ftp > 0 ? wattsMax / ftp : 0;
-  if (pct < 0.55) return colors.zones.recovery;
-  if (pct < 0.75) return colors.zones.endurance;
-  if (pct < 0.90) return colors.zones.tempo;
-  if (pct < 1.05) return colors.zones.threshold;
-  return colors.zones.vo2max;
+  const zone = zoneForPower(wattsMax, ftp);
+  if (zone.number <= 1) return colors.zones.recovery;
+  if (zone.number === 2) return colors.zones.endurance;
+  if (zone.number === 3) return colors.zones.tempo;
+  if (zone.number === 4) return colors.zones.threshold;
+  return colors.zones.vo2max; // Z5, Z6, Z7
 }
 
+/** Return the zone label (e.g. "Z4") for an interval using the canonical zone engine. */
 function zoneName(isRecovery: boolean, wattsMax: number, ftp: number): string {
   if (isRecovery) return 'Recovery';
-  const pct = ftp > 0 ? wattsMax / ftp : 0;
-  if (pct < 0.55) return 'Z1';
-  if (pct < 0.75) return 'Z2';
-  if (pct < 0.90) return 'Z3';
-  if (pct < 1.05) return 'Z4';
-  return 'Z5';
+  const zone = zoneForPower(wattsMax, ftp);
+  return `Z${zone.number}`;
 }
 
 export default function WorkoutDetailsScreen() {

@@ -3,6 +3,13 @@ import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import {
+  mkInterval,
+  calcTSS,
+  sanitiseFTP,
+  wattsForZone,
+  ZONES,
+} from '../constants/ftpZones';
 // getSiteUrl imported lazily to avoid circular dep issues at module init time
 
 // ── Types ─────────────────────────────────────────────────────────────────
@@ -108,35 +115,6 @@ interface AppContextType {
 }
 
 const AppContext = createContext<AppContextType | null>(null);
-
-// ── Zone helpers ──────────────────────────────────────────────────────────
-
-function mkInterval(
-  label: string,
-  durationMins: number,
-  ftp: number,
-  pMin: number,
-  pMax: number,
-  cadMin: number,
-  cadMax: number,
-  isRecovery: boolean,
-  description: string
-): WorkoutInterval {
-  return {
-    label,
-    durationMins,
-    wattsMin: Math.round(ftp * pMin),
-    wattsMax: Math.round(ftp * pMax),
-    cadenceMin: cadMin,
-    cadenceMax: cadMax,
-    isRecovery,
-    description,
-  };
-}
-
-function tss(mins: number, IF: number): number {
-  return Math.round((mins / 60) * IF * IF * 100);
-}
 
 // ── Goal configuration ────────────────────────────────────────────────────
 // Each entry drives session selection, duration scaling, zone gentleness,
@@ -351,7 +329,7 @@ function buildWorkout(
       const pHiW  = Math.round(ftp * 0.55);
       return {
         id, date, title, type,
-        durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
+        durationMins: dur, tss: calcTSS(dur, IF), estimatedIF: IF,
         coachNotes: coachWhy ||
           'Genuinely easy — lower than you think you need. This clears fatigue and primes you for the next session.',
         coachingObjective, recoveryAdvice,
@@ -387,7 +365,7 @@ function buildWorkout(
         : `${zoneLabel} — ${Math.round(pLo*100)}–${Math.round(pHi*100)}% FTP (${pLoW}–${pHiW}w). Comfortably sustainable — full sentences without pausing. Resist the urge to push harder; the adaptation is happening exactly at this pace.`;
       return {
         id, date, title, type,
-        durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
+        durationMins: dur, tss: calcTSS(dur, IF), estimatedIF: IF,
         coachNotes: coachWhy ||
           'Zone 2 is the foundation of fitness. Keep it easy — resist the urge to push.',
         coachingObjective, recoveryAdvice,
@@ -437,7 +415,7 @@ function buildWorkout(
       }
       return {
         id, date, title, type,
-        durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
+        durationMins: dur, tss: calcTSS(dur, IF), estimatedIF: IF,
         coachNotes: coachWhy ||
           'Comfortably hard. Short sentences only. Find a steady rhythm and hold it.',
         coachingObjective, recoveryAdvice,
@@ -482,7 +460,7 @@ function buildWorkout(
       }
       return {
         id, date, title, type,
-        durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
+        durationMins: dur, tss: calcTSS(dur, IF), estimatedIF: IF,
         coachNotes: coachWhy ||
           'The key session. Hold the power when it gets uncomfortable — that is exactly where the gains are.',
         coachingObjective, recoveryAdvice,
@@ -526,7 +504,7 @@ function buildWorkout(
       }
       return {
         id, date, title, type,
-        durationMins: dur, tss: tss(dur, IF), estimatedIF: IF,
+        durationMins: dur, tss: calcTSS(dur, IF), estimatedIF: IF,
         coachNotes: coachWhy ||
           'Short, demanding, and worth every second. Rest fully between efforts — the recovery is what makes the next interval possible.',
         coachingObjective, recoveryAdvice,
@@ -622,7 +600,8 @@ function spaceSessionsAcrossDays(
 }
 
 function generateWeekWorkouts(profile: RiderProfile, weekStart: Date): Workout[] {
-  const ftp = Math.max(100, parseInt(profile.ftp) || 200);
+  // sanitiseFTP clamps to 60–600 W and falls back to 200 W for missing/invalid input
+  const ftp = sanitiseFTP(profile.ftp);
   const weeklyHours = Math.max(0.5, parseFloat(profile.weeklyHours) || 5);
   const goalCfg = getGoalConfig(profile);
 
@@ -709,8 +688,19 @@ function coachReply(message: string, profile: RiderProfile | null): string {
     return `Your cycle is real training data, ${name}. In the follicular phase (week 1–2) you'll often feel stronger and recover faster — ideal for harder sessions. Around ovulation, energy peaks. In the luteal phase (week 3–4) and during your period, fatigue, cramps and lower perceived effort threshold are all normal. I'll adapt your plan around this when I can. The most important thing: listen to your body, not your ego.`;
   if (/tired|fatigue|exhausted|wrecked|dead legs/.test(m))
     return `${name}, fatigue is data and it matters. I'm dialling back your next session. Aim for 8+ hours of sleep, stay hydrated, and make sure you're eating enough. Adaptation happens during recovery, not during the ride — you are not failing by resting.`;
-  if (/ftp|fitness test|power test/.test(m))
-    return `Good time to think about testing. After 4–6 weeks of consistent training your gains will be measurable. Classic protocol: 20-min warm-up, then hold the highest average power you can sustain for 20 minutes. Multiply by 0.95 — that's your new FTP.`;
+  if (/ftp|fitness test|power test|training zones?|my zones?|zone \d/.test(m)) {
+    const ftpNum = sanitiseFTP(profile?.ftp);
+    const z2 = wattsForZone(ZONES[1], ftpNum);
+    const z3 = wattsForZone(ZONES[2], ftpNum);
+    const z4 = wattsForZone(ZONES[3], ftpNum);
+    const z5 = wattsForZone(ZONES[4], ftpNum);
+    return `Your FTP is ${ftpNum}w. Here are your training zones:\n\n` +
+      `Z2 Endurance:  ${z2.lo}–${z2.hi}w — aerobic base, 70–80% of your training volume\n` +
+      `Z3 Tempo:      ${z3.lo}–${z3.hi}w — "comfortably hard", lactate threshold development\n` +
+      `Z4 Threshold:  ${z4.lo}–${z4.hi}w — FTP zone, the most impactful training intensity\n` +
+      `Z5 VO2max:     ${z5.lo}–${z5.hi}w — aerobic ceiling, short all-out intervals\n\n` +
+      `To re-test: 20-min warm-up, then hold the highest average power you can sustain for 20 minutes. Multiply by 0.95 — that's your new FTP. Update it in Settings → Update Profile and I'll rebuild your plan straight away.`;
+  }
   if (/race|event|goal|target/.test(m))
     return `${profile?.targetEvent ? `Your target is ${profile.targetEvent}. ` : ''}Every session — even the easy ones — is building toward that. Trust the structure and stay consistent.`;
   if (/pain|hurt|injury|ache|sore knee|sore hip/.test(m))

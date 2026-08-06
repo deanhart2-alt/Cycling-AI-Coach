@@ -91,7 +91,7 @@ export default function ChatScreen() {
         </LinearGradient>
         <View style={s.headerInfo}>
           <Text style={s.headerName}>DAG Coach</Text>
-          <StatusBadge label="Online" dot />
+          <StatusBadge label="Your Coach" />
         </View>
       </View>
 

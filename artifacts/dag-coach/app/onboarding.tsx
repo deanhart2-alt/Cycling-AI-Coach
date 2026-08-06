@@ -15,6 +15,7 @@ import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp, RiderProfile } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
+import { sanitiseFTP, wattsForZone, ZONES } from '@/constants/ftpZones';
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
@@ -38,6 +39,12 @@ const GOALS = [
     sub: 'Structured training for competitive cycling',
   },
   {
+    key: 'sportive',
+    emoji: '🏔️',
+    label: 'Sportive / Gran Fondo',
+    sub: 'Train for a long-distance event or charity ride',
+  },
+  {
     key: 'weightloss',
     emoji: '🔥',
     label: 'Lose weight',
@@ -48,6 +55,12 @@ const GOALS = [
     emoji: '🧘',
     label: 'Mental wellbeing',
     sub: 'Flexible, enjoyable riding with less pressure',
+  },
+  {
+    key: 'return',
+    emoji: '🌱',
+    label: 'Return to riding',
+    sub: 'Gentle comeback after a break — sustainable and enjoyable',
   },
 ] as const;
 
@@ -63,6 +76,9 @@ const DAYS = [
 
 const HOUR_PRESETS = ['2', '3', '5', '7', '10'];
 
+/** Coggan-standard FTP preset values for the onboarding picker. */
+const FTP_PRESETS = ['100', '125', '150', '175', '200', '225', '250', '275', '300', '325', '350'];
+
 // ── Component ─────────────────────────────────────────────────────────────
 
 export default function OnboardingScreen() {
@@ -77,6 +93,10 @@ export default function OnboardingScreen() {
   const [hours, setHours] = useState('');
   const [customHours, setCustomHours] = useState('');
   const [showCustom, setShowCustom] = useState(false);
+  // FTP step (step 5)
+  const [ftp, setFtp] = useState('');
+  const [ftpCustom, setFtpCustom] = useState('');
+  const [showFtpCustom, setShowFtpCustom] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const fadeAnim = useRef(new Animated.Value(1)).current;
@@ -111,6 +131,17 @@ export default function OnboardingScreen() {
     const finalHours = showCustom ? customHours.trim() : hours;
     if (!finalHours) return;
 
+    // Resolve FTP from step 5 selection
+    let rawFtpStr: string;
+    if (ftp === 'dontknow') {
+      rawFtpStr = '200';
+    } else if (showFtpCustom) {
+      rawFtpStr = ftpCustom.trim() || '200';
+    } else {
+      rawFtpStr = ftp || '200';
+    }
+    const resolvedFtp = String(sanitiseFTP(rawFtpStr));
+
     setSaving(true);
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
@@ -121,7 +152,7 @@ export default function OnboardingScreen() {
       sex: '',
       weight: '',
       weightUnit: 'kg',
-      ftp: '200',
+      ftp: resolvedFtp,
       trainingBackground: '',
       goal,
       targetEvent: '',
@@ -142,11 +173,11 @@ export default function OnboardingScreen() {
 
   const s = makeStyles(c, insets);
 
-  // ── Progress dots (steps 1–4) ──────────────────────────────────────────
+  // ── Progress dots (steps 1–5) ──────────────────────────────────────────
   function ProgressDots({ current }: { current: number }) {
     return (
       <View style={s.progressRow}>
-        {[1, 2, 3, 4].map(i => (
+        {[1, 2, 3, 4, 5].map(i => (
           <View
             key={i}
             style={[s.dot, i <= current ? s.dotActive : s.dotInactive]}
@@ -360,7 +391,7 @@ export default function OnboardingScreen() {
 
   function renderHours() {
     const finalHours = showCustom ? customHours.trim() : hours;
-    const canFinish = finalHours.length > 0 && !saving;
+    const canContinue = finalHours.length > 0;
 
     return (
       <KeyboardAvoidingView
@@ -422,22 +453,163 @@ export default function OnboardingScreen() {
               </View>
             )}
 
-            <View style={s.buildNote}>
-              <Feather name="info" size={13} color={c.mutedForeground} style={{ marginTop: 1 }} />
-              <Text style={s.buildNoteText}>
-                Your FTP starts at 200w — a sensible default. Update it any time from Settings once you know yours.
-              </Text>
-            </View>
           </ScrollView>
 
           <View style={s.stepFooter}>
             <TouchableOpacity
-              style={[s.primaryBtn, !canFinish && s.btnDisabled]}
-              onPress={() => canFinish && finish()}
-              activeOpacity={canFinish ? 0.85 : 1}
+              style={[s.primaryBtn, !canContinue && s.btnDisabled]}
+              onPress={() => canContinue && goToStep(5)}
+              activeOpacity={canContinue ? 0.85 : 1}
+            >
+              <Text style={s.primaryBtnText}>Continue</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    );
+  }
+
+  // ── Step 5: FTP ────────────────────────────────────────────────────────
+  function renderFtp() {
+    const dontKnow = ftp === 'dontknow';
+    const hasSelection =
+      dontKnow ||
+      (showFtpCustom && ftpCustom.trim().length > 0) ||
+      (!showFtpCustom && ftp !== '' && ftp !== 'dontknow');
+    const canFinishFtp = hasSelection && !saving;
+
+    let previewFtp = 0;
+    if (dontKnow) previewFtp = 200;
+    else if (showFtpCustom && ftpCustom.trim()) previewFtp = sanitiseFTP(ftpCustom.trim());
+    else if (ftp && !showFtpCustom && ftp !== 'dontknow') previewFtp = sanitiseFTP(ftp);
+
+    const z2 = previewFtp > 0 ? wattsForZone(ZONES[1], previewFtp) : null;
+    const z4 = previewFtp > 0 ? wattsForZone(ZONES[3], previewFtp) : null;
+
+    function selectFtpPreset(val: string) {
+      setFtp(val); setShowFtpCustom(false); setFtpCustom('');
+      Haptics.selectionAsync();
+    }
+    function selectFtpCustom() {
+      setFtp(''); setShowFtpCustom(true);
+      Haptics.selectionAsync();
+    }
+    function selectDontKnow() {
+      setFtp('dontknow'); setShowFtpCustom(false); setFtpCustom('');
+      Haptics.selectionAsync();
+    }
+
+    return (
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+      >
+        <View style={s.stepOuter}>
+          <View style={s.stepTopBar}>
+            <BackBtn />
+            <ProgressDots current={5} />
+          </View>
+
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={s.stepContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={s.stepHeading}>What's your FTP?</Text>
+            <Text style={s.stepSub}>
+              Your Functional Threshold Power — the max watts you can sustain for ~1 hour. Every interval in your plan is calibrated from this number.
+            </Text>
+
+            {/* "I don't know my FTP" option */}
+            <TouchableOpacity
+              style={[s.ftpDontKnowCard, dontKnow && s.ftpDontKnowCardSelected]}
+              onPress={selectDontKnow}
+              activeOpacity={0.8}
+            >
+              <Text style={[s.ftpDontKnowTitle, dontKnow && { color: c.primary }]}>
+                I don't know my FTP
+              </Text>
+              <Text style={s.ftpDontKnowSub}>
+                We'll start you at 200w — a solid default. You can run an FTP test and update it anytime from Settings.
+              </Text>
+            </TouchableOpacity>
+
+            {/* Divider */}
+            <View style={s.ftpOrDivider}>
+              <View style={s.ftpOrLine} />
+              <Text style={s.ftpOrText}>OR SELECT YOUR FTP</Text>
+              <View style={s.ftpOrLine} />
+            </View>
+
+            {/* Preset chips — reuses hourPill styles */}
+            <View style={s.hoursGrid}>
+              {FTP_PRESETS.map(p => (
+                <TouchableOpacity
+                  key={p}
+                  style={[s.hourPill, !showFtpCustom && !dontKnow && ftp === p && s.hourPillSelected]}
+                  onPress={() => selectFtpPreset(p)}
+                  activeOpacity={0.75}
+                >
+                  <Text style={[s.hourPillText, !showFtpCustom && !dontKnow && ftp === p && s.hourPillTextSelected]}>
+                    {p}w
+                  </Text>
+                </TouchableOpacity>
+              ))}
+              <TouchableOpacity
+                style={[s.hourPill, showFtpCustom && s.hourPillSelected]}
+                onPress={selectFtpCustom}
+                activeOpacity={0.75}
+              >
+                <Text style={[s.hourPillText, showFtpCustom && s.hourPillTextSelected]}>
+                  Custom
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {showFtpCustom && (
+              <View style={s.inputCard}>
+                <TextInput
+                  style={s.largeInput}
+                  placeholder="e.g. 240"
+                  placeholderTextColor={c.mutedForeground}
+                  value={ftpCustom}
+                  onChangeText={setFtpCustom}
+                  keyboardType="number-pad"
+                  autoFocus
+                />
+                <Text style={[s.stepSub, { marginTop: 4, textAlign: 'center' }]}>watts</Text>
+              </View>
+            )}
+
+            {/* Live zone preview */}
+            {previewFtp > 0 && z2 && z4 && (
+              <View style={s.ftpZonePreview}>
+                <Text style={s.ftpZonePreviewTitle}>
+                  YOUR ZONES AT {previewFtp}w FTP
+                </Text>
+                <View style={s.ftpZoneRow}>
+                  <View style={[s.ftpZoneDot, { backgroundColor: '#4ade80' }]} />
+                  <Text style={s.ftpZoneLabel}>Z2 Endurance</Text>
+                  <Text style={s.ftpZoneWatts}>{z2.lo}–{z2.hi}w</Text>
+                </View>
+                <View style={s.ftpZoneRow}>
+                  <View style={[s.ftpZoneDot, { backgroundColor: '#f97316' }]} />
+                  <Text style={s.ftpZoneLabel}>Z4 Threshold</Text>
+                  <Text style={s.ftpZoneWatts}>{z4.lo}–{z4.hi}w</Text>
+                </View>
+              </View>
+            )}
+          </ScrollView>
+
+          <View style={s.stepFooter}>
+            <TouchableOpacity
+              style={[s.primaryBtn, !canFinishFtp && s.btnDisabled]}
+              onPress={() => canFinishFtp && finish()}
+              activeOpacity={canFinishFtp ? 0.85 : 1}
             >
               <Text style={s.primaryBtnText}>
-                {saving ? 'Building your plan…' : 'Build My Plan'}
+                {saving ? 'Building your plan…' : 'Build My Plan 🚀'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -455,6 +627,7 @@ export default function OnboardingScreen() {
         {step === 2 && renderGoal()}
         {step === 3 && renderDays()}
         {step === 4 && renderHours()}
+        {step === 5 && renderFtp()}
       </Animated.View>
     </View>
   );
@@ -740,20 +913,88 @@ function makeStyles(c: any, insets: any) {
       fontWeight: '700' as const,
       fontFamily: 'Inter_700Bold',
     },
-    buildNote: {
-      flexDirection: 'row' as const,
-      gap: 8,
-      marginTop: 8,
-      paddingTop: 20,
-      borderTopWidth: 1,
-      borderTopColor: c.border,
+    // ── FTP step ──────────────────────────────────────────────────────────
+    ftpDontKnowCard: {
+      borderRadius: 14,
+      borderWidth: 1.5,
+      borderColor: c.border,
+      backgroundColor: c.card,
+      padding: 18,
+      marginBottom: 22,
     },
-    buildNoteText: {
-      flex: 1,
-      fontSize: 12,
+    ftpDontKnowCardSelected: {
+      borderColor: c.primary,
+      backgroundColor: c.primary + '12',
+    },
+    ftpDontKnowTitle: {
+      fontSize: 16,
+      fontWeight: '600' as const,
+      color: c.foreground,
+      fontFamily: 'Inter_600SemiBold',
+      marginBottom: 6,
+    },
+    ftpDontKnowSub: {
+      fontSize: 13,
       color: c.mutedForeground,
       fontFamily: 'Inter_400Regular',
       lineHeight: 18,
+    },
+    ftpOrDivider: {
+      flexDirection: 'row' as const,
+      alignItems: 'center' as const,
+      gap: 10,
+      marginBottom: 20,
+    },
+    ftpOrLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: c.border,
+    },
+    ftpOrText: {
+      fontSize: 11,
+      fontWeight: '600' as const,
+      color: c.mutedForeground,
+      fontFamily: 'Inter_600SemiBold',
+      letterSpacing: 0.8,
+    },
+    ftpZonePreview: {
+      marginTop: 20,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.card,
+      padding: 16,
+      gap: 10,
+    },
+    ftpZonePreviewTitle: {
+      fontSize: 11,
+      fontWeight: '600' as const,
+      color: c.mutedForeground,
+      fontFamily: 'Inter_600SemiBold',
+      letterSpacing: 0.6,
+      marginBottom: 2,
+    },
+    ftpZoneRow: {
+      flexDirection: 'row' as const,
+      alignItems: 'center' as const,
+      gap: 10,
+    },
+    ftpZoneDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    ftpZoneLabel: {
+      flex: 1,
+      fontSize: 14,
+      color: c.foreground,
+      fontFamily: 'Inter_400Regular',
+    },
+    ftpZoneWatts: {
+      fontSize: 14,
+      fontWeight: '700' as const,
+      color: c.foreground,
+      fontFamily: 'Inter_700Bold',
     },
   });
 }
