@@ -60,6 +60,7 @@
     "zod-validation-error": "^3.4.0"
   },
   "dependencies": {
+    "@react-navigation/bottom-tabs": "^7.18.14",
     "@supabase/supabase-js": "^2.112.0",
     "expo-file-system": "^19.0.23",
     "expo-sharing": "^14.0.8",

@@ -9,8 +9,8 @@
  *           └── Composer (onLayout → composerH)
  *
  * Composer bottom padding:
- *   Keyboard CLOSED → insets.bottom + TAB_BODY_HEIGHT + 8   (clears absolute tab bar)
- *   Keyboard OPEN   → insets.bottom + 4                      (keyboard already above tab bar)
+ *   Keyboard CLOSED → useBottomTabBarHeight() + 8   (real rendered tab bar height, incl. insets)
+ *   Keyboard OPEN   → insets.bottom + 4             (keyboard already above tab bar)
  *
  * Uses react-native-keyboard-controller's KeyboardAvoidingView for reliable
  * cross-platform behaviour — it uses native keyboard animation frames rather
@@ -30,6 +30,7 @@ import {
   Platform, StyleSheet, ActivityIndicator, Keyboard,
 } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -42,9 +43,7 @@ import { useApp, ChatMessage } from '@/context/AppContext';
 import { T } from '@/constants/theme';
 import { CoachBubble, StatusBadge } from '@/components/dag';
 
-// Tab bar body height (excluding safe-area inset).
-// Keeps the composer above the absolute-positioned tab bar when keyboard is closed.
-const TAB_BODY_HEIGHT = Platform.select({ ios: 49, android: 56, default: 49 })!;
+// (TAB_BODY_HEIGHT removed — we use useBottomTabBarHeight() at runtime instead);
 
 // ── Hook: real keyboard height, cross-platform ────────────────────────────────
 
@@ -72,6 +71,10 @@ export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const { chatMessages: messages, sendMessage, isLoading } = useApp();
 
+  // Actual rendered tab bar height including safe-area inset — works on all platforms/sizes.
+  // This is the source of truth; hardcoded TAB_BODY_HEIGHT was wrong (especially on web).
+  const tabBarHeight = useBottomTabBarHeight();
+
   const [text, setText]   = useState('');
   const listRef           = useRef<FlatList<ChatMessage>>(null);
   const inputRef          = useRef<TextInput>(null);
@@ -85,11 +88,11 @@ export default function ChatScreen() {
   const kbOpen   = kbHeight > 0;
 
   // Bottom padding on the composer view:
-  //   • Keyboard OPEN:   insets.bottom + 4   → keyboard sits above the tab bar, no extra gap
-  //   • Keyboard CLOSED: insets.bottom + TAB_BODY_HEIGHT + 8  → clear absolute tab bar
+  //   • Keyboard CLOSED: tabBarHeight + 8   → useBottomTabBarHeight already includes insets
+  //   • Keyboard OPEN:   insets.bottom + 4  → keyboard sits above tab bar, no extra gap needed
   const composerPaddingBottom = kbOpen
     ? insets.bottom + 4
-    : insets.bottom + TAB_BODY_HEIGHT + 8;
+    : tabBarHeight + 8;
 
   // Scroll to bottom when new messages arrive
   useEffect(() => {
