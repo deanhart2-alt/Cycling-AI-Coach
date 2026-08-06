@@ -16,6 +16,7 @@ import { useColors } from '@/hooks/useColors';
 import { useApp, RiderProfile } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
 import { sanitiseFTP, wattsForZone, ZONES } from '@/constants/ftpZones';
+import { T } from '@/constants/theme';
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
@@ -589,12 +590,12 @@ export default function OnboardingScreen() {
                   YOUR ZONES AT {previewFtp}w FTP
                 </Text>
                 <View style={s.ftpZoneRow}>
-                  <View style={[s.ftpZoneDot, { backgroundColor: '#4ade80' }]} />
+                  <View style={[s.ftpZoneDot, { backgroundColor: T.colors.orange }]} />
                   <Text style={s.ftpZoneLabel}>Z2 Endurance</Text>
                   <Text style={s.ftpZoneWatts}>{z2.lo}–{z2.hi}w</Text>
                 </View>
                 <View style={s.ftpZoneRow}>
-                  <View style={[s.ftpZoneDot, { backgroundColor: '#f97316' }]} />
+                  <View style={[s.ftpZoneDot, { backgroundColor: T.colors.pink }]} />
                   <Text style={s.ftpZoneLabel}>Z4 Threshold</Text>
                   <Text style={s.ftpZoneWatts}>{z4.lo}–{z4.hi}w</Text>
                 </View>
@@ -767,28 +768,35 @@ function makeStyles(c: any, insets: any) {
     // ── Shared button ──────────────────────────────────────────────────
     primaryBtn: {
       backgroundColor: c.primary,
-      borderRadius: 14,
-      paddingVertical: 18,
+      borderRadius: T.radius.xl,
+      height: 60,
       alignItems: 'center' as const,
+      justifyContent: 'center' as const,
+      shadowColor: c.primary,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.35,
+      shadowRadius: 16,
+      elevation: 8,
     },
     primaryBtnText: {
       color: c.primaryForeground,
       fontSize: 16,
       fontWeight: '600' as const,
       fontFamily: 'Inter_600SemiBold',
+      letterSpacing: 0.2,
     },
     btnDisabled: {
-      opacity: 0.35,
+      opacity: 0.45,
     },
 
     // ── Name step ─────────────────────────────────────────────────────
     inputCard: {
       backgroundColor: c.card,
-      borderRadius: 14,
+      borderRadius: T.radius.md,
       borderWidth: 1,
       borderColor: c.border,
-      paddingHorizontal: 18,
-      paddingVertical: 16,
+      paddingHorizontal: T.space.md,
+      paddingVertical: T.space.md,
     },
     largeInput: {
       fontSize: 20,
@@ -804,9 +812,9 @@ function makeStyles(c: any, insets: any) {
       flexDirection: 'row' as const,
       alignItems: 'center' as const,
       backgroundColor: c.card,
-      borderRadius: 14,
-      padding: 16,
-      gap: 14,
+      borderRadius: T.radius.md,
+      padding: T.space.md,
+      gap: T.space.md,
       borderWidth: 1.5,
       borderColor: c.border,
     },
@@ -915,12 +923,12 @@ function makeStyles(c: any, insets: any) {
     },
     // ── FTP step ──────────────────────────────────────────────────────────
     ftpDontKnowCard: {
-      borderRadius: 14,
+      borderRadius: T.radius.md,
       borderWidth: 1.5,
       borderColor: c.border,
       backgroundColor: c.card,
-      padding: 18,
-      marginBottom: 22,
+      padding: T.space.md,
+      marginBottom: T.space.lg,
     },
     ftpDontKnowCardSelected: {
       borderColor: c.primary,
@@ -951,11 +959,7 @@ function makeStyles(c: any, insets: any) {
       backgroundColor: c.border,
     },
     ftpOrText: {
-      fontSize: 11,
-      fontWeight: '600' as const,
-      color: c.mutedForeground,
-      fontFamily: 'Inter_600SemiBold',
-      letterSpacing: 0.8,
+      ...T.type.section,
     },
     ftpZonePreview: {
       marginTop: 20,
@@ -967,12 +971,8 @@ function makeStyles(c: any, insets: any) {
       gap: 10,
     },
     ftpZonePreviewTitle: {
-      fontSize: 11,
-      fontWeight: '600' as const,
-      color: c.mutedForeground,
-      fontFamily: 'Inter_600SemiBold',
-      letterSpacing: 0.6,
-      marginBottom: 2,
+      ...T.type.section,
+      marginBottom: T.space.xs,
     },
     ftpZoneRow: {
       flexDirection: 'row' as const,

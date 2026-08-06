@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useApp, RiderProfile } from '@/context/AppContext';
+import { T } from '@/constants/theme';
 import * as Haptics from 'expo-haptics';
 
 // ── Option lists ───────────────────────────────────────────────────────────
@@ -489,18 +490,16 @@ function SectionHeader({ title, subtitle, icon, colors }: {
   title: string; subtitle?: string; icon?: string; colors: any;
 }) {
   return (
-    <View style={{ marginTop: 36, marginBottom: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        {icon && <Feather name={icon as any} size={13} color={colors.primary} />}
-        <Text style={{
-          fontSize: 13, fontWeight: '600' as const, color: colors.primary,
-          letterSpacing: 0.5, fontFamily: 'Inter_600SemiBold',
-        }}>{title.toUpperCase()}</Text>
+    <View style={{ marginTop: T.space.xl, marginBottom: T.space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: T.space.xs }}>
+        {icon && <Feather name={icon as any} size={11} color={T.colors.orange} />}
+        <Text style={T.type.section}>{title.toUpperCase()}</Text>
       </View>
       {subtitle && (
         <Text style={{
-          fontSize: 13, color: colors.mutedForeground, marginTop: 4,
-          fontFamily: 'Inter_400Regular', lineHeight: 18,
+          ...T.type.caption,
+          marginTop: T.space.xs,
+          lineHeight: 18,
         }}>{subtitle}</Text>
       )}
     </View>
@@ -510,7 +509,7 @@ function SectionHeader({ title, subtitle, icon, colors }: {
 function Card({ colors, children }: { colors: any; children: React.ReactNode }) {
   return (
     <View style={{
-      backgroundColor: colors.card, borderRadius: 14,
+      backgroundColor: colors.card, borderRadius: T.radius.md,
       borderWidth: 1, borderColor: colors.border, overflow: 'hidden' as const,
     }}>
       {children}
@@ -567,10 +566,10 @@ function Chip({ label, selected, onPress, colors }: {
       onPress={onPress}
       activeOpacity={0.7}
       style={{
-        paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20,
+        paddingHorizontal: T.space.md, paddingVertical: T.space.sm, borderRadius: T.radius.full,
         backgroundColor: selected ? colors.primary : colors.secondary,
         borderWidth: 1, borderColor: selected ? colors.primary : colors.border,
-        marginRight: 7, marginBottom: 7,
+        marginRight: T.space.sm, marginBottom: T.space.sm,
       }}
     >
       <Text style={{
@@ -594,8 +593,10 @@ function makeStyles(colors: any, insets: any) {
       paddingBottom: Platform.OS === 'web' ? 34 : insets.bottom + 20,
     },
     pageTitle: {
-      fontSize: 26, fontWeight: '700' as const, color: colors.foreground,
-      fontFamily: 'Inter_700Bold', marginBottom: 10,
+      ...T.type.hero,
+      fontSize: 28,
+      lineHeight: 34,
+      marginBottom: T.space.sm,
     },
     pageSub: {
       fontSize: 14, color: colors.mutedForeground, fontFamily: 'Inter_400Regular',
@@ -618,8 +619,8 @@ function makeStyles(colors: any, insets: any) {
     unitBtnTextActive: { color: colors.primaryForeground, fontWeight: '600' as const },
     radioList: { gap: 12 },
     radioCard: {
-      flexDirection: 'row', alignItems: 'flex-start', gap: 14,
-      backgroundColor: colors.card, borderRadius: 14, padding: 18,
+      flexDirection: 'row', alignItems: 'flex-start', gap: T.space.md,
+      backgroundColor: colors.card, borderRadius: T.radius.md, padding: 18,
       borderWidth: 1, borderColor: colors.border,
     },
     radioCardSelected: { borderColor: colors.primary, backgroundColor: colors.primary + '0D' },
@@ -637,11 +638,20 @@ function makeStyles(colors: any, insets: any) {
     inlineRadio: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     inlineRadioText: { fontSize: 14, color: colors.mutedForeground, fontFamily: 'Inter_400Regular', flex: 1 },
     saveBtn: {
-      backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 20,
-      alignItems: 'center', marginTop: 36,
+      backgroundColor: colors.primary,
+      borderRadius: T.radius.xl,
+      height: 60,
+      alignItems: 'center' as const,
+      justifyContent: 'center' as const,
+      marginTop: T.space.xl,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.35,
+      shadowRadius: 16,
+      elevation: 8,
     },
-    saveBtnDisabled: { opacity: 0.6 },
-    saveBtnText: { color: colors.primaryForeground, fontSize: 16, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold' },
+    saveBtnDisabled: { opacity: 0.45 },
+    saveBtnText: { color: colors.primaryForeground, fontSize: 16, fontWeight: '600' as const, fontFamily: 'Inter_600SemiBold', letterSpacing: 0.2 },
     footer: {
       fontSize: 12, color: colors.mutedForeground, textAlign: 'center' as const,
       marginTop: 14, fontFamily: 'Inter_400Regular', lineHeight: 17,
