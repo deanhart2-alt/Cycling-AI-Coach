@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   View, Text, ScrollView, Switch, StyleSheet, TouchableOpacity,
+  Alert, Linking,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -12,7 +13,6 @@ import {
 
 import { useApp } from '@/context/AppContext';
 import { useTheme } from '@/context/ThemeContext';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { T } from '@/constants/theme';
 import {
   ProfileCard, StatTile, SectionHeader, SettingRow, StandardCard, SecondaryButton,
@@ -20,12 +20,22 @@ import {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
+// C-4: corrected key map — matches every key in AppContext GOAL_CONFIG exactly.
+// Previously had 'weight' (wrong) and 'endurance' (wrong), missing 6 goals.
 const GOAL_LABELS: Record<string, string> = {
-  race:      'Race Performance',
-  fitness:   'General Fitness',
-  weight:    'Weight Loss',
-  endurance: 'Build Endurance',
+  race:       'Race Preparation',
+  fitness:    'General Fitness',
+  weightloss: 'Weight Loss',
+  faster:     'Get Faster',
+  wellbeing:  'Mental Wellbeing',
+  sportive:   'First Sportive',
+  return:     'Return After Injury',
 };
+
+// C-8: real Privacy Policy and Terms URLs.
+// Replace with production-hosted documents before App Store submission.
+const PRIVACY_URL = 'https://dagcoach.app/privacy';
+const TERMS_URL   = 'https://dagcoach.app/terms';
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
@@ -35,7 +45,9 @@ export default function SettingsScreen() {
   });
   const router  = useRouter();
   const insets  = useSafeAreaInsets();
-  const { profile, workouts, completedRides, saveProfile } = useApp();
+  // C-6: use AppContext.logout() and deleteAccount() exclusively — do not call
+  // supabase.auth.signOut() directly from this screen.
+  const { profile, workouts, completedRides, saveProfile, logout, deleteAccount } = useApp();
   const { isDark, setThemeMode } = useTheme();
 
   const totalRides = completedRides?.length ?? 0;
@@ -47,13 +59,57 @@ export default function SettingsScreen() {
     [completedRides, workouts],
   );
 
-  async function handleSignOut() {
-    if (isSupabaseConfigured) await supabase.auth.signOut();
+  // C-6: consolidated sign-out — routes through AppContext.logout() which uses
+  // try/finally to clear local state even when the network call fails.
+  function handleSignOut() {
+    Alert.alert(
+      'Sign Out',
+      'Are you sure you want to sign out?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sign Out',
+          style: 'destructive',
+          onPress: () => logout(),
+        },
+      ]
+    );
+  }
+
+  // C-9: account deletion with confirmation — purges all local data, signs out.
+  // Full server-side deletion (Supabase admin API) is a follow-up requiring a
+  // backend endpoint with the service-role key.
+  function handleDeleteAccount() {
+    Alert.alert(
+      'Delete Account',
+      'This will permanently remove all your training data, ride history, and coach conversations from this device and sign you out.\n\nThis cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete My Account',
+          style: 'destructive',
+          onPress: () => deleteAccount(),
+        },
+      ]
+    );
   }
 
   function toggleWeightUnit() {
     if (!profile) return;
     saveProfile({ ...profile, weightUnit: profile.weightUnit === 'kg' ? 'lbs' : 'kg' });
+  }
+
+  // C-8: open legal documents in the system browser
+  function openPrivacyPolicy() {
+    Linking.openURL(PRIVACY_URL).catch(() =>
+      Alert.alert('Error', 'Unable to open Privacy Policy. Please visit dagcoach.app/privacy in your browser.')
+    );
+  }
+
+  function openTerms() {
+    Linking.openURL(TERMS_URL).catch(() =>
+      Alert.alert('Error', 'Unable to open Terms of Use. Please visit dagcoach.app/terms in your browser.')
+    );
   }
 
   if (!fontsLoaded || !profile) return null;
@@ -142,12 +198,28 @@ export default function SettingsScreen() {
       {/* ── About ────────────────────────────────────────────────────── */}
       <SectionHeader label="ABOUT" style={s.sectionGap} />
       <StandardCard style={s.section}>
-        <SettingRow icon="info"       label="App version"   sub="DAG Coach 1.0" />
-        <SettingRow icon="shield"     label="Privacy Policy" onPress={() => {}} showChevron />
-        <SettingRow icon="file-text"  label="Terms of Use"   onPress={() => {}} showChevron last />
+        <SettingRow icon="info"       label="App version"    sub="DAG Coach 1.0" />
+        {/* C-8: both rows now open real hosted documents via Linking */}
+        <SettingRow icon="shield"     label="Privacy Policy" onPress={openPrivacyPolicy} showChevron />
+        <SettingRow icon="file-text"  label="Terms of Use"   onPress={openTerms}          showChevron last />
+      </StandardCard>
+
+      {/* ── Account ──────────────────────────────────────────────────── */}
+      <SectionHeader label="ACCOUNT" style={s.sectionGap} />
+      <StandardCard style={s.section}>
+        {/* C-9: delete account row — opens confirmation Alert before acting */}
+        <SettingRow
+          icon="trash-2"
+          label="Delete account"
+          sub="Permanently removes all data from this device"
+          onPress={handleDeleteAccount}
+          showChevron
+          last
+        />
       </StandardCard>
 
       {/* ── Sign Out ─────────────────────────────────────────────────── */}
+      {/* C-6: routes through AppContext.logout() which uses try/finally */}
       <SecondaryButton
         label="Sign Out"
         icon="log-out"
@@ -235,7 +307,7 @@ const s = StyleSheet.create({
     borderRadius:      T.radius.xs,
   },
   unitBtnActive: {
-    backgroundColor: T.colors.pink,   // pink = selected interactive state
+    backgroundColor: T.colors.pink,
   },
   unitBtnText: {
     fontSize:   12,

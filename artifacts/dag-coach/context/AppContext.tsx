@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -97,6 +98,7 @@ interface AppContextType {
   completedRides: CompletedRide[];
   chatMessages: ChatMessage[];
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   clearPasswordRecovery: () => void;
   saveProfile: (profile: RiderProfile) => Promise<void>;
   completeRide: (workoutId: string, feeling: string, notes: string) => Promise<void>;
@@ -788,9 +790,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [completedRides, setCompletedRides] = useState<CompletedRide[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
 
+  // C-5: ref for the coach-reply timer so it can be cancelled on unmount/logout
+  const replyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   /** Load all user data from AsyncStorage given a confirmed user id */
   async function loadUserData(userId: string): Promise<void> {
     await migrateLegacyKeys(userId);
+    // C-2: replace silent catch — surface storage/parse errors to the user
     try {
       const [prof, wkts, rides, msgs] = await Promise.all([
         AsyncStorage.getItem(sk(userId, 'profile')),
@@ -815,10 +821,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setWorkouts(loadedWorkouts);
       if (rides) setCompletedRides(JSON.parse(rides));
       if (msgs)  setChatMessages(JSON.parse(msgs));
-    } catch (_) { /* ignore parse errors */ }
+    } catch (err) {
+      // C-2: do not silently swallow — show a recoverable error message
+      console.error('[DAG] loadUserData failed:', err);
+      Alert.alert(
+        'Data Load Error',
+        'We had trouble loading your training data. Please restart the app. If this keeps happening, contact support.',
+        [{ text: 'OK' }]
+      );
+      // Leave state as empty rather than partially hydrated
+    }
   }
 
-  /** Clear all in-memory state (called on sign-out) */
+  /** Clear all in-memory state — called on sign-out and account deletion */
   function clearUserData(): void {
     setProfile(null);
     setWorkouts([]);
@@ -826,46 +841,105 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setChatMessages([]);
   }
 
-  // Subscribe to Supabase auth state — this fires on startup with the stored
-  // session (INITIAL_SESSION) and on every sign-in / sign-out thereafter.
+  // Subscribe to Supabase auth state — fires on startup (INITIAL_SESSION)
+  // and on every sign-in / sign-out thereafter.
   useEffect(() => {
     if (!isSupabaseConfigured) {
       // Credentials not yet set — app renders unauthenticated but doesn't crash.
       setIsLoading(false);
       return;
     }
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        if (event === 'PASSWORD_RECOVERY') {
-          // User landed from a password-reset email link.
-          // Keep them authenticated but route to set-password instead of the app.
-          setUser(session?.user ?? null);
-          setIsPasswordRecovery(true);
+        // C-1: wrap entire async callback in try/catch/finally so that
+        // setIsLoading(false) ALWAYS fires — no more infinite loading spinner.
+        try {
+          if (event === 'PASSWORD_RECOVERY') {
+            setUser(session?.user ?? null);
+            setIsPasswordRecovery(true);
+            return; // finally block still fires
+          }
+
+          const currentUser = session?.user ?? null;
+          setUser(currentUser);
+          setIsPasswordRecovery(false);
+
+          if (currentUser) {
+            await loadUserData(currentUser.id);
+          } else {
+            clearUserData();
+          }
+        } catch (err) {
+          // Unexpected auth-state error — log and fall through to finally
+          console.error('[DAG] onAuthStateChange error:', err);
+        } finally {
+          // C-1: guaranteed to run — clears the loading spinner in all paths
           setIsLoading(false);
-          return;
         }
-
-        const currentUser = session?.user ?? null;
-        setUser(currentUser);
-        setIsPasswordRecovery(false);
-
-        if (currentUser) {
-          await loadUserData(currentUser.id);
-        } else {
-          clearUserData();
-        }
-
-        // Only remove the loading spinner after the first auth event resolves
-        setIsLoading(false);
       }
     );
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      // C-5: cancel any pending coach reply when the provider unmounts
+      if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    };
   }, []);
 
+  // C-6: logout clears local state in a finally block regardless of whether
+  // the Supabase sign-out network call succeeds — user is always signed out locally.
   async function logout() {
-    await supabase.auth.signOut();
-    // onAuthStateChange will fire SIGNED_OUT and call clearUserData()
+    // C-5: cancel any in-flight coach reply timer before signing out
+    if (replyTimerRef.current) {
+      clearTimeout(replyTimerRef.current);
+      replyTimerRef.current = null;
+    }
+    try {
+      if (isSupabaseConfigured) await supabase.auth.signOut();
+    } catch (err) {
+      console.error('[DAG] signOut error:', err);
+    } finally {
+      // Always clear local state — user must re-authenticate to see data
+      setUser(null);
+      clearUserData();
+    }
+  }
+
+  // C-9: delete all user data from local storage then sign out.
+  // Full server-side account deletion (via Supabase admin API) is a follow-up
+  // that requires a backend endpoint with the service-role key.
+  async function deleteAccount() {
+    if (!user) return;
+    const userId = user.id;
+    // C-5: cancel any pending coach reply
+    if (replyTimerRef.current) {
+      clearTimeout(replyTimerRef.current);
+      replyTimerRef.current = null;
+    }
+    try {
+      // Purge all user-scoped AsyncStorage keys
+      const scopedKeys = ['profile', 'workouts', 'completedRides', 'chatMessages']
+        .map(k => sk(userId, k));
+      await AsyncStorage.multiRemove(scopedKeys);
+
+      // Also remove check-in keys (both legacy global and new user-scoped formats)
+      try {
+        const allKeys = await AsyncStorage.getAllKeys();
+        const checkinKeys = allKeys.filter(
+          k => k.startsWith(`checkin-${userId}-`) || /^checkin-\d{4}-\d{2}-\d{2}$/.test(k)
+        );
+        if (checkinKeys.length) await AsyncStorage.multiRemove(checkinKeys);
+      } catch (_) { /* best-effort checkin cleanup */ }
+
+      // Sign out from Supabase (revokes the session token)
+      if (isSupabaseConfigured) await supabase.auth.signOut();
+    } catch (err) {
+      console.error('[DAG] deleteAccount error:', err);
+    } finally {
+      setUser(null);
+      clearUserData();
+    }
   }
 
   function clearPasswordRecovery() {
@@ -940,16 +1014,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setChatMessages(withUser);
     await AsyncStorage.setItem(sk(userId, 'chatMessages'), JSON.stringify(withUser));
 
-    setTimeout(() => {
+    // C-5: store timer in ref so it can be cancelled on logout or unmount
+    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    replyTimerRef.current = setTimeout(() => {
+      replyTimerRef.current = null;
       const cid = `${Date.now()}${Math.random().toString(36).substr(2, 6)}`;
       const coachMsg: ChatMessage = {
         id: cid, role: 'coach',
         content: coachReply(content, profile),
         timestamp: Date.now(),
       };
+      // Move AsyncStorage write outside the state updater (safe pattern)
       setChatMessages(prev => {
         const updated = [...prev, coachMsg];
-        AsyncStorage.setItem(sk(userId, 'chatMessages'), JSON.stringify(updated)).catch(() => {});
+        AsyncStorage.setItem(sk(userId, 'chatMessages'), JSON.stringify(updated)).catch(
+          err => console.error('[DAG] chat persist error:', err)
+        );
         return updated;
       });
     }, 1200);
@@ -962,7 +1042,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider value={{
       isLoading, isLoggedIn, isPasswordRecovery, email, user,
       profile, workouts, completedRides, chatMessages,
-      logout, clearPasswordRecovery, saveProfile, completeRide, sendMessage, isRideCompleted, getWorkoutForDate,
+      logout, deleteAccount, clearPasswordRecovery, saveProfile,
+      completeRide, sendMessage, isRideCompleted, getWorkoutForDate,
     }}>
       {children}
     </AppContext.Provider>

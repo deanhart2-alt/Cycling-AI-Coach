@@ -50,7 +50,8 @@ export default function HomeScreen() {
   });
   const router  = useRouter();
   const insets  = useSafeAreaInsets();
-  const { profile, getWorkoutForDate, isRideCompleted } = useApp();
+  // C-3: destructure user so check-in keys can be user-scoped
+  const { profile, user, getWorkoutForDate, isRideCompleted } = useApp();
 
   const todayStr   = new Date().toISOString().split('T')[0];
   const tomorrow   = new Date();
@@ -65,21 +66,34 @@ export default function HomeScreen() {
   const [checkin, setCheckin]             = useState<CheckinKey | null>(null);
   const [checkinLoaded, setCheckinLoaded] = useState(false);
 
+  // C-3: user-scoped check-in key — prevents two accounts on the same device
+  // from reading / overwriting each other's daily wellbeing log.
+  const checkinKey = `checkin-${user?.id ?? 'guest'}-${todayStr}`;
+
   useEffect(() => {
-    AsyncStorage.getItem(`checkin-${todayStr}`).then(v => {
-      setCheckin((v as CheckinKey | null) ?? null);
-      setCheckinLoaded(true);
-    });
-  }, [todayStr]);
+    AsyncStorage.getItem(checkinKey)
+      .then(v => {
+        setCheckin((v as CheckinKey | null) ?? null);
+        setCheckinLoaded(true);
+      })
+      .catch(err => {
+        console.error('[DAG] checkin load error:', err);
+        setCheckinLoaded(true); // don't leave spinner stuck
+      });
+  }, [checkinKey]);
 
   async function handleCheckin(key: CheckinKey) {
     setCheckin(key);
-    await AsyncStorage.setItem(`checkin-${todayStr}`, key);
+    await AsyncStorage.setItem(checkinKey, key).catch(
+      err => console.error('[DAG] checkin save error:', err)
+    );
   }
 
   async function clearCheckin() {
     setCheckin(null);
-    await AsyncStorage.removeItem(`checkin-${todayStr}`);
+    await AsyncStorage.removeItem(checkinKey).catch(
+      err => console.error('[DAG] checkin clear error:', err)
+    );
   }
 
   if (!fontsLoaded) {

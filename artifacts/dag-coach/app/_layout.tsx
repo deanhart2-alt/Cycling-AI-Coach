@@ -55,7 +55,10 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     } else if (isLoggedIn && profile && !inTabs && !inStack) {
       router.replace('/(tabs)');
     }
-  }, [mounted, isLoading, isLoggedIn, isPasswordRecovery, profile]);
+  // C-7: include segments so the effect re-runs when the active route changes.
+  // router is a stable Expo Router reference and intentionally omitted.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted, isLoading, isLoggedIn, isPasswordRecovery, profile, segments]);
 
   if (isLoading) {
     return (
