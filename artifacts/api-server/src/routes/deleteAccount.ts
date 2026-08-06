@@ -22,10 +22,7 @@ router.post("/delete-account", async (req, res) => {
     return;
   }
 
-  // Accept both bare names and EXPO_PUBLIC_ prefixed variants so the endpoint
-  // works without duplicating secrets in the environment.
-  const supabaseUrl =
-    process.env.SUPABASE_URL ?? process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const supabaseUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !serviceRoleKey) {
@@ -35,10 +32,8 @@ router.post("/delete-account", async (req, res) => {
   }
 
   try {
-    // 1. Verify the user's JWT — use the anon key if available, else fall back
-    //    to the service-role key (which can also validate tokens).
-    const anonKey =
-      process.env.SUPABASE_ANON_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+    // 1. Verify the user's JWT with the anon client to get their ID
+    const anonKey = process.env.SUPABASE_ANON_KEY;
     const anonClient = createClient(supabaseUrl, anonKey ?? serviceRoleKey);
     const { data: { user }, error: getUserError } = await anonClient.auth.getUser(token);
 

@@ -1381,10 +1381,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       // 2. Call the backend to permanently delete from Supabase auth
-      const apiBase = (
-        process.env.EXPO_PUBLIC_LEGAL_BASE_URL
-        ?? (process.env.EXPO_PUBLIC_DOMAIN ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` : '')
-      ).replace(/\/$/, '');
+      const apiBase = (process.env.EXPO_PUBLIC_LEGAL_BASE_URL ?? '').replace(/\/$/, '');
       if (apiBase && sessionToken) {
         try {
           await fetch(`${apiBase}/api/delete-account`, {
