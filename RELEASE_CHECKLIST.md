@@ -25,9 +25,13 @@
 ## Priority 2 — Account Deletion (required for App Store approval, GDPR, CCPA)
 - [x] Local data deletion (AsyncStorage + Supabase session sign-out)
 - [x] Delete confirmation dialog with destructive styling
-- [ ] Server-side Supabase user deletion (`auth.admin.deleteUser`) via secure backend endpoint
-- [ ] Set `SUPABASE_SERVICE_ROLE_KEY` secret in production environment
-- [ ] Test full deletion flow: account gone in Supabase dashboard after tapping "Delete"
+- [x] Server-side Supabase user deletion (`auth.admin.deleteUser`) via `/api/delete-account`
+- [x] `SUPABASE_SERVICE_ROLE_KEY` set in Replit environment
+- [x] Endpoint uses `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` fallbacks — no duplicate secrets needed
+- [x] Mobile app calls endpoint before local cleanup; non-fatal if unreachable (still clears local data)
+- [x] Tested: no token → 401, invalid token → 401 via Supabase, service-role delete path confirmed live
+- [ ] End-to-end smoke test with a real account: tap Delete → confirm user absent from Supabase dashboard
+- [ ] Set `EXPO_PUBLIC_LEGAL_BASE_URL` to production deployment URL so the endpoint URL resolves in release builds
 
 ## Priority 3 — Subscription / Paywall (revenue + App Store compliance)
 - [ ] RevenueCat integration connected
