@@ -14,6 +14,10 @@ import {
   interpretRPE,
   interpretStructuredFeeling,
   detectFatiguePattern,
+  getWeekRides,
+  weekRideSummary,
+  FEELING_LABELS,
+  type StructuredFeeling,
 } from '../utils/feedbackInterpreter';
 // getSiteUrl imported lazily to avoid circular dep issues at module init time
 
@@ -847,15 +851,32 @@ const matchIntent = {
 // ── Intent handlers ────────────────────────────────────────────────────────
 
 function handleGreeting(ctx: CoachContext, name: string): string {
-  const { todayWorkout } = ctx;
+  const { todayWorkout, weekWorkouts, completedRides } = ctx;
+
+  // Proactive fatigue awareness from this week's logged rides
+  const wkRides  = getWeekRides(completedRides, weekWorkouts.map(w => w.id));
+  const summary  = weekRideSummary(wkRides);
+  const fatigueNote = summary.fatiguePattern.fatigued
+    ? `\n\n⚠️ One thing worth mentioning: ${summary.fatiguePattern.reason} Keep that in mind today.`
+    : '';
+
   if (!todayWorkout || todayWorkout.type === 'rest') {
-    return `Hey ${name}! Rest day today — your body is doing the real work right now. Ask me about your training zones, your week, or anything on your mind.`;
+    return `Hey ${name}! Rest day today — your body is doing the real work right now. Ask me about your training zones, your week, or anything on your mind.${fatigueNote}`;
   }
-  return `Hey ${name}! You've got ${workoutOneLiner(todayWorkout)} on the plan today. Ask me for a pre-ride briefing, or ask why this session was prescribed — I'm here.`;
+
+  // High recent RPE going into a hard session — flag it proactively
+  const highEffortWarning =
+    summary.avgRpe !== null &&
+    summary.avgRpe >= 7 &&
+    (todayWorkout.type === 'threshold' || todayWorkout.type === 'vo2max')
+      ? ` Your recent sessions have averaged RPE ${summary.avgRpe.toFixed(1)} — worth listening to your legs through the warm-up today.`
+      : '';
+
+  return `Hey ${name}! You've got ${workoutOneLiner(todayWorkout)} on the plan today.${highEffortWarning} Ask me for a pre-ride briefing, or ask why this session was prescribed — I'm here.${fatigueNote}`;
 }
 
 function handlePreRideBriefing(ctx: CoachContext, name: string): string {
-  const { todayWorkout, weekWorkouts, today } = ctx;
+  const { todayWorkout, weekWorkouts, completedRides, today } = ctx;
 
   if (!todayWorkout || todayWorkout.type === 'rest') {
     const next = nextPlannedSession(weekWorkouts, today);
@@ -870,17 +891,46 @@ function handlePreRideBriefing(ctx: CoachContext, name: string): string {
     coachingObjective, nutritionNotes,
   } = todayWorkout;
 
+  // Week load context
+  const stats    = computeWeekStats(weekWorkouts, completedRides);
+  const wkRides  = getWeekRides(completedRides, weekWorkouts.map(w => w.id));
+  const summary  = weekRideSummary(wkRides);
+
   const workingInts  = intervals.filter(i => !i.isRecovery);
   const recoveryInts = intervals.filter(i => i.isRecovery);
 
   const lines: string[] = [
     `📋 PRE-RIDE BRIEFING — ${title}`,
     `Duration: ${durationMins} min · Estimated TSS: ~${tss}`,
-    '',
-    `🎯 Objective: ${coachingObjective}`,
+  ];
+
+  // Week TSS progress — only show when there's something to report
+  if (stats.totalTSS > 0) {
+    lines.push(
+      `Week so far: ${stats.earnedTSS} of ${stats.totalTSS} TSS · ${stats.completedCount}/${stats.totalSessions} sessions done`,
+    );
+  }
+
+  lines.push('', `🎯 Objective: ${coachingObjective}`);
+
+  // Recovery readiness caution — shown before intervals when fatigue is detected
+  if (summary.fatiguePattern.fatigued) {
+    lines.push(
+      '',
+      `⚠️ Recovery readiness: ${summary.fatiguePattern.reason}`,
+      'Stay at the lower end of your target watt ranges today. Cut the session short if you feel flat 10 minutes into the main effort — that\'s not weakness, that\'s good training judgement.',
+    );
+  } else if (summary.avgRpe !== null && summary.avgRpe >= 7.5) {
+    lines.push(
+      '',
+      `📊 Recent effort level: average RPE ${summary.avgRpe.toFixed(1)} this week. Warm up well and don\'t force it — quality over completion.`,
+    );
+  }
+
+  lines.push(
     '',
     `🔥 Warm-up (${warmup.durationMins} min): ${warmup.wattsMin}–${warmup.wattsMax}w @ ${warmup.cadenceMin}–${warmup.cadenceMax} rpm`,
-  ];
+  );
 
   if (workingInts.length > 0) {
     const wi = workingInts[0];
@@ -1016,7 +1066,22 @@ function handleFatigueIllness(ctx: CoachContext, name: string, m: string): strin
   const { todayWorkout, weekWorkouts, completedRides } = ctx;
   const isSick = /sick|\bill\b|illness|\bcold\b|fever|unwell/.test(m);
 
+  // Pull actual ride data to validate the rider's complaint with real numbers
+  const wkRides = getWeekRides(completedRides, weekWorkouts.map(w => w.id));
+  const summary = weekRideSummary(wkRides);
+
   const lines: string[] = [`${name}, fatigue is data — and I'm taking it seriously.`, ''];
+
+  // Validate with actual RPE data when available
+  if (!isSick && summary.ratedCount >= 2 && summary.avgRpe !== null) {
+    lines.push(
+      `Your last ${summary.ratedCount} rated session${summary.ratedCount > 1 ? 's' : ''} averaged RPE ${summary.avgRpe.toFixed(1)} — your body's signal is backed by your own data.`,
+      '',
+    );
+  } else if (!isSick && summary.dominantFeeling && ['exhausted', 'hard'].includes(summary.dominantFeeling)) {
+    const label = FEELING_LABELS[summary.dominantFeeling as StructuredFeeling] ?? summary.dominantFeeling;
+    lines.push(`Your logged rides this week tell the same story: "${label}" is the recurring theme.`, '');
+  }
 
   if (isSick) {
     lines.push(
@@ -1070,22 +1135,41 @@ function handleWeekOverview(ctx: CoachContext, name: string): string {
     return `${name}, your plan is loading — check the Planner tab or give it a moment.`;
   }
 
-  const stats  = computeWeekStats(weekWorkouts, completedRides);
-  const sorted = [...weekWorkouts].sort((a, b) => a.date.localeCompare(b.date));
+  const stats   = computeWeekStats(weekWorkouts, completedRides);
+  const wkRides = getWeekRides(completedRides, weekWorkouts.map(w => w.id));
+  const summary = weekRideSummary(wkRides);
+  const sorted  = [...weekWorkouts].sort((a, b) => a.date.localeCompare(b.date));
   const lines: string[] = [`📅 THIS WEEK — ${name}`, ''];
 
   for (const w of sorted) {
-    const isToday   = w.date === today;
-    const dayLabel  = new Date(w.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' });
-    const done      = completedRides.some(r => r.workoutId === w.id);
-    const icon      = done ? '✅' : isToday ? '👉' : w.date < today ? '·' : '○';
-    const sessionLabel = w.type === 'rest'
-      ? 'Rest'
-      : `${w.title}  ${w.durationMins} min · ${w.tss} TSS`;
-    lines.push(`${icon} ${dayLabel}  ${sessionLabel}`);
+    const isToday  = w.date === today;
+    const dayLabel = new Date(w.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' });
+    const ride     = completedRides.find(r => r.workoutId === w.id);
+    const done     = !!ride;
+    const icon     = done ? '✅' : isToday ? '👉' : w.date < today ? '·' : '○';
+
+    if (w.type === 'rest') {
+      lines.push(`${icon} ${dayLabel}  Rest`);
+    } else {
+      // Append RPE + feeling tags for completed rides that have structured data
+      const rpeTag     = ride?.rpe !== undefined ? ` · RPE ${ride.rpe}` : '';
+      const feelingTag = ride?.structuredFeeling
+        ? ` · ${FEELING_LABELS[ride.structuredFeeling as StructuredFeeling] ?? ride.structuredFeeling}`
+        : '';
+      lines.push(`${icon} ${dayLabel}  ${w.title}  ${w.durationMins} min · ${w.tss} TSS${rpeTag}${feelingTag}`);
+    }
   }
 
   lines.push('', `Progress: ${stats.completedCount} of ${stats.totalSessions} sessions · ${stats.earnedTSS} of ${stats.totalTSS} TSS earned`);
+
+  // Average RPE summary when there's meaningful data
+  if (summary.avgRpe !== null && summary.ratedCount >= 2) {
+    lines.push(`Average RPE this week: ${summary.avgRpe.toFixed(1)} across ${summary.ratedCount} rated sessions`);
+  }
+
+  if (summary.fatiguePattern.fatigued) {
+    lines.push('', `⚠️ ${summary.fatiguePattern.reason} Consider protecting your next recovery window.`);
+  }
 
   if (stats.hardestRemaining) {
     lines.push('', `Key session still to go: ${stats.hardestRemaining.title}`);
@@ -1122,24 +1206,51 @@ function handleWorkoutWhy(ctx: CoachContext, name: string): string {
 }
 
 function handleSkipAdjust(ctx: CoachContext, name: string): string {
-  const { todayWorkout } = ctx;
+  const { todayWorkout, weekWorkouts, completedRides } = ctx;
 
   if (!todayWorkout || todayWorkout.type === 'rest') {
     return `Today is already a rest day, ${name} — you\'re all good!`;
   }
+
+  // Week context for informed skip advice
+  const stats    = computeWeekStats(weekWorkouts, completedRides);
+  const wkRides  = getWeekRides(completedRides, weekWorkouts.map(w => w.id));
+  const summary  = weekRideSummary(wkRides);
+  const tssProgress = stats.totalTSS > 0 ? stats.earnedTSS / stats.totalTSS : 0;
 
   const lines: string[] = [
     `Life comes first, ${name}. Here\'s how to think about today\'s ${fmtWorkoutType(todayWorkout.type)}:`,
     '',
   ];
 
+  // If fatigue pattern is detected, actively support the skip
+  if (summary.fatiguePattern.fatigued) {
+    lines.push(
+      `⚠️ Honestly? Skipping today might be the right call. ${summary.fatiguePattern.reason}`,
+      '',
+      'Resting when your body is signalling overload is not failure — it\'s intelligent training. An extra rest day now prevents a forced week off later.',
+    );
+    lines.push('', 'Consistency over perfection, always.');
+    return lines.join('\n');
+  }
+
   if (todayWorkout.type === 'recovery') {
     lines.push('Today is a recovery ride — low stakes. Skipping it just means taking an extra rest day. Fitness cost: minimal.');
   } else if (todayWorkout.type === 'endurance') {
     lines.push(`Today is ${todayWorkout.durationMins} min of endurance (~${todayWorkout.tss} TSS). Even 30–40 min keeps the aerobic stimulus going. If that\'s not possible, one missed session won\'t derail your fitness — pick up the plan tomorrow.`);
   } else {
+    // High-value session (tempo / threshold / vo2max)
     lines.push(`Today is ${fmtWorkoutType(todayWorkout.type)} — a high-value session (${todayWorkout.durationMins} min · ~${todayWorkout.tss} TSS). These are the sessions that move the needle most.`);
-    lines.push('', 'If you can\'t ride today, try to shift it to the next open slot this week. If that\'s not possible — it\'s one session. Fitness is built over months, not lost in a day.');
+
+    if (tssProgress >= 0.75) {
+      // Rider has already banked most of the week's TSS — soften the message
+      lines.push(
+        '',
+        `That said, you\'ve already banked ${stats.earnedTSS} of ${stats.totalTSS} TSS this week (${Math.round(tssProgress * 100)}%). Missing this one session won\'t derail the block — the base is already there.`,
+      );
+    } else {
+      lines.push('', 'If you can\'t ride today, try to shift it to the next open slot this week. If that\'s not possible — it\'s one session. Fitness is built over months, not lost in a day.');
+    }
   }
 
   lines.push('', 'Consistency over perfection, always.');

@@ -2,6 +2,8 @@ import {
   interpretRPE,
   interpretStructuredFeeling,
   detectFatiguePattern,
+  getWeekRides,
+  weekRideSummary,
   type RideRecord,
 } from '../feedbackInterpreter';
 
@@ -297,5 +299,118 @@ describe('detectFatiguePattern', () => {
     const result = detectFatiguePattern(rides);
     expect(result.fatigued).toBe(true);
     expect(result.reason).toMatch(/pain/i);
+  });
+});
+
+// ── getWeekRides ──────────────────────────────────────────────────────────
+
+describe('getWeekRides', () => {
+  const ALL_IDS = ['w1', 'w2', 'w3'];
+
+  it('returns only rides whose workoutId is in the provided list', () => {
+    const rides = [
+      makeRide({ workoutId: 'w1' }),
+      makeRide({ workoutId: 'w2' }),
+      makeRide({ workoutId: 'w99' }), // not in this week
+    ];
+    const result = getWeekRides(rides, ALL_IDS);
+    expect(result).toHaveLength(2);
+    expect(result.map(r => r.workoutId)).toEqual(['w1', 'w2']);
+  });
+
+  it('returns an empty array when no rides match', () => {
+    const rides = [makeRide({ workoutId: 'other' })];
+    expect(getWeekRides(rides, ALL_IDS)).toHaveLength(0);
+  });
+
+  it('returns an empty array when completed rides list is empty', () => {
+    expect(getWeekRides([], ALL_IDS)).toHaveLength(0);
+  });
+
+  it('returns an empty array when weekWorkoutIds is empty', () => {
+    const rides = [makeRide({ workoutId: 'w1' })];
+    expect(getWeekRides(rides, [])).toHaveLength(0);
+  });
+
+  it('returns all rides when every ride matches a week workout', () => {
+    const rides = [
+      makeRide({ workoutId: 'w1' }),
+      makeRide({ workoutId: 'w2' }),
+      makeRide({ workoutId: 'w3' }),
+    ];
+    expect(getWeekRides(rides, ALL_IDS)).toHaveLength(3);
+  });
+});
+
+// ── weekRideSummary ───────────────────────────────────────────────────────
+
+describe('weekRideSummary', () => {
+  it('returns null avgRpe and null dominantFeeling for an empty list', () => {
+    const s = weekRideSummary([]);
+    expect(s.avgRpe).toBeNull();
+    expect(s.dominantFeeling).toBeNull();
+    expect(s.fatiguePattern.fatigued).toBe(false);
+    expect(s.ratedCount).toBe(0);
+  });
+
+  it('returns null avgRpe when no rides have RPE data', () => {
+    const rides = [makeRide({ workoutId: 'a' }), makeRide({ workoutId: 'b' })];
+    expect(weekRideSummary(rides).avgRpe).toBeNull();
+    expect(weekRideSummary(rides).ratedCount).toBe(0);
+  });
+
+  it('computes correct average RPE across rated rides', () => {
+    const rides = [
+      makeRide({ workoutId: 'a', rpe: 6 }),
+      makeRide({ workoutId: 'b', rpe: 8 }),
+      makeRide({ workoutId: 'c' }), // no rpe — excluded from average
+    ];
+    const s = weekRideSummary(rides);
+    expect(s.avgRpe).toBe(7);
+    expect(s.ratedCount).toBe(2);
+  });
+
+  it('returns the modal structured feeling as dominantFeeling', () => {
+    const rides = [
+      makeRide({ workoutId: 'a', structuredFeeling: 'hard' }),
+      makeRide({ workoutId: 'b', structuredFeeling: 'hard' }),
+      makeRide({ workoutId: 'c', structuredFeeling: 'good' }),
+    ];
+    expect(weekRideSummary(rides).dominantFeeling).toBe('hard');
+  });
+
+  it('returns null dominantFeeling when no rides have structuredFeeling', () => {
+    const rides = [makeRide({ workoutId: 'a' }), makeRide({ workoutId: 'b' })];
+    expect(weekRideSummary(rides).dominantFeeling).toBeNull();
+  });
+
+  it('delegates fatigue detection to detectFatiguePattern', () => {
+    const rides = [
+      makeRide({ workoutId: 'a', rpe: 9, structuredFeeling: 'exhausted' }),
+      makeRide({ workoutId: 'b', rpe: 9, structuredFeeling: 'exhausted' }),
+    ];
+    const s = weekRideSummary(rides);
+    // detectFatiguePattern triggers on ≥2 exhausted — weekRideSummary must propagate it
+    expect(s.fatiguePattern.fatigued).toBe(true);
+  });
+
+  it('handles rides without rpe or structuredFeeling gracefully (backward compat)', () => {
+    const rides = [
+      makeRide({ workoutId: 'a' }),
+      makeRide({ workoutId: 'b' }),
+      makeRide({ workoutId: 'c' }),
+    ];
+    const s = weekRideSummary(rides);
+    expect(s.avgRpe).toBeNull();
+    expect(s.dominantFeeling).toBeNull();
+    expect(s.fatiguePattern.fatigued).toBe(false);
+  });
+
+  it('handles a single ride with all fields set', () => {
+    const rides = [makeRide({ workoutId: 'a', rpe: 7, structuredFeeling: 'good' })];
+    const s = weekRideSummary(rides);
+    expect(s.avgRpe).toBe(7);
+    expect(s.ratedCount).toBe(1);
+    expect(s.dominantFeeling).toBe('good');
   });
 });

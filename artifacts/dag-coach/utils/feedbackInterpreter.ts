@@ -206,3 +206,57 @@ export function detectFatiguePattern(rides: RideRecord[]): FatiguePattern {
 
   return { fatigued: false, reason: '' };
 }
+
+// ── Week-level helpers ─────────────────────────────────────────────────────
+
+/**
+ * Filters completed rides to those that belong to the current week's workouts.
+ * Pass `weekWorkoutIds` as an array of workout IDs (from weekWorkouts.map(w => w.id)).
+ */
+export function getWeekRides(
+  completedRides: RideRecord[],
+  weekWorkoutIds: string[],
+): RideRecord[] {
+  const idSet = new Set(weekWorkoutIds);
+  return completedRides.filter(r => idSet.has(r.workoutId));
+}
+
+export interface WeekRideSummary {
+  /** Average RPE across rides that have RPE data; null when none exist */
+  avgRpe:           number | null;
+  /** Number of rides with RPE data */
+  ratedCount:       number;
+  fatiguePattern:   FatiguePattern;
+  /** The most frequently logged structured feeling this week; null when none */
+  dominantFeeling:  string | null;
+}
+
+/**
+ * Summarises the week's completed ride data for coaching context.
+ * All fields are backward-compatible: rides without rpe/structuredFeeling are skipped.
+ */
+export function weekRideSummary(weekRides: RideRecord[]): WeekRideSummary {
+  // Average RPE
+  const ratedRides = weekRides.filter(
+    (r): r is RideRecord & { rpe: number } => r.rpe !== undefined,
+  );
+  const avgRpe = ratedRides.length > 0
+    ? ratedRides.reduce((s, r) => s + r.rpe, 0) / ratedRides.length
+    : null;
+
+  // Fatigue pattern (delegates to existing function)
+  const fatiguePattern = detectFatiguePattern(weekRides);
+
+  // Modal structured feeling
+  const counts: Record<string, number> = {};
+  for (const r of weekRides) {
+    if (r.structuredFeeling) {
+      counts[r.structuredFeeling] = (counts[r.structuredFeeling] ?? 0) + 1;
+    }
+  }
+  const dominantFeeling = Object.keys(counts).length > 0
+    ? Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]
+    : null;
+
+  return { avgRpe, ratedCount: ratedRides.length, fatiguePattern, dominantFeeling };
+}
