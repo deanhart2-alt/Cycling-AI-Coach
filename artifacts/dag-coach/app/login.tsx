@@ -12,7 +12,7 @@
 import React, { useEffect, useRef } from 'react';
 import {
   View, Text, Image, TouchableOpacity, StyleSheet,
-  Animated, Easing, Linking, Alert,
+  Animated, Easing,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,20 +25,6 @@ import { T } from '@/constants/theme';
 
 // Official DAG Coach logo — use exactly as supplied, no modification.
 const LOGO = require('../assets/images/icon.png');
-
-// Legal URLs — same derivation logic as settings.tsx.
-const _legalBase = (
-  process.env.EXPO_PUBLIC_LEGAL_BASE_URL
-  ?? (process.env.EXPO_PUBLIC_DOMAIN ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` : '')
-).replace(/\/$/, '');
-const PRIVACY_URL = `${_legalBase}/api/legal/privacy`;
-const TERMS_URL   = `${_legalBase}/api/legal/terms`;
-
-function openUrl(url: string, label: string) {
-  Linking.openURL(url).catch(() =>
-    Alert.alert('Unable to open page', `Visit this URL in your browser:\n${url}`)
-  );
-}
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -133,9 +119,9 @@ export default function WelcomeScreen() {
 
         <Text style={s.footer}>
           By continuing you agree to our{' '}
-          <Text style={s.footerLink} onPress={() => openUrl(TERMS_URL, 'Terms')}>Terms</Text>
+          <Text style={s.footerLink}>Terms</Text>
           {' '}and{' '}
-          <Text style={s.footerLink} onPress={() => openUrl(PRIVACY_URL, 'Privacy Policy')}>Privacy Policy</Text>
+          <Text style={s.footerLink}>Privacy Policy</Text>
         </Text>
       </Animated.View>
 

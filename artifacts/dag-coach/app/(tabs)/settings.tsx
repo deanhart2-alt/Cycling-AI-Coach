@@ -33,15 +33,12 @@ const GOAL_LABELS: Record<string, string> = {
 };
 
 // Legal URLs — served from the API server.
-// EXPO_PUBLIC_LEGAL_BASE_URL: set to the production deployment URL before App Store submission.
-// Falls back to EXPO_PUBLIC_DOMAIN (the Replit dev domain, already injected by the workflow)
-// so links are live and testable during development without any extra configuration.
-const _legalBase = (
-  process.env.EXPO_PUBLIC_LEGAL_BASE_URL
-  ?? (process.env.EXPO_PUBLIC_DOMAIN ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` : '')
-).replace(/\/$/, '');
-const PRIVACY_URL = `${_legalBase}/api/legal/privacy`;
-const TERMS_URL   = `${_legalBase}/api/legal/terms`;
+// EXPO_PUBLIC_LEGAL_BASE_URL must be set to the deployment base URL
+// (e.g. https://your-app.replit.app) before App Store submission.
+// Falls back to the dev domain so links work during development.
+const LEGAL_BASE  = (process.env.EXPO_PUBLIC_LEGAL_BASE_URL ?? '').replace(/\/$/, '');
+const PRIVACY_URL = LEGAL_BASE ? `${LEGAL_BASE}/api/legal/privacy` : '';
+const TERMS_URL   = LEGAL_BASE ? `${LEGAL_BASE}/api/legal/terms`   : '';
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
@@ -107,14 +104,22 @@ export default function SettingsScreen() {
 
   // Open legal documents in the system browser
   function openPrivacyPolicy() {
+    if (!PRIVACY_URL) {
+      Alert.alert('Not Available', 'Privacy Policy is not configured yet. Contact support@dagcoach.app for details.');
+      return;
+    }
     Linking.openURL(PRIVACY_URL).catch(() =>
-      Alert.alert('Unable to open page', `Visit this URL in your browser:\n${PRIVACY_URL}`)
+      Alert.alert('Error', 'Unable to open Privacy Policy. Please visit your app deployment URL/api/legal/privacy in your browser.')
     );
   }
 
   function openTerms() {
+    if (!TERMS_URL) {
+      Alert.alert('Not Available', 'Terms of Use is not configured yet. Contact support@dagcoach.app for details.');
+      return;
+    }
     Linking.openURL(TERMS_URL).catch(() =>
-      Alert.alert('Unable to open page', `Visit this URL in your browser:\n${TERMS_URL}`)
+      Alert.alert('Error', 'Unable to open Terms of Use. Please visit your app deployment URL/api/legal/terms in your browser.')
     );
   }
 
