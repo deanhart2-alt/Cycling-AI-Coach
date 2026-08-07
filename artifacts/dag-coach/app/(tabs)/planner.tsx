@@ -20,7 +20,12 @@ import {
 import { useApp } from '@/context/AppContext';
 import type { Workout } from '@/context/AppContext';
 import { T } from '@/constants/theme';
-import { HeroCard, SectionHeader, typeLabel, formatDuration } from '@/components/dag';
+import { LinearGradient } from 'expo-linear-gradient';
+import { SectionHeader, typeLabel, formatDuration } from '@/components/dag';
+
+// Approved planner gradient — hard-coded locally so no theme token can override it.
+// Do NOT replace with T.colors or HeroCard; these exact stops are the approved design.
+const TODAY_GRADIENT = ['#FF007A', '#FF174D', '#FF6A00', '#FFD400'] as const;
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -126,12 +131,17 @@ function DayCard({
   })();
 
   // ── TODAY  ─────────────────────────────────────────────────────────────────
-  // Full DAG gradient card — never muted so the pink→orange→yellow is always vivid.
-  // Inline white pill replaces StatusBadge to match the reference exactly.
+  // Direct LinearGradient — bypasses HeroCard entirely so no component style,
+  // muted flag, theme token, or overlay can darken the approved gradient.
   if (day.isToday) {
-    return (
-      <HeroCard onPress={isRest ? undefined : onPress} muted={false}>
-        {/* TODAY pill badge */}
+    const inner = (
+      <LinearGradient
+        colors={TODAY_GRADIENT}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
+        style={s.todayGradient}
+      >
+        {/* TODAY pill — opaque white background, dark text */}
         <View style={s.todayBadgeRow}>
           <View style={s.todayBadge}>
             <Text style={s.todayBadgeText}>TODAY</Text>
@@ -142,10 +152,19 @@ function DayCard({
         <View style={s.cardRow}>
           <DateColumn date={day.date} onGradient />
           <VertDivider onGradient />
-          <WorkoutContent workout={workout} metaOpacity={0.80} />
+          <WorkoutContent workout={workout} metaOpacity={0.82} />
           <View style={s.rightSlot}>{rightIcon}</View>
         </View>
-      </HeroCard>
+      </LinearGradient>
+    );
+
+    return (
+      <View style={s.todayOuter}>
+        {!isRest && onPress
+          ? <TouchableOpacity onPress={onPress} activeOpacity={0.92} style={s.todayPress}>{inner}</TouchableOpacity>
+          : inner
+        }
+      </View>
     );
   }
 
@@ -276,15 +295,16 @@ const s = StyleSheet.create({
   },
 
   // ── Normal day card ────────────────────────────────────────────────────────
-  // Pure black + 1px white border. No zone colours anywhere.
+  // Hard-coded black + fully opaque white border — NOT theme tokens — so no
+  // global theme surface or opacity can alter these specific values.
   cardWrapper: {
     marginBottom: T.space.sm,   // 8px gap between cards
   },
   dayCard: {
-    backgroundColor: '#0A0A0A',
+    backgroundColor: '#000000',   // hard-coded — do not use T.colors.surface
     borderRadius:    T.radius.lg,
-    borderWidth:     1,
-    borderColor:     'rgba(255,255,255,0.22)',
+    borderWidth:     1.5,
+    borderColor:     '#FFFFFF',   // hard-coded fully opaque white — NOT rgba
     paddingHorizontal: T.space.md,
     paddingVertical:   T.space.md,
   },
@@ -369,15 +389,34 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // ── TODAY card specific ───────────────────────────────────────────────────
-  // The gradient is rendered by HeroCard (pink → orange → yellow).
-  // We render a white pill badge inline — no StatusBadge — to match the reference.
+  // ── TODAY card ────────────────────────────────────────────────────────────
+  // todayOuter: shadow wrapper (overflow visible so shadow renders on iOS)
+  // todayGradient: the LinearGradient itself — clips to rounded corners
+  // Hard-coded gradient stops (TODAY_GRADIENT const above) — no theme tokens.
+  todayOuter: {
+    borderRadius:  T.radius.lg,
+    marginBottom:  T.space.sm,
+    shadowColor:   '#FF007A',
+    shadowOffset:  { width: 0, height: 4 },
+    shadowOpacity: 0.45,
+    shadowRadius:  14,
+    elevation:     8,
+  },
+  todayPress: {
+    borderRadius: T.radius.lg,
+  },
+  todayGradient: {
+    borderRadius:      T.radius.lg,
+    paddingHorizontal: T.space.md,
+    paddingVertical:   T.space.md,
+    overflow:          'hidden' as const,
+  },
   todayBadgeRow: {
     flexDirection: 'row',
     marginBottom:  T.space.sm,
   },
   todayBadge: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#FFFFFF',   // hard-coded opaque white
     borderRadius:    T.radius.full,
     paddingHorizontal: 10,
     paddingVertical:   4,
@@ -387,7 +426,7 @@ const s = StyleSheet.create({
     fontFamily:    'Inter_700Bold',
     fontWeight:    '700' as const,
     letterSpacing: 0.5,
-    color:         '#0A0A0A',   // dark text on white pill
+    color:         '#111111',   // dark text on white pill
   },
 
   // ── Empty state ───────────────────────────────────────────────────────────
