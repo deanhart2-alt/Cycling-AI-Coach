@@ -110,6 +110,7 @@ export interface ChatMessage {
 
 interface AppContextType {
   isLoading: boolean;
+  isCoachTyping: boolean;
   isLoggedIn: boolean;
   isPasswordRecovery: boolean;
   email: string;
@@ -1397,6 +1398,7 @@ async function migrateLegacyKeys(userId: string): Promise<void> {
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
+  const [isCoachTyping, setIsCoachTyping] = useState(false);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<RiderProfile | null>(null);
@@ -1628,51 +1630,72 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   async function sendMessage(content: string) {
     if (!user) return;
     const userId = user.id; // capture before any async gaps
+
+    // ── 1. Append user message immediately ──────────────────────────────────
     const uid = `${Date.now()}${Math.random().toString(36).substr(2, 6)}`;
     const userMsg: ChatMessage = { id: uid, role: 'user', content, timestamp: Date.now() };
     const withUser = [...chatMessages, userMsg];
     setChatMessages(withUser);
     await AsyncStorage.setItem(sk(userId, 'chatMessages'), JSON.stringify(withUser));
 
-    // C-5: store timer in ref so it can be cancelled on logout or unmount
-    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
-    replyTimerRef.current = setTimeout(() => {
+    // Cancel any stale pending timer (safety net)
+    if (replyTimerRef.current) {
+      clearTimeout(replyTimerRef.current);
       replyTimerRef.current = null;
+    }
 
-      // Assemble full CoachContext from current state at reply time
-      const today = new Date().toISOString().split('T')[0];
-      const todayDt = new Date();
-      todayDt.setHours(0, 0, 0, 0);
-      const thisMonday  = getMondayOfWeek(todayDt);
-      const nextMonday  = new Date(thisMonday);
-      nextMonday.setDate(thisMonday.getDate() + 7);
-      const mondayStr     = thisMonday.toISOString().split('T')[0];
-      const nextMondayStr = nextMonday.toISOString().split('T')[0];
+    // ── 2. Show typing indicator ─────────────────────────────────────────────
+    setIsCoachTyping(true);
 
-      const ctx: CoachContext = {
-        today,
-        profile,
-        todayWorkout: workouts.find(w => w.date === today) ?? null,
-        weekWorkouts:  workouts.filter(w => w.date >= mondayStr && w.date < nextMondayStr),
-        completedRides,
-        recentChat: withUser.slice(-8),
-      };
+    // ── 3. Assemble CoachContext from current state ──────────────────────────
+    const today = new Date().toISOString().split('T')[0];
+    const todayDt = new Date();
+    todayDt.setHours(0, 0, 0, 0);
+    const thisMonday  = getMondayOfWeek(todayDt);
+    const nextMonday  = new Date(thisMonday);
+    nextMonday.setDate(thisMonday.getDate() + 7);
+    const mondayStr     = thisMonday.toISOString().split('T')[0];
+    const nextMondayStr = nextMonday.toISOString().split('T')[0];
 
-      const cid = `${Date.now()}${Math.random().toString(36).substr(2, 6)}`;
-      const coachMsg: ChatMessage = {
-        id: cid, role: 'coach',
-        content: coachReply(content, ctx),
-        timestamp: Date.now(),
-      };
-      // Move AsyncStorage write outside the state updater (safe pattern)
-      setChatMessages(prev => {
-        const updated = [...prev, coachMsg];
-        AsyncStorage.setItem(sk(userId, 'chatMessages'), JSON.stringify(updated)).catch(
-          err => console.error('[DAG] chat persist error:', err)
-        );
-        return updated;
+    const ctx: CoachContext = {
+      today,
+      profile,
+      todayWorkout: workouts.find(w => w.date === today) ?? null,
+      weekWorkouts:  workouts.filter(w => w.date >= mondayStr && w.date < nextMondayStr),
+      completedRides,
+      recentChat: withUser.slice(-8),
+    };
+
+    // ── 4. Call AI Coach API; fall back to local rule engine if unavailable ──
+    let replyContent: string;
+    try {
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+      if (!apiUrl) throw new Error('EXPO_PUBLIC_API_URL not configured');
+      const res = await fetch(`${apiUrl}/api/coach`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ message: content, context: ctx }),
       });
-    }, 1200);
+      if (!res.ok) throw new Error(`Coach API returned ${res.status}`);
+      const json = (await res.json()) as { reply: string };
+      if (typeof json.reply !== 'string' || !json.reply) throw new Error('Invalid reply shape');
+      replyContent = json.reply;
+    } catch (err) {
+      console.warn('[DAG] Coach API unavailable — using local fallback:', err);
+      replyContent = coachReply(content, ctx);
+    }
+
+    // ── 5. Append coach reply and clear typing indicator ─────────────────────
+    const cid = `${Date.now()}${Math.random().toString(36).substr(2, 6)}`;
+    const coachMsg: ChatMessage = { id: cid, role: 'coach', content: replyContent, timestamp: Date.now() };
+    setChatMessages(prev => {
+      const updated = [...prev, coachMsg];
+      AsyncStorage.setItem(sk(userId, 'chatMessages'), JSON.stringify(updated)).catch(
+        err => console.error('[DAG] chat persist error:', err)
+      );
+      return updated;
+    });
+    setIsCoachTyping(false);
   }
 
   const isLoggedIn = user !== null;
@@ -1680,7 +1703,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      isLoading, isLoggedIn, isPasswordRecovery, email, user,
+      isLoading, isCoachTyping, isLoggedIn, isPasswordRecovery, email, user,
       profile, workouts, completedRides, chatMessages,
       logout, deleteAccount, clearPasswordRecovery, saveProfile,
       completeRide, sendMessage, isRideCompleted, getWorkoutForDate,

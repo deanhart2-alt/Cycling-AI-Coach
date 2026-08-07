@@ -1,12 +1,17 @@
 ---
 name: Coaching Engine
-description: Architecture and intent map for the DAG Coach AI coaching engine — CoachContext, handler functions, intent detector, and sendMessage wiring.
+description: Architecture for the DAG Coach AI coaching engine — CoachContext assembly, LLM API call, local fallback, and sendMessage wiring.
 ---
 
-## Location
+## Architecture (current)
 
-All engine code is inlined in `artifacts/dag-coach/context/AppContext.tsx`.
-No separate file — kept in AppContext to avoid circular import with exported types.
+`sendMessage` in `AppContext.tsx`:
+1. Appends user message to chat state immediately
+2. Sets `isCoachTyping = true` (drives typing indicator in chat.tsx)
+3. Assembles `CoachContext` from live React state
+4. Calls `POST /api/coach` on the API server with `{ message, context }`
+5. On success: uses LLM reply; on any error: falls back to local `coachReply()`
+6. Appends coach message, sets `isCoachTyping = false`
 
 ## CoachContext (assembled in sendMessage)
 
@@ -21,49 +26,49 @@ interface CoachContext {
 }
 ```
 
-`sendMessage` assembles CoachContext using `getMondayOfWeek` (already at module scope), then calls `coachReply(content, ctx)` inside the 1,200 ms deferred callback. `withUser` (chat with user msg appended) is captured for `recentChat` before the timeout fires.
+## API Route
 
-## Intent priority order (in coachReply)
+`POST /api/coach` in `artifacts/api-server/src/routes/coach.ts`:
+- Validates request with full Zod schemas matching AppContext types
+- Builds system prompt from CoachContext (profile, FTP zones, today's workout with
+  exact watt targets, week plan, up to 10 most recent completed rides)
+- Sends conversation history (recentChat) as prior turns for multi-turn continuity
+- Model: `gpt-5.6-terra`, `max_completion_tokens: 512`
+- Returns `{ reply: string }` or 503 on LLM failure
+- Mounted at `/api/coach` (API server paths = ["/api"], so full path is `/api/coach`)
 
-1. Safety/wellbeing — stress, lowMotivation, mentalHealth/mood, cycle, injury → always first, no plan needed
+## Environment
+
+`EXPO_PUBLIC_API_URL` — set to the Replit dev domain (no trailing slash, no path).
+App uses: `${EXPO_PUBLIC_API_URL}/api/coach`
+
+## Typing indicator
+
+`isCoachTyping: boolean` added to `AppContextType`. `chat.tsx` uses this (not
+`isLoading` which is auth-only) to show the animated typing bubble and disable send.
+
+## Local fallback (`coachReply`)
+
+Preserved in AppContext.tsx — rule-based regex intent dispatch, ~20 intents,
+used when API is unreachable or returns an error. Console warns when fallback fires.
+
+## Intent priority order (local fallback only)
+
+1. Safety/wellbeing — stress, lowMotivation, mentalHealth/mood, cycle, injury
 2. Plan-aware — preBriefing, postRide, fatigueIllness, weekOverview, workoutWhy, skipAdjust, greeting
 3. Knowledge — ftpZones, zone2, nutrition, sleep, cadence, zwift, raceGoal, weightBody, busy
 4. Fallback pool (5 responses, lightly plan-aware via todayWorkout)
 
-## Handler summary
-
-| Handler | Key data used |
-|---|---|
-| handleGreeting | todayWorkout title/type |
-| handlePreRideBriefing | title, type, durationMins, tss, warmup, intervals, cooldown, coachingObjective, nutritionNotes |
-| handlePostRideDebrief | todayWorkout, completedRides (today's rpe + structuredFeeling), detectFatiguePattern on week rides, keyword fallback when no structured data |
-| handleFatigueIllness | todayWorkout type → specific swap rec; computeWeekStats for TSS load context |
-| handleWeekOverview | weekWorkouts sorted Mon–Sun, completedRides IDs, computeWeekStats |
-| handleWorkoutWhy | coachingObjective, coachNotes, goalRationale(goal, type), tss label |
-| handleSkipAdjust | todayWorkout type + TSS, tiered advice by session importance |
-| handleFtpZones | sanitiseFTP(profile.ftp), wattsForZone for Z1–Z5 |
-
-## Helper functions
-
-- `fmtWorkoutType(type)` — human label for WorkoutType
-- `workoutOneLiner(w)` — "Title (X min · ~Y TSS)"
-- `nextPlannedSession(weekWorkouts, today)` — next non-rest session after today
-- `goalRationale(goal, type)` — goal-specific rationale phrase, 7 goals × 5 types map
-- `computeWeekStats(weekWorkouts, completedRides)` → `{ totalSessions, completedCount, remainingCount, totalTSS, earnedTSS, hardestRemaining }`
-- `matchIntent` — object of (m: string) => boolean detectors for all intents
-
-## Post-ride feedback data model (added Aug 2026)
-
-`CompletedRide` now has two optional fields (backward-compatible, undefined on old rides):
-- `rpe?: number` — 1–10 effort rating
-- `structuredFeeling?: string` — one of: `excellent | good | as_expected | hard | exhausted | pain`
-
-Pure interpretation logic lives in `utils/feedbackInterpreter.ts` (no React imports) — unit tested with Jest + ts-jest.
-`handlePostRideDebrief` reads stored ride data first; falls back to keyword parsing of the chat message when no structured data is present. `pain` feeling returns a safety-only response with no further coaching content.
-
 ## Key constraints
 
-- `weekWorkouts` only covers Mon–Sun of the CURRENT week. Next week's sessions are not visible to the coach for "preview tomorrow" if today is Sun.
-- `recentChat` is the last 8 messages — used for light context continuity but the engine does NOT parse prior chat content programmatically.
-- No external API calls — entirely local rule-based engine.
-- All safety handlers (stress, mental health, injury, cycle) return immediately without plan context; this is intentional.
+- `weekWorkouts` only covers Mon–Sun of current week (next week not visible to coach on Sun)
+- `recentChat` is last 8 messages — LLM receives these as prior turns
+- `completedRides` is lifetime but route caps to 10 most recent for prompt size
+- No API keys or secrets exposed to client — all LLM calls happen server-side
+- `coachReply` local fallback is intentionally preserved; never remove it
+
+## Post-ride feedback data model
+
+`CompletedRide` optional fields (backward-compatible):
+- `rpe?: number` — 1–10
+- `structuredFeeling?: string` — `excellent | good | as_expected | hard | exhausted | pain`

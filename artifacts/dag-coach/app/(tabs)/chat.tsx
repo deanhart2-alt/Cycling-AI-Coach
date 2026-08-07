@@ -49,7 +49,7 @@ export default function ChatScreen() {
     Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
   });
   const insets = useSafeAreaInsets();
-  const { chatMessages: messages, sendMessage, isLoading } = useApp();
+  const { chatMessages: messages, sendMessage, isCoachTyping } = useApp();
 
   const [text, setText]   = useState('');
   const listRef           = useRef<FlatList<ChatMessage>>(null);
@@ -64,7 +64,7 @@ export default function ChatScreen() {
 
   async function handleSend() {
     const trimmed = text.trim();
-    if (!trimmed || isLoading) return;
+    if (!trimmed || isCoachTyping) return;
     setText('');
     await sendMessage(trimmed);
   }
@@ -141,7 +141,7 @@ export default function ChatScreen() {
               />
             )}
             ListFooterComponent={
-              isLoading ? (
+              isCoachTyping ? (
                 <View style={s.typingRow}>
                   <LinearGradient
                     colors={T.colors.gradient as [string, string, ...string[]]}
@@ -190,7 +190,7 @@ export default function ChatScreen() {
             <TouchableOpacity
               style={s.sendOuter}
               onPress={handleSend}
-              disabled={!text.trim() || isLoading}
+              disabled={!text.trim() || isCoachTyping}
               activeOpacity={0.8}
             >
               {text.trim() ? (
