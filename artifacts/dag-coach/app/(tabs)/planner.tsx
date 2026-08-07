@@ -14,7 +14,7 @@ import { useApp } from '@/context/AppContext';
 import type { Workout } from '@/context/AppContext';
 import { T } from '@/constants/theme';
 import {
-  HeroCard, StandardCard, SectionHeader, StatusBadge,
+  HeroCard, SectionHeader, StatusBadge,
   typeLabel, formatDuration,
 } from '@/components/dag';
 
@@ -37,18 +37,27 @@ interface WeekData {
 const DAY_NAMES  = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const MONTH_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-// Zone colour map — Coggan spectrum, matches colors.ts zones
+// ── Zone colour map — Coggan spectrum ─────────────────────────────────────────
+// These are data-visualisation accent colours, not brand UI colours.
 const ZONE_COLORS: Record<string, string> = {
-  recovery:  '#4ADE80',   // green   — Z1
-  endurance: '#60A5FA',   // blue    — Z2
-  tempo:     '#FBBF24',   // amber   — Z3
-  threshold: '#FB923C',   // orange  — Z4
-  vo2max:    '#F87171',   // coral   — Z5+
+  recovery:  '#4ADE80',   // green   — Z1 active recovery
+  endurance: '#60A5FA',   // blue    — Z2 aerobic base
+  tempo:     '#FBBF24',   // amber   — Z3 tempo
+  threshold: '#FB923C',   // orange  — Z4 threshold
+  vo2max:    '#F87171',   // coral   — Z5+ VO2max
   rest:      '#6B7280',   // slate   — rest day
 };
 
 function zoneColor(type?: string): string {
   return ZONE_COLORS[type ?? 'rest'] ?? ZONE_COLORS.rest;
+}
+
+/** Convert a 6-digit hex colour to an rgba() string. */
+function hexToRgba(hex: string, alpha: number): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
@@ -67,10 +76,7 @@ function WorkoutInfo({ workout, color }: { workout: Workout | null; color: strin
   if (!workout || workout.type === 'rest') {
     return (
       <View style={s.workoutInfo}>
-        <View style={s.typeLabelRow}>
-          <View style={[s.typeDot, { backgroundColor: color }]} />
-          <Text style={[s.typeLabel, { color }]}>REST</Text>
-        </View>
+        <Text style={[s.typeLabel, { color }]}>REST</Text>
         <Text style={s.workoutTitle}>Rest Day</Text>
         <Text style={s.meta}>Recovery</Text>
       </View>
@@ -79,10 +85,7 @@ function WorkoutInfo({ workout, color }: { workout: Workout | null; color: strin
 
   return (
     <View style={s.workoutInfo}>
-      <View style={s.typeLabelRow}>
-        <View style={[s.typeDot, { backgroundColor: color }]} />
-        <Text style={[s.typeLabel, { color }]}>{typeLabel(workout.type)}</Text>
-      </View>
+      <Text style={[s.typeLabel, { color }]}>{typeLabel(workout.type)}</Text>
       <Text style={s.workoutTitle}>{workout.title}</Text>
       <Text style={s.meta}>
         {formatDuration(workout.durationMins)} · TSS {workout.tss}
@@ -91,6 +94,16 @@ function WorkoutInfo({ workout, color }: { workout: Workout | null; color: strin
   );
 }
 
+/**
+ * DayCard — renders differently depending on whether the day is today.
+ *
+ * Today:    HeroCard (pink→orange→yellow gradient) — screen's single hero element.
+ *           A small zone-colour pill in the header makes the workout type obvious.
+ *
+ * Other:    Custom two-layer card — outer shell carries the shadow, inner layer
+ *           clips a flush left accent strip and holds the tinted background.
+ *           overflow:hidden lives on the inner layer so the shadow is not clipped.
+ */
 function DayCard({
   day, locked, onPress,
 }: {
@@ -103,26 +116,37 @@ function DayCard({
   const color   = zoneColor(workout?.type);
 
   const rightIcon = (() => {
-    if (locked)       return <Feather name="lock"         size={14} color={T.colors.textDim}  />;
-    if (day.isDone)   return <Feather name="check"        size={16} color={T.colors.white}    />;
+    if (locked)       return <Feather name="lock"          size={14} color={T.colors.textDim} />;
+    if (day.isDone)   return <Feather name="check"         size={16} color={T.colors.white}   />;
     if (!isRest)      return <Feather name="chevron-right" size={16} color={T.colors.textDim} />;
     return <Feather name="moon" size={14} color={T.colors.textDim} />;
   })();
 
-  const inner = (
-    <View style={s.dayRow}>
-      <DateColumn date={day.date} />
-      <WorkoutInfo workout={workout} color={color} />
-      <View style={s.rightSlot}>{rightIcon}</View>
-    </View>
-  );
-
-  // Today always gets the one HeroCard on this screen
+  // ── Today — HeroCard (gradient) + zone pill in header ──────────────────────
   if (day.isToday) {
+    const row = (
+      <View style={s.dayRow}>
+        <DateColumn date={day.date} />
+        <WorkoutInfo workout={workout} color={T.colors.white} />
+        <View style={s.rightSlot}>{rightIcon}</View>
+      </View>
+    );
+
     return (
       <HeroCard onPress={onPress} muted={day.isDone || isRest}>
+        {/* Header: TODAY badge · zone pill · action icon */}
         <View style={s.todayHeader}>
           <StatusBadge label="TODAY" />
+          {/* Zone-type pill — makes the workout category obvious at a glance */}
+          {!isRest && (
+            <View style={[s.zonePill, { backgroundColor: hexToRgba(color, 0.28), borderColor: hexToRgba(color, 0.55) }]}>
+              <View style={[s.zonePillDot, { backgroundColor: color }]} />
+              <Text style={[s.zonePillText, { color: T.colors.white }]}>
+                {(workout?.type ?? 'rest').toUpperCase()}
+              </Text>
+            </View>
+          )}
+          <View style={{ flex: 1 }} />
           {day.isDone
             ? <Feather name="check" size={16} color={T.colors.white} />
             : !isRest
@@ -130,18 +154,66 @@ function DayCard({
               : null
           }
         </View>
-        {inner}
+        {row}
       </HeroCard>
     );
   }
 
+  // ── Other days — custom two-layer card ─────────────────────────────────────
+  // Outer shell: shadow (cannot combine with overflow:hidden on iOS).
+  // Inner layer: overflow:hidden clips the flush left accent strip.
+
+  const cardShell = [
+    s.dayCardShell,
+    {
+      shadowColor:   color,
+      shadowOpacity: locked ? 0 : 0.18,
+    },
+    locked && s.lockedCard,
+  ];
+
+  const cardInner = [
+    s.dayCardInner,
+    {
+      backgroundColor: hexToRgba(color, 0.07),
+      borderColor:     hexToRgba(color, 0.22),
+    },
+  ];
+
+  const content = (
+    <>
+      {/* Flush left accent strip — full card height, zone colour */}
+      <View style={[s.accentStrip, { backgroundColor: color }]} />
+      {/* Content */}
+      <View style={s.dayContent}>
+        <DateColumn date={day.date} />
+        <WorkoutInfo workout={workout} color={color} />
+        <View style={s.rightSlot}>{rightIcon}</View>
+      </View>
+    </>
+  );
+
+  // Tappable non-rest, non-locked days get a TouchableOpacity wrapper
+  if (!locked && !isRest && onPress) {
+    return (
+      <View style={cardShell}>
+        <TouchableOpacity
+          style={cardInner}
+          onPress={onPress}
+          activeOpacity={0.75}
+        >
+          {content}
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
-    <StandardCard
-      onPress={!locked && !isRest ? onPress : undefined}
-      style={locked ? s.lockedCard : undefined}
-    >
-      {inner}
-    </StandardCard>
+    <View style={cardShell}>
+      <View style={cardInner}>
+        {content}
+      </View>
+    </View>
   );
 }
 
@@ -160,7 +232,6 @@ export default function PlannerScreen() {
   const weeks = useMemo<WeekData[]>(() => {
     const today = new Date();
     const dow   = today.getDay();
-    // Monday of this week
     const thisMonday = new Date(today);
     thisMonday.setDate(today.getDate() + (dow === 0 ? -6 : 1 - dow));
     thisMonday.setHours(0, 0, 0, 0);
@@ -190,7 +261,6 @@ export default function PlannerScreen() {
       ]}
       showsVerticalScrollIndicator={false}
     >
-      {/* Screen title */}
       <Text style={s.screenTitle}>Training Week</Text>
 
       {weeks.map(week => (
@@ -222,7 +292,7 @@ export default function PlannerScreen() {
 
 const s = StyleSheet.create({
   root:    { flex: 1 },
-  content: { paddingHorizontal: 20 },
+  content: { paddingHorizontal: T.space.md },
 
   screenTitle: {
     ...T.type.hero,
@@ -232,15 +302,36 @@ const s = StyleSheet.create({
   weekBlock: { marginBottom: T.space.xl },
   weekLabel: { marginBottom: T.space.sm },
 
-  // Today hero header (above the day row inside HeroCard)
+  // ── Today header (inside HeroCard) ─────────────────────────────────────────
   todayHeader: {
     flexDirection:  'row',
     alignItems:     'center',
-    justifyContent: 'space-between',
+    gap:            T.space.sm,
     marginBottom:   T.space.md,
   },
+  // Zone-type pill inside the today hero header
+  zonePill: {
+    flexDirection:     'row',
+    alignItems:        'center',
+    gap:               T.space.xs,
+    paddingHorizontal: T.space.sm,
+    paddingVertical:   3,
+    borderRadius:      T.radius.full,
+    borderWidth:       1,
+  },
+  zonePillDot: {
+    width:        5,
+    height:       5,
+    borderRadius: 3,
+  },
+  zonePillText: {
+    fontSize:      9,
+    fontWeight:    '700' as const,
+    fontFamily:    'Inter_700Bold',
+    letterSpacing: 0.7,
+  },
 
-  // Day row — shared by all card types
+  // ── Day row (shared by today and other-day inner content) ──────────────────
   dayRow: {
     flexDirection: 'row',
     alignItems:    'center',
@@ -265,31 +356,23 @@ const s = StyleSheet.create({
     fontSize: 9,
     color:    T.colors.textDim,
   },
+
+  // ── Workout info (inside the day row) ─────────────────────────────────────
   workoutInfo: { flex: 1 },
-  // Zone-type label row — dot + coloured text, applied inline per type
-  typeLabelRow: {
-    flexDirection: 'row',
-    alignItems:    'center',
-    gap:           T.space.xs,
-    marginBottom:  2,
-  },
-  typeDot: {
-    width:        6,
-    height:       6,
-    borderRadius: 3,
-  },
+  // Zone-type label — larger and bolder than before so the category reads immediately
   typeLabel: {
-    ...T.type.caption,
-    fontSize:      10,
-    letterSpacing: 0.6,
+    fontSize:      12,
     fontWeight:    '700' as const,
+    fontFamily:    'Inter_700Bold',
+    letterSpacing: 0.8,
+    marginBottom:  3,
     // color applied inline from zoneColor()
   },
   workoutTitle: {
     ...T.type.body,
     fontSize:   15,
     fontFamily: 'Inter_600SemiBold',
-    fontWeight: '600',
+    fontWeight: '600' as const,
   },
   meta: {
     ...T.type.caption,
@@ -301,8 +384,44 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // Locked card
-  lockedCard: { opacity: 0.5 },
+  // ── Custom non-today card — two-layer architecture ─────────────────────────
+  //
+  //   dayCardShell   → carries shadow; NO overflow:hidden (iOS clips shadow otherwise)
+  //   dayCardInner   → overflow:hidden so the flush accent strip is clipped to rounded corners
+  //   accentStrip    → flush left, full height, zone colour
+  //   dayContent     → padding + row of date / info / icon
+  //
+  dayCardShell: {
+    borderRadius:   T.radius.lg,
+    marginBottom:   T.space.sm,
+    shadowOffset:   { width: 0, height: 4 },
+    shadowRadius:   12,
+    elevation:      6,
+    // shadowColor and shadowOpacity applied inline per zone
+  },
+  dayCardInner: {
+    flexDirection: 'row',
+    borderRadius:  T.radius.lg,
+    overflow:      'hidden',
+    borderWidth:   1,
+    // backgroundColor and borderColor applied inline per zone
+  },
+  // Flush left accent strip — 5 px wide, full card height, zone colour
+  accentStrip: {
+    width: 5,
+    // backgroundColor applied inline
+  },
+  dayContent: {
+    flex:              1,
+    flexDirection:     'row',
+    alignItems:        'center',
+    gap:               T.space.md,
+    paddingVertical:   T.space.md,
+    paddingHorizontal: T.space.md,
+  },
+
+  // Locked card — dim without removing colour hints
+  lockedCard: { opacity: 0.45 },
 
   // Empty state
   emptyState: {
