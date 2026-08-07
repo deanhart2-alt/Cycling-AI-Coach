@@ -58,14 +58,18 @@ const colors = {
     destructive:          '#FF008C',   // pink (replaces red)
   },
 
-  /** Training zone colours — interval bars only, never card backgrounds */
+  /**
+   * Training zone colours — interval bars, type badges, planner accents only.
+   * These are data-visualisation colours (Coggan zone spectrum), not brand UI colours.
+   * Standard cycling palette: green (easy) → blue → amber → orange → red (max).
+   */
   zones: {
-    recovery:  '#FF7A00',   // bright orange
-    endurance: '#FF008C',   // hot pink
-    tempo:     '#FFD400',   // golden yellow
-    threshold: '#FF7A00',   // bright orange
-    vo2max:    '#FF008C',   // hot pink
-    rest:      '#333333',   // dark neutral
+    recovery:  '#4ADE80',   // green   — Z1 active recovery, very easy
+    endurance: '#60A5FA',   // blue    — Z2 aerobic base
+    tempo:     '#FBBF24',   // amber   — Z3 tempo
+    threshold: '#FB923C',   // orange  — Z4 threshold
+    vo2max:    '#F87171',   // coral   — Z5+ VO2max / anaerobic
+    rest:      '#6B7280',   // slate   — rest day
   },
 
   radius: 12,

@@ -358,14 +358,14 @@ const s = StyleSheet.create({
     paddingHorizontal: T.space.lg,
   },
 
-  // Charcoal input field with orange border — #111111 background, T.colors.orange border
+  // Chat input — pill shape, elevated surface, neutral border (not always-orange)
   input: {
     flex:              1,
-    backgroundColor:   '#111111',         // charcoal — #111111
-    borderRadius:      T.radius.md,
-    borderWidth:       1.5,
-    borderColor:       T.colors.orange,   // T.colors.orange = #FF7A00
-    paddingHorizontal: 14,
+    backgroundColor:   '#1A1A1A',                    // slightly elevated above background
+    borderRadius:      T.radius.xl,                  // 28pt — pill-like chat input shape
+    borderWidth:       1,
+    borderColor:       'rgba(255,255,255,0.12)',      // subtle white hairline, not orange
+    paddingHorizontal: T.space.md,
     paddingVertical:   10,
     color:             T.colors.white,
     fontFamily:        'Inter_400Regular',
@@ -375,11 +375,11 @@ const s = StyleSheet.create({
     lineHeight:        20,
   },
 
-  // Send button — 44×44 tap target, overflow:hidden for gradient clipping
+  // Send button — circular 44×44 tap target, overflow:hidden for gradient clipping
   sendOuter: {
     width:        44,
     height:       44,
-    borderRadius: T.radius.md,
+    borderRadius: T.radius.full,   // fully circular
     overflow:     'hidden',
     flexShrink:   0,
   },
@@ -391,5 +391,7 @@ const s = StyleSheet.create({
   },
   sendIdle: {
     backgroundColor: '#1A1A1A',
+    borderWidth:     1,
+    borderColor:     'rgba(255,255,255,0.10)',
   },
 });

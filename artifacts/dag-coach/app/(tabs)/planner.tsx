@@ -37,6 +37,20 @@ interface WeekData {
 const DAY_NAMES  = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const MONTH_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
+// Zone colour map — Coggan spectrum, matches colors.ts zones
+const ZONE_COLORS: Record<string, string> = {
+  recovery:  '#4ADE80',   // green   — Z1
+  endurance: '#60A5FA',   // blue    — Z2
+  tempo:     '#FBBF24',   // amber   — Z3
+  threshold: '#FB923C',   // orange  — Z4
+  vo2max:    '#F87171',   // coral   — Z5+
+  rest:      '#6B7280',   // slate   — rest day
+};
+
+function zoneColor(type?: string): string {
+  return ZONE_COLORS[type ?? 'rest'] ?? ZONE_COLORS.rest;
+}
+
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 function DateColumn({ date }: { date: Date }) {
@@ -49,11 +63,14 @@ function DateColumn({ date }: { date: Date }) {
   );
 }
 
-function WorkoutInfo({ workout }: { workout: Workout | null }) {
+function WorkoutInfo({ workout, color }: { workout: Workout | null; color: string }) {
   if (!workout || workout.type === 'rest') {
     return (
       <View style={s.workoutInfo}>
-        <Text style={s.typeLabel}>REST</Text>
+        <View style={s.typeLabelRow}>
+          <View style={[s.typeDot, { backgroundColor: color }]} />
+          <Text style={[s.typeLabel, { color }]}>REST</Text>
+        </View>
         <Text style={s.workoutTitle}>Rest Day</Text>
         <Text style={s.meta}>Recovery</Text>
       </View>
@@ -62,7 +79,10 @@ function WorkoutInfo({ workout }: { workout: Workout | null }) {
 
   return (
     <View style={s.workoutInfo}>
-      <Text style={s.typeLabel}>{typeLabel(workout.type)}</Text>
+      <View style={s.typeLabelRow}>
+        <View style={[s.typeDot, { backgroundColor: color }]} />
+        <Text style={[s.typeLabel, { color }]}>{typeLabel(workout.type)}</Text>
+      </View>
       <Text style={s.workoutTitle}>{workout.title}</Text>
       <Text style={s.meta}>
         {formatDuration(workout.durationMins)} · TSS {workout.tss}
@@ -80,6 +100,7 @@ function DayCard({
 }) {
   const workout = day.workout;
   const isRest  = !workout || workout.type === 'rest';
+  const color   = zoneColor(workout?.type);
 
   const rightIcon = (() => {
     if (locked)       return <Feather name="lock"         size={14} color={T.colors.textDim}  />;
@@ -91,7 +112,7 @@ function DayCard({
   const inner = (
     <View style={s.dayRow}>
       <DateColumn date={day.date} />
-      <WorkoutInfo workout={workout} />
+      <WorkoutInfo workout={workout} color={color} />
       <View style={s.rightSlot}>{rightIcon}</View>
     </View>
   );
@@ -245,12 +266,24 @@ const s = StyleSheet.create({
     color:    T.colors.textDim,
   },
   workoutInfo: { flex: 1 },
+  // Zone-type label row — dot + coloured text, applied inline per type
+  typeLabelRow: {
+    flexDirection: 'row',
+    alignItems:    'center',
+    gap:           T.space.xs,
+    marginBottom:  2,
+  },
+  typeDot: {
+    width:        6,
+    height:       6,
+    borderRadius: 3,
+  },
   typeLabel: {
     ...T.type.caption,
     fontSize:      10,
     letterSpacing: 0.6,
-    color:         T.colors.textMuted,
-    marginBottom:  2,
+    fontWeight:    '700' as const,
+    // color applied inline from zoneColor()
   },
   workoutTitle: {
     ...T.type.body,
