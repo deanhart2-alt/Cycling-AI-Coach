@@ -24,16 +24,6 @@ const YELLOW  = '#FFD400';  // status accent
 const CARD_BG = '#111111';  // How Are You Feeling card
 const WHITE   = '#FFFFFF';
 
-// Zone colour map for Tomorrow card accent bar
-const ZONE_COLORS: Record<string, string> = {
-  endurance:  '#3B82F6',
-  tempo:      '#F59E0B',
-  threshold:  '#EF4444',
-  vo2max:     '#A855F7',
-  recovery:   '#22C55E',
-  rest:       '#6B7280',
-};
-
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type CheckinKey = 'great' | 'good' | 'tired' | 'not_feeling';
@@ -191,7 +181,7 @@ export default function HomeScreen() {
             style={s.tomorrowCard}
           >
             <View style={s.tomorrowInner}>
-              <View style={[s.accentBar, { backgroundColor: ZONE_COLORS[tomorrowWorkout.type] ?? ORANGE }]} />
+              <View style={s.accentBar} />
               <View style={s.tomorrowInfo}>
                 <Text style={s.tomorrowType}>
                   {tomorrowWorkout.type.toUpperCase()}
@@ -244,8 +234,8 @@ const s = StyleSheet.create({
     backgroundColor: '#FF7A00',
   },
 
-  // Section spacing — aligned to D.sectionGap (28)
-  sectionGap: { marginTop: 28, marginBottom: 8 },
+  // Section spacing
+  sectionGap: { marginTop: 32, marginBottom: 8 },
 
   // How Are You Feeling card — #111111, no rgba, no red
   checkinCard: {
@@ -318,10 +308,10 @@ const s = StyleSheet.create({
     gap:           16,
   },
   accentBar: {
-    width:        3,
-    alignSelf:    'stretch',
-    borderRadius: 2,
-    // colour applied inline from tomorrowWorkout.type
+    width:           3,
+    alignSelf:       'stretch',
+    borderRadius:    2,
+    backgroundColor: ORANGE,
   },
   tomorrowInfo: { flex: 1 },
   tomorrowType: {
