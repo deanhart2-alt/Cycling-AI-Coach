@@ -133,7 +133,11 @@ function DayCard({
     );
 
     return (
-      <HeroCard onPress={onPress} muted={day.isDone || isRest}>
+      <HeroCard
+        onPress={onPress}
+        muted={day.isDone || isRest}
+        style={isRest ? undefined : { borderWidth: 3, borderColor: hexToRgba(color, 0.88) }}
+      >
         {/* Header: TODAY badge · zone pill · action icon */}
         <View style={s.todayHeader}>
           <StatusBadge label="TODAY" />
@@ -167,7 +171,7 @@ function DayCard({
     s.dayCardShell,
     {
       shadowColor:   color,
-      shadowOpacity: locked ? 0 : 0.18,
+      shadowOpacity: locked ? 0 : 0.38,
     },
     locked && s.lockedCard,
   ];
@@ -175,8 +179,8 @@ function DayCard({
   const cardInner = [
     s.dayCardInner,
     {
-      backgroundColor: hexToRgba(color, 0.07),
-      borderColor:     hexToRgba(color, 0.22),
+      backgroundColor: hexToRgba(color, 0.16),
+      borderColor:     hexToRgba(color, 0.52),
     },
   ];
 
@@ -394,9 +398,9 @@ const s = StyleSheet.create({
   dayCardShell: {
     borderRadius:   T.radius.lg,
     marginBottom:   T.space.sm,
-    shadowOffset:   { width: 0, height: 4 },
-    shadowRadius:   12,
-    elevation:      6,
+    shadowOffset:   { width: 0, height: 6 },
+    shadowRadius:   18,
+    elevation:      8,
     // shadowColor and shadowOpacity applied inline per zone
   },
   dayCardInner: {
@@ -406,9 +410,9 @@ const s = StyleSheet.create({
     borderWidth:   1,
     // backgroundColor and borderColor applied inline per zone
   },
-  // Flush left accent strip — 5 px wide, full card height, zone colour
+  // Flush left accent strip — 8 px wide, full card height, zone colour
   accentStrip: {
-    width: 5,
+    width: 8,
     // backgroundColor applied inline
   },
   dayContent: {
