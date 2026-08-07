@@ -303,7 +303,7 @@ const s = StyleSheet.create({
   dayCard: {
     backgroundColor: '#000000',   // hard-coded — do not use T.colors.surface
     borderRadius:    T.radius.lg,
-    borderWidth:     1.5,
+    borderWidth:     2,
     borderColor:     '#FFFFFF',   // hard-coded fully opaque white — NOT rgba
     paddingHorizontal: T.space.md,
     paddingVertical:   T.space.md,
@@ -394,13 +394,10 @@ const s = StyleSheet.create({
   // todayGradient: the LinearGradient itself — clips to rounded corners
   // Hard-coded gradient stops (TODAY_GRADIENT const above) — no theme tokens.
   todayOuter: {
-    borderRadius:  T.radius.lg,
-    marginBottom:  T.space.sm,
-    shadowColor:   '#FF007A',
-    shadowOffset:  { width: 0, height: 4 },
-    shadowOpacity: 0.45,
-    shadowRadius:  14,
-    elevation:     8,
+    borderRadius:      T.radius.lg,
+    marginBottom:      T.space.sm,
+    backgroundColor:   'transparent',
+    // NO shadow / NO elevation — approved design has no glow around Today card
   },
   todayPress: {
     borderRadius: T.radius.lg,
