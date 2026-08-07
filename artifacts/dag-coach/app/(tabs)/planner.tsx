@@ -23,10 +23,6 @@ import { T } from '@/constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SectionHeader, typeLabel, formatDuration } from '@/components/dag';
 
-// Approved planner gradient — hard-coded locally so no theme token can override it.
-// Do NOT replace with T.colors or HeroCard; these exact stops are the approved design.
-const TODAY_GRADIENT = ['#FF007A', '#FF174D', '#FF6A00', '#FFD400'] as const;
-
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const DAY_NAMES  = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -131,23 +127,21 @@ function DayCard({
   })();
 
   // ── TODAY  ─────────────────────────────────────────────────────────────────
-  // Direct LinearGradient — bypasses HeroCard entirely so no component style,
-  // muted flag, theme token, or overlay can darken the approved gradient.
+  // Matches the WorkoutCard pattern exactly: NO wrapper View around LinearGradient.
+  // An outer wrapper View creates an intermediate RNW stacking layer that
+  // intercepts backgroundImage rendering and makes the gradient appear dark.
+  // Pattern: cardWrapper (marginBottom only) → LinearGradient (gradient IS the card).
+  //
+  // Colors are inlined — no const indirection — to guarantee exact values reach the component.
   if (day.isToday) {
-    const inner = (
-      <LinearGradient
-        colors={TODAY_GRADIENT}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={s.todayGradient}
-      >
+    const gradientContent = (
+      <>
         {/* TODAY pill — opaque white background, dark text */}
         <View style={s.todayBadgeRow}>
           <View style={s.todayBadge}>
             <Text style={s.todayBadgeText}>TODAY</Text>
           </View>
         </View>
-
         {/* Date + divider + workout */}
         <View style={s.cardRow}>
           <DateColumn date={day.date} onGradient />
@@ -155,15 +149,36 @@ function DayCard({
           <WorkoutContent workout={workout} metaOpacity={0.82} />
           <View style={s.rightSlot}>{rightIcon}</View>
         </View>
-      </LinearGradient>
+      </>
     );
 
+    // Tappable today (non-rest workout): TouchableOpacity → LinearGradient
+    if (!isRest && onPress) {
+      return (
+        <TouchableOpacity onPress={onPress} activeOpacity={0.92} style={s.cardWrapper}>
+          <LinearGradient
+            colors={['#FF007A', '#FF174D', '#FF6A00', '#FFD400']}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={s.todayGradient}
+          >
+            {gradientContent}
+          </LinearGradient>
+        </TouchableOpacity>
+      );
+    }
+
+    // Rest-day today (no press): plain cardWrapper → LinearGradient
     return (
-      <View style={s.todayOuter}>
-        {!isRest && onPress
-          ? <TouchableOpacity onPress={onPress} activeOpacity={0.92} style={s.todayPress}>{inner}</TouchableOpacity>
-          : inner
-        }
+      <View style={s.cardWrapper}>
+        <LinearGradient
+          colors={['#FF007A', '#FF174D', '#FF6A00', '#FFD400']}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={s.todayGradient}
+        >
+          {gradientContent}
+        </LinearGradient>
       </View>
     );
   }
@@ -390,18 +405,8 @@ const s = StyleSheet.create({
   },
 
   // ── TODAY card ────────────────────────────────────────────────────────────
-  // todayOuter: shadow wrapper (overflow visible so shadow renders on iOS)
-  // todayGradient: the LinearGradient itself — clips to rounded corners
-  // Hard-coded gradient stops (TODAY_GRADIENT const above) — no theme tokens.
-  todayOuter: {
-    borderRadius:      T.radius.lg,
-    marginBottom:      T.space.sm,
-    backgroundColor:   'transparent',
-    // NO shadow / NO elevation — approved design has no glow around Today card
-  },
-  todayPress: {
-    borderRadius: T.radius.lg,
-  },
+  // No todayOuter wrapper — LinearGradient sits directly inside cardWrapper
+  // (marginBottom only) so no intermediate View can intercept backgroundImage.
   todayGradient: {
     borderRadius:      T.radius.lg,
     paddingHorizontal: T.space.md,
