@@ -1668,19 +1668,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     // ── 4. Call AI Coach API; fall back to local rule engine if unavailable ──
     let replyContent: string;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20_000);
     try {
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL;
-      if (!apiUrl) throw new Error('EXPO_PUBLIC_API_URL not configured');
-      const res = await fetch(`${apiUrl}/api/coach`, {
+      // Use env var for native/custom setups; fall back to relative path which
+      // works in both the Replit dev preview and production (path-based routing
+      // sends /api/* to the API server on the same domain).
+      const apiBase = (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/$/, '');
+      const coachUrl = apiBase ? `${apiBase}/api/coach` : '/api/coach';
+      const res = await fetch(coachUrl, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ message: content, context: ctx }),
+        signal:  controller.signal,
       });
+      clearTimeout(timeoutId);
       if (!res.ok) throw new Error(`Coach API returned ${res.status}`);
       const json = (await res.json()) as { reply: string };
       if (typeof json.reply !== 'string' || !json.reply) throw new Error('Invalid reply shape');
       replyContent = json.reply;
     } catch (err) {
+      clearTimeout(timeoutId);
       console.warn('[DAG] Coach API unavailable — using local fallback:', err);
       replyContent = coachReply(content, ctx);
     }

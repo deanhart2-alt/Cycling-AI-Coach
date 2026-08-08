@@ -23,7 +23,6 @@ timeoutMs = 20000
 
 [userenv.shared]
 EXPO_PUBLIC_SITE_URL = "https://fa7a0c8d-dd70-4e34-8631-40da8b24e5ae-00-16ctgh9fa2f9o.expo.spock.replit.dev"
-EXPO_PUBLIC_API_URL = "https://fa7a0c8d-dd70-4e34-8631-40da8b24e5ae-00-16ctgh9fa2f9o.spock.replit.dev"
 
 [[ports]]
 localPort = 8080
