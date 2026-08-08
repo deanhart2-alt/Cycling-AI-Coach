@@ -81,9 +81,9 @@ export default function TodaysRideScreen() {
         <View style={s.statDivider} />
         <StatItem label="Load"      value={String(workout.tss)} colors={c} />
         <View style={s.statDivider} />
-        <StatItem label="Intensity" value={workout.estimatedIF.toFixed(2)} colors={c} />
+        <StatItem label="Intensity" value={(workout.estimatedIF ?? 0).toFixed(2)} colors={c} />
         <View style={s.statDivider} />
-        <StatItem label="Effort"    value={`${Math.round(workout.estimatedIF * 100)}%`} colors={c} />
+        <StatItem label="Effort"    value={`${Math.round((workout.estimatedIF ?? 0) * 100)}%`} colors={c} />
       </View>
 
       {/* Session objective */}

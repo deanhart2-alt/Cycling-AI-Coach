@@ -73,9 +73,9 @@ export default function WorkoutDetailsScreen() {
   }
 
   const allIntervals: ({ kind: 'warmup' | 'main' | 'cooldown'; interval: WorkoutInterval })[] = [
-    { kind: 'warmup' as const,   interval: workout.warmup },
-    ...workout.intervals.map(i => ({ kind: 'main' as const, interval: i })),
-    { kind: 'cooldown' as const, interval: workout.cooldown },
+    ...(workout.warmup    ? [{ kind: 'warmup'   as const, interval: workout.warmup }]   : []),
+    ...(workout.intervals ?? []).map(i => ({ kind: 'main' as const, interval: i })),
+    ...(workout.cooldown  ? [{ kind: 'cooldown' as const, interval: workout.cooldown }] : []),
   ].filter(i => i.interval.durationMins > 0);
 
   async function handleExport() {
@@ -102,7 +102,7 @@ export default function WorkoutDetailsScreen() {
         <View style={s.summaryDivider} />
         <SummaryItem label="Est. Load" value={String(workout.tss)} colors={c} />
         <View style={s.summaryDivider} />
-        <SummaryItem label="Intensity" value={workout.estimatedIF.toFixed(2)} colors={c} />
+        <SummaryItem label="Intensity" value={(workout.estimatedIF ?? 0).toFixed(2)} colors={c} />
       </View>
 
       {/* Export to Zwift */}

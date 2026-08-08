@@ -142,7 +142,7 @@ export default function SettingsScreen() {
       <View style={s.planCards}>
         <PlanInfo label="Goal"           value={GOAL_LABELS[profile.goal] ?? profile.goal} />
         <PlanInfo label="Weekly hours"   value={`${profile.weeklyHours}h`} />
-        <PlanInfo label="Training days"  value={`${profile.daysAvailable.length} days`} last />
+        <PlanInfo label="Training days"  value={`${(profile.daysAvailable ?? []).length} days`} last />
       </View>
 
       {/* ── Training ─────────────────────────────────────────────────── */}
