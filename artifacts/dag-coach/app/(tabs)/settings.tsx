@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   View, Text, ScrollView, Switch, StyleSheet, TouchableOpacity,
-  Alert, Linking,
+  Alert, Linking, ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -112,7 +112,13 @@ export default function SettingsScreen() {
     );
   }
 
-  if (!fontsLoaded || !profile) return null;
+  if (!fontsLoaded || !profile) {
+    return (
+      <View style={{ flex: 1, backgroundColor: T.colors.background, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={T.colors.orange} />
+      </View>
+    );
+  }
 
   return (
     <ScrollView

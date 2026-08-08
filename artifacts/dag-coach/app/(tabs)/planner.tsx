@@ -7,7 +7,7 @@
  */
 import React, { useMemo } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, TouchableOpacity,
+  View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -221,7 +221,7 @@ export default function PlannerScreen() {
 
   const router  = useRouter();
   const insets  = useSafeAreaInsets();
-  const { workouts, getWorkoutForDate, isRideCompleted } = useApp();
+  const { workouts, getWorkoutForDate, isRideCompleted, isLoading } = useApp();
 
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -246,7 +246,13 @@ export default function PlannerScreen() {
     }));
   }, [workouts, todayStr]);
 
-  if (!fontsLoaded) return null;
+  if (!fontsLoaded || isLoading) {
+    return (
+      <View style={{ flex: 1, backgroundColor: T.colors.background, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={T.colors.orange} />
+      </View>
+    );
+  }
 
   return (
     <ScrollView
