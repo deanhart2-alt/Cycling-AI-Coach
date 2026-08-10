@@ -109,7 +109,7 @@ export default function ChatScreen() {
       {/* ── KAV: messages + composer only ───────────────────────────────── */}
       <KeyboardAvoidingView
         style={s.kavFill}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior="height"
         keyboardVerticalOffset={0}
       >
 
@@ -117,7 +117,7 @@ export default function ChatScreen() {
         {messages.length === 0 ? (
 
           /* Empty state — centred, fills KAV above composer */
-          <View style={s.empty}>
+          <View style={[s.empty, { paddingBottom: composerBottom + 56 }]}>
             <LinearGradient
               colors={CG_COLORS}
               locations={CG_LOCATIONS}
@@ -141,7 +141,7 @@ export default function ChatScreen() {
             data={messages}
             keyExtractor={m => m.id}
             style={s.listFill}
-            contentContainerStyle={s.listContent}
+            contentContainerStyle={[s.listContent, { paddingBottom: composerBottom + 56 }]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => (
@@ -359,7 +359,14 @@ const s = StyleSheet.create({
   },
 
   // ── Composer ────────────────────────────────────────────────────────────────
+  // position:absolute so it never participates in the FlatList flex layout.
+  // The FlatList gets paddingBottom = composerBottom + 56 so the last message
+  // always scrolls clear of the composer strip.
   composer: {
+    position:        'absolute',
+    left:            0,
+    right:           0,
+    bottom:          0,
     backgroundColor: T.colors.background,
   },
   // Hairline separator above composer so it reads as a fixed bar
