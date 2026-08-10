@@ -72,7 +72,7 @@ export default function ChatScreen() {
   if (!fontsLoaded) return null;
 
   // Composer bottom clearance: safe-area + tab bar body + 8pt gap
-  const composerBottom = insets.bottom + TAB_BODY_HEIGHT + 8;
+  const composerBottom = insets.bottom + TAB_BODY_HEIGHT + 12;
 
   return (
     // Root is a plain View — not KAV — so the header never lifts with the keyboard
@@ -91,7 +91,7 @@ export default function ChatScreen() {
         </LinearGradient>
         <View style={s.headerInfo}>
           <Text style={s.headerName}>DAG Coach</Text>
-          <StatusBadge label="Your Coach" />
+          <StatusBadge label="Your Coach" gradient />
         </View>
       </View>
 
@@ -152,9 +152,15 @@ export default function ChatScreen() {
                   >
                     <Text style={s.typingAvatarText}>D</Text>
                   </LinearGradient>
-                  {/* Typing bubble — orange accent bar, no pink/red */}
+                  {/* Typing bubble — gradient accent bar, top→bottom */}
                   <View style={s.typingBubble}>
-                    <View style={s.typingAccent} />
+                    <LinearGradient
+                      colors={T.colors.gradient as [string, string, ...string[]]}
+                      locations={T.colors.gradientLocations}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 0, y: 1 }}
+                      style={s.typingAccent}
+                    />
                     <View style={s.typingContent}>
                       <ActivityIndicator size="small" color={T.colors.orange} />
                     </View>

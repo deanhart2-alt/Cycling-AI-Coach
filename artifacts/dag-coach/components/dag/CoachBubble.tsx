@@ -46,8 +46,14 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
 
         <View style={s.coachWrap}>
           <View style={s.coachBubble}>
-            {/* Solid orange accent bar — no pink gradient that could appear reddish */}
-            <View style={s.accentBar} />
+            {/* Gradient accent bar — pink→orange→yellow, top→bottom */}
+            <LinearGradient
+              colors={T.colors.gradient as [string, string, ...string[]]}
+              locations={T.colors.gradientLocations}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 0, y: 1 }}
+              style={s.accentBar}
+            />
             <View style={s.coachContent}>
               <Text style={s.coachText}>{content}</Text>
             </View>
@@ -58,13 +64,19 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
     );
   }
 
-  // User bubble — T.colors.orange (#FF7A00), clearly orange on all screens
+  // User bubble — full pink→orange→yellow gradient
   return (
     <View style={s.userRow}>
       <View style={s.userWrap}>
-        <View style={s.userBubble}>
+        <LinearGradient
+          colors={T.colors.gradient as [string, string, ...string[]]}
+          locations={T.colors.gradientLocations}
+          start={T.colors.gradientStart}
+          end={T.colors.gradientEnd}
+          style={s.userBubble}
+        >
           <Text style={s.userText}>{content}</Text>
-        </View>
+        </LinearGradient>
         {timestamp ? (
           <Text style={[s.time, s.timeRight]}>{formatTime(timestamp)}</Text>
         ) : null}
@@ -108,11 +120,9 @@ const s = StyleSheet.create({
     overflow:               'hidden',
     maxWidth:               '100%',
   },
-  // Solid orange accent bar — T.colors.orange = #FF7A00
-  // Replaces pink→orange gradient that could read as red on some Android displays
+  // Gradient accent bar — pink→orange→yellow, top→bottom (LinearGradient handles colour)
   accentBar: {
-    width:           4,
-    backgroundColor: T.colors.orange,    // T.colors.orange = #FF7A00
+    width: 4,
   },
   coachContent: {
     flex:              1,
@@ -135,7 +145,6 @@ const s = StyleSheet.create({
   },
   userWrap: { alignItems: 'flex-end', maxWidth: '78%' },
   userBubble: {
-    backgroundColor:         T.colors.orange,   // T.colors.orange = #FF7A00
     borderRadius:            T.radius.md,
     borderBottomRightRadius: T.radius.xs,
     paddingVertical:         12,

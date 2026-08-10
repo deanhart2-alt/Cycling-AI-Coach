@@ -7,21 +7,37 @@
  */
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { T } from '@/constants/theme';
 
 interface StatusBadgeProps {
-  label:  string;
-  dot?:   boolean;
-  style?: ViewStyle;
+  label:     string;
+  dot?:      boolean;
+  gradient?: boolean;
+  style?:    ViewStyle;
 }
 
-export function StatusBadge({ label, dot = false, style }: StatusBadgeProps) {
+export function StatusBadge({ label, dot = false, gradient = false, style }: StatusBadgeProps) {
   if (dot) {
     return (
       <View style={[s.dotRow, style]}>
         <View style={s.dot} />
         <Text style={s.dotText}>{label}</Text>
       </View>
+    );
+  }
+
+  if (gradient) {
+    return (
+      <LinearGradient
+        colors={T.colors.gradient as [string, string, ...string[]]}
+        locations={T.colors.gradientLocations}
+        start={T.colors.gradientStart}
+        end={T.colors.gradientEnd}
+        style={[s.pill, style]}
+      >
+        <Text style={s.pillTextGradient}>{label}</Text>
+      </LinearGradient>
     );
   }
 
@@ -45,6 +61,13 @@ const s = StyleSheet.create({
     fontWeight:    '700' as const,
     fontFamily:    'Inter_700Bold',
     color:         T.colors.black,
+    letterSpacing: 1.6,
+  },
+  pillTextGradient: {
+    fontSize:      10,
+    fontWeight:    '700' as const,
+    fontFamily:    'Inter_700Bold',
+    color:         T.colors.white,
     letterSpacing: 1.6,
   },
 
