@@ -22,6 +22,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { T } from '@/constants/theme';
 import { formatTime } from './helpers';
 
+// Vivid coach gradient — hot pink → coral → amber → bright yellow.
+// Defined locally; y:0 start/end ensures the full sweep renders on circular elements.
+const CG_COLORS    = ['#FF007A', '#FF174D', '#FF6A00', '#FFD400'] as [string, string, string, string];
+const CG_LOCATIONS = [0, 0.33, 0.66, 1.0] as [number, number, number, number];
+const CG_H_START   = { x: 0, y: 0 };
+const CG_H_END     = { x: 1, y: 0 };
+const CG_V_START   = { x: 0, y: 0 };
+const CG_V_END     = { x: 0, y: 1 };
+
 interface CoachBubbleProps {
   role:       'coach' | 'user';
   content:    string;
@@ -35,10 +44,10 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
       <View style={s.coachRow}>
         {/* Gradient avatar — official DAG gradient, not a solid colour */}
         <LinearGradient
-          colors={T.colors.gradient as [string, string, ...string[]]}
-          locations={T.colors.gradientLocations}
-          start={T.colors.gradientStart}
-          end={T.colors.gradientEnd}
+          colors={CG_COLORS}
+          locations={CG_LOCATIONS}
+          start={CG_H_START}
+          end={CG_H_END}
           style={s.coachAvatar}
         >
           <Text style={s.coachAvatarText}>D</Text>
@@ -46,12 +55,12 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
 
         <View style={s.coachWrap}>
           <View style={s.coachBubble}>
-            {/* Gradient accent bar — pink→orange→yellow, top→bottom */}
+            {/* Gradient accent bar — hot pink→coral→amber→yellow, top→bottom */}
             <LinearGradient
-              colors={T.colors.gradient as [string, string, ...string[]]}
-              locations={T.colors.gradientLocations}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 0, y: 1 }}
+              colors={CG_COLORS}
+              locations={CG_LOCATIONS}
+              start={CG_V_START}
+              end={CG_V_END}
               style={s.accentBar}
             />
             <View style={s.coachContent}>
@@ -69,10 +78,10 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
     <View style={s.userRow}>
       <View style={s.userWrap}>
         <LinearGradient
-          colors={T.colors.gradient as [string, string, ...string[]]}
-          locations={T.colors.gradientLocations}
-          start={T.colors.gradientStart}
-          end={T.colors.gradientEnd}
+          colors={CG_COLORS}
+          locations={CG_LOCATIONS}
+          start={CG_H_START}
+          end={CG_H_END}
           style={s.userBubble}
         >
           <Text style={s.userText}>{content}</Text>

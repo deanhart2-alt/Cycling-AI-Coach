@@ -30,10 +30,10 @@ export function StatusBadge({ label, dot = false, gradient = false, style }: Sta
   if (gradient) {
     return (
       <LinearGradient
-        colors={T.colors.gradient as [string, string, ...string[]]}
-        locations={T.colors.gradientLocations}
-        start={T.colors.gradientStart}
-        end={T.colors.gradientEnd}
+        colors={['#FF007A', '#FF174D', '#FF6A00', '#FFD400']}
+        locations={[0, 0.33, 0.66, 1.0]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
         style={[s.pill, style]}
       >
         <Text style={s.pillTextGradient}>{label}</Text>

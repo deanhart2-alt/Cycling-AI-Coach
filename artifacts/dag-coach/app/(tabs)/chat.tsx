@@ -39,8 +39,19 @@ import { T } from '@/constants/theme';
 import { CoachBubble, StatusBadge } from '@/components/dag';
 
 // Tab bar body height (excluding safe-area inset).
-// Keeps the composer above the tab bar when the keyboard is closed.
-const TAB_BODY_HEIGHT = Platform.select({ ios: 49, android: 56, default: 49 })!;
+// Web tab bar is taller (84 px with the extra padding) — use the correct value
+// so the composer clears the tab bar on every platform.
+const TAB_BODY_HEIGHT = Platform.select({ ios: 49, android: 56, web: 84, default: 56 })!;
+
+// Vivid coach gradient — hot pink → coral → amber → bright yellow.
+// Defined locally so it stays isolated to this screen and matches the approved reference.
+// Uses y:0 start/end so the full colour sweep renders on small circular elements.
+const CG_COLORS    = ['#FF007A', '#FF174D', '#FF6A00', '#FFD400'] as [string, string, string, string];
+const CG_LOCATIONS = [0, 0.33, 0.66, 1.0] as [number, number, number, number];
+const CG_H_START   = { x: 0, y: 0 };   // horizontal — avatars, send button
+const CG_H_END     = { x: 1, y: 0 };
+const CG_V_START   = { x: 0, y: 0 };   // vertical   — accent bars
+const CG_V_END     = { x: 0, y: 1 };
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
@@ -81,10 +92,10 @@ export default function ChatScreen() {
       {/* ── Header — always visible, unaffected by keyboard ─────────────── */}
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>
         <LinearGradient
-          colors={T.colors.gradient as [string, string, ...string[]]}
-          locations={T.colors.gradientLocations}
-          start={T.colors.gradientStart}
-          end={T.colors.gradientEnd}
+          colors={CG_COLORS}
+          locations={CG_LOCATIONS}
+          start={CG_H_START}
+          end={CG_H_END}
           style={s.headerAvatar}
         >
           <Text style={s.headerAvatarText}>D</Text>
@@ -108,10 +119,10 @@ export default function ChatScreen() {
           /* Empty state — centred, fills KAV above composer */
           <View style={s.empty}>
             <LinearGradient
-              colors={T.colors.gradient as [string, string, ...string[]]}
-              locations={T.colors.gradientLocations}
-              start={T.colors.gradientStart}
-              end={T.colors.gradientEnd}
+              colors={CG_COLORS}
+              locations={CG_LOCATIONS}
+              start={CG_H_START}
+              end={CG_H_END}
               style={s.emptyAvatar}
             >
               <Text style={s.emptyAvatarText}>D</Text>
@@ -144,10 +155,10 @@ export default function ChatScreen() {
               isCoachTyping ? (
                 <View style={s.typingRow}>
                   <LinearGradient
-                    colors={T.colors.gradient as [string, string, ...string[]]}
-                    locations={T.colors.gradientLocations}
-                    start={T.colors.gradientStart}
-                    end={T.colors.gradientEnd}
+                    colors={CG_COLORS}
+                    locations={CG_LOCATIONS}
+                    start={CG_H_START}
+                    end={CG_H_END}
                     style={s.typingAvatar}
                   >
                     <Text style={s.typingAvatarText}>D</Text>
@@ -155,10 +166,10 @@ export default function ChatScreen() {
                   {/* Typing bubble — gradient accent bar, top→bottom */}
                   <View style={s.typingBubble}>
                     <LinearGradient
-                      colors={T.colors.gradient as [string, string, ...string[]]}
-                      locations={T.colors.gradientLocations}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 0, y: 1 }}
+                      colors={CG_COLORS}
+                      locations={CG_LOCATIONS}
+                      start={CG_V_START}
+                      end={CG_V_END}
                       style={s.typingAccent}
                     />
                     <View style={s.typingContent}>
@@ -201,10 +212,10 @@ export default function ChatScreen() {
             >
               {text.trim() ? (
                 <LinearGradient
-                  colors={T.colors.gradient as [string, string, ...string[]]}
-                  locations={T.colors.gradientLocations}
-                  start={T.colors.gradientStart}
-                  end={T.colors.gradientEnd}
+                  colors={CG_COLORS}
+                  locations={CG_LOCATIONS}
+                  start={CG_H_START}
+                  end={CG_H_END}
                   style={s.sendInner}
                 >
                   <Feather name="send" size={16} color={T.colors.white} />
