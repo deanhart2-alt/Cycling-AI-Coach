@@ -4,3 +4,4 @@
 - [DAG Design System](dag-design-system.md) — theme.ts + components/dag/ barrel; colour hierarchy rules, AppContext/ThemeContext confirmed APIs, secondary screens still on old system
 - [FTP Zone Engine](ftp-zone-engine.md) — canonical Coggan 7-zone engine in constants/ftpZones.ts; all zone/TSS calculations must come from here; onboarding now collects real FTP at step 5
 - [Coaching Engine](coaching-engine.md) — CoachContext + intent handlers in AppContext.tsx; 4-priority intent chain; sendMessage assembles context at reply time
+- [EAS Android Build Setup](eas-android-setup.md) — EAS linked, all 4 preview env vars set, production API live; EXPO_TOKEN secret persists auth; build not yet triggered
