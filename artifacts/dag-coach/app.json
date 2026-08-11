@@ -37,6 +37,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "96538b1d-9d2b-463e-a4e7-9cb37f08215d"
+      }
+    },
+    "owner": "dag-coach"
   }
 }
