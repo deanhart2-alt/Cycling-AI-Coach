@@ -17,9 +17,11 @@
  * Android screens that render #FF008C with a red cast).
  */
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Feather } from '@expo/vector-icons';
 import { T } from '@/constants/theme';
+import type { ProposedWorkoutChange } from '@/utils/adaptiveEngine';
 import { formatTime } from './helpers';
 
 // Vivid coach gradient — hot pink → coral → amber → bright yellow.
@@ -32,12 +34,22 @@ const CG_V_START   = { x: 0, y: 0 };
 const CG_V_END     = { x: 0, y: 1 };
 
 interface CoachBubbleProps {
-  role:       'coach' | 'user';
-  content:    string;
-  timestamp?: number;
+  role:               'coach' | 'user';
+  content:            string;
+  timestamp?:         number;
+  proposedChange?:    ProposedWorkoutChange;
+  onApplyProposal?:   (proposal: ProposedWorkoutChange) => void;
+  onDismissProposal?: (proposalId: string) => void;
 }
 
-export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
+export function CoachBubble({
+  role,
+  content,
+  timestamp,
+  proposedChange,
+  onApplyProposal,
+  onDismissProposal,
+}: CoachBubbleProps) {
 
   if (role === 'coach') {
     return (
@@ -67,6 +79,47 @@ export function CoachBubble({ role, content, timestamp }: CoachBubbleProps) {
               <Text style={s.coachText}>{content}</Text>
             </View>
           </View>
+
+          {proposedChange ? (
+            <View style={s.proposalCard}>
+              <View style={s.proposalHeader}>
+                <Feather name="sliders" size={13} color={T.colors.orange} />
+                <Text style={s.proposalBadge}>PROPOSED CHANGE</Text>
+              </View>
+              <Text style={s.proposalTitle}>{proposedChange.title}</Text>
+              <Text style={s.proposalReason}>{proposedChange.reason}</Text>
+              {proposedChange.safetyNotice ? (
+                <Text style={s.proposalSafety}>{proposedChange.safetyNotice}</Text>
+              ) : null}
+
+              {proposedChange.status === 'pending' ? (
+                <View style={s.proposalActions}>
+                  <TouchableOpacity
+                    style={s.proposalApplyBtn}
+                    onPress={() => onApplyProposal?.(proposedChange)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={s.proposalApplyText}>Apply Change</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={s.proposalDismissBtn}
+                    onPress={() => onDismissProposal?.(proposedChange.id)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={s.proposalDismissText}>Keep Plan</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : proposedChange.status === 'accepted' ? (
+                <View style={s.proposalStatusRow}>
+                  <Feather name="check-circle" size={13} color={T.colors.orange} />
+                  <Text style={s.proposalStatusAccepted}>Applied to your plan</Text>
+                </View>
+              ) : (
+                <Text style={s.proposalStatusDismissed}>Kept original plan</Text>
+              )}
+            </View>
+          ) : null}
+
           {timestamp ? <Text style={s.time}>{formatTime(timestamp)}</Text> : null}
         </View>
       </View>
@@ -175,4 +228,99 @@ const s = StyleSheet.create({
     marginTop:  3,
   },
   timeRight: { alignSelf: 'flex-end' },
+
+  // ── Proposed workout change confirmation card ────────────────────────────
+  proposalCard: {
+    marginTop:         8,
+    backgroundColor:   '#141414',
+    borderRadius:      T.radius.md,
+    borderWidth:       1,
+    borderColor:       'rgba(255,122,0,0.28)',
+    padding:           12,
+    width:             '100%',
+    gap:               6,
+  },
+  proposalHeader: {
+    flexDirection: 'row',
+    alignItems:    'center',
+    gap:           6,
+  },
+  proposalBadge: {
+    fontSize:      10,
+    fontFamily:    'Inter_700Bold',
+    fontWeight:    '700' as const,
+    letterSpacing: 0.8,
+    color:         T.colors.orange,
+  },
+  proposalTitle: {
+    fontSize:   14,
+    fontFamily: 'Inter_600SemiBold',
+    fontWeight: '600' as const,
+    color:      T.colors.white,
+    lineHeight: 20,
+  },
+  proposalReason: {
+    fontSize:   12,
+    fontFamily: 'Inter_400Regular',
+    color:      T.colors.textMuted,
+    lineHeight: 18,
+  },
+  proposalSafety: {
+    fontSize:        12,
+    fontFamily:      'Inter_500Medium',
+    color:           '#FFD400',
+    lineHeight:      17,
+    backgroundColor: 'rgba(255,212,0,0.08)',
+    padding:         8,
+    borderRadius:    8,
+  },
+  proposalActions: {
+    flexDirection: 'row',
+    gap:           8,
+    marginTop:     4,
+  },
+  proposalApplyBtn: {
+    flex:            1,
+    backgroundColor: T.colors.orange,
+    borderRadius:    10,
+    paddingVertical: 9,
+    alignItems:      'center',
+    justifyContent:  'center',
+  },
+  proposalApplyText: {
+    fontSize:   13,
+    fontFamily: 'Inter_600SemiBold',
+    fontWeight: '600' as const,
+    color:      T.colors.white,
+  },
+  proposalDismissBtn: {
+    flex:            1,
+    backgroundColor: '#1E1E1E',
+    borderRadius:    10,
+    paddingVertical: 9,
+    alignItems:      'center',
+    justifyContent:  'center',
+  },
+  proposalDismissText: {
+    fontSize:   13,
+    fontFamily: 'Inter_500Medium',
+    color:      T.colors.textMuted,
+  },
+  proposalStatusRow: {
+    flexDirection: 'row',
+    alignItems:    'center',
+    gap:           6,
+    marginTop:     2,
+  },
+  proposalStatusAccepted: {
+    fontSize:   12,
+    fontFamily: 'Inter_600SemiBold',
+    color:      T.colors.orange,
+  },
+  proposalStatusDismissed: {
+    fontSize:   12,
+    fontFamily: 'Inter_400Regular',
+    color:      T.colors.textDim,
+    marginTop:  2,
+  },
 });

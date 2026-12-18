@@ -19,6 +19,28 @@ import {
   FEELING_LABELS,
   type StructuredFeeling,
 } from '../utils/feedbackInterpreter';
+import {
+  parseStoredCheckin,
+  generateAdaptiveProposal,
+  generatePostRideProposal,
+  detectCoachProposalFromMessage,
+  applyProposedChange,
+  type DailyCheckin,
+  type ProposedWorkoutChange,
+  type EnergyLevel,
+  type SleepQuality,
+  type ReadinessLevel,
+  type HealthFlag,
+} from '../utils/adaptiveEngine';
+
+export type {
+  DailyCheckin,
+  ProposedWorkoutChange,
+  EnergyLevel,
+  SleepQuality,
+  ReadinessLevel,
+  HealthFlag,
+};
 // getSiteUrl imported lazily to avoid circular dep issues at module init time
 
 // ── Types ─────────────────────────────────────────────────────────────────
@@ -106,6 +128,7 @@ export interface ChatMessage {
   role: 'user' | 'coach';
   content: string;
   timestamp: number;
+  proposedChange?: ProposedWorkoutChange;
 }
 
 interface AppContextType {
@@ -119,12 +142,18 @@ interface AppContextType {
   workouts: Workout[];
   completedRides: CompletedRide[];
   chatMessages: ChatMessage[];
+  todayCheckin: DailyCheckin | null;
+  pendingProposal: ProposedWorkoutChange | null;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   clearPasswordRecovery: () => void;
   saveProfile: (profile: RiderProfile) => Promise<void>;
   completeRide: (workoutId: string, feeling: string, notes: string, rpe: number, structuredFeeling: string) => Promise<void>;
   sendMessage: (content: string) => Promise<void>;
+  saveDailyCheckin: (checkin: DailyCheckin) => Promise<void>;
+  clearDailyCheckin: () => Promise<void>;
+  applyWorkoutProposal: (proposal: ProposedWorkoutChange, chatMessageId?: string) => Promise<boolean>;
+  dismissWorkoutProposal: (proposalId: string, chatMessageId?: string) => Promise<void>;
   isRideCompleted: (workoutId: string) => boolean;
   getWorkoutForDate: (date: string) => Workout | undefined;
 }
@@ -705,6 +734,8 @@ interface CoachContext {
   completedRides: CompletedRide[];
   /** Last 8 chat messages for lightweight conversation continuity */
   recentChat: ChatMessage[];
+  /** Today's daily check-in signals (energy, sleep, fatigue, stress, time, health, cycle symptoms) */
+  todayCheckin?: DailyCheckin | null;
 }
 
 // ── Coaching display helpers ───────────────────────────────────────────────
@@ -1405,6 +1436,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [completedRides, setCompletedRides] = useState<CompletedRide[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [todayCheckin, setTodayCheckin] = useState<DailyCheckin | null>(null);
+  const [pendingProposal, setPendingProposal] = useState<ProposedWorkoutChange | null>(null);
 
   // C-5: ref for the coach-reply timer so it can be cancelled on unmount/logout
   const replyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1414,15 +1447,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await migrateLegacyKeys(userId);
     // C-2: replace silent catch — surface storage/parse errors to the user
     try {
-      const [prof, wkts, rides, msgs] = await Promise.all([
+      const todayStr = new Date().toISOString().split('T')[0];
+      const [prof, wkts, rides, msgs, rawCheckin] = await Promise.all([
         AsyncStorage.getItem(sk(userId, 'profile')),
         AsyncStorage.getItem(sk(userId, 'workouts')),
         AsyncStorage.getItem(sk(userId, 'completedRides')),
         AsyncStorage.getItem(sk(userId, 'chatMessages')),
+        AsyncStorage.getItem(`checkin-${userId}-${todayStr}`),
       ]);
 
       const parsedProfile: RiderProfile | null = prof ? JSON.parse(prof) : null;
       let loadedWorkouts: Workout[] = wkts ? JSON.parse(wkts) : [];
+      const loadedRides: CompletedRide[] = rides ? JSON.parse(rides) : [];
+      const parsedCheckin = parseStoredCheckin(rawCheckin, todayStr);
 
       if (parsedProfile) {
         // Roll plan forward if current week or (Thu+) next week are missing
@@ -1435,8 +1472,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       setProfile(parsedProfile);
       setWorkouts(loadedWorkouts);
-      if (rides) setCompletedRides(JSON.parse(rides));
-      if (msgs)  setChatMessages(JSON.parse(msgs));
+      setCompletedRides(loadedRides);
+      if (msgs) setChatMessages(JSON.parse(msgs));
+      setTodayCheckin(parsedCheckin);
+      setPendingProposal(null);
     } catch (err) {
       // C-2: do not silently swallow — show a recoverable error message
       console.error('[DAG] loadUserData failed:', err);
@@ -1455,6 +1494,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setWorkouts([]);
     setCompletedRides([]);
     setChatMessages([]);
+    setTodayCheckin(null);
+    setPendingProposal(null);
   }
 
   // Subscribe to Supabase auth state — fires on startup (INITIAL_SESSION)
@@ -1614,13 +1655,138 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     structuredFeeling: string,
   ) {
     if (!user) return;
+    const todayStr = new Date().toISOString().split('T')[0];
     const ride: CompletedRide = {
       workoutId, feeling, notes, rpe, structuredFeeling,
-      date: new Date().toISOString().split('T')[0],
+      date: todayStr,
     };
     const updated = [...completedRides, ride];
     setCompletedRides(updated);
     await AsyncStorage.setItem(sk(user.id, 'completedRides'), JSON.stringify(updated));
+
+    // Evaluate whether upcoming uncompleted sessions should be eased (proposal only — never auto-applied)
+    const proposal = generatePostRideProposal({
+      today: todayStr,
+      completedRide: ride,
+      upcomingWorkouts: workouts,
+      completedRides: updated,
+      profile,
+    });
+    if (proposal) {
+      setPendingProposal(proposal);
+    }
+  }
+
+  async function saveDailyCheckin(checkin: DailyCheckin) {
+    if (!user) return;
+    const todayStr = checkin.date || new Date().toISOString().split('T')[0];
+    const normalised: DailyCheckin = { ...checkin, date: todayStr, updatedAt: Date.now() };
+    setTodayCheckin(normalised);
+    await AsyncStorage.setItem(
+      `checkin-${user.id}-${todayStr}`,
+      JSON.stringify(normalised),
+    ).catch(err => console.error('[DAG] checkin save error:', err));
+
+    // Generate a confirmable proposal for today's workout if readiness/time/safeguards warrant it
+    const todayDt = new Date();
+    todayDt.setHours(0, 0, 0, 0);
+    const thisMonday = getMondayOfWeek(todayDt);
+    const nextMonday = new Date(thisMonday);
+    nextMonday.setDate(thisMonday.getDate() + 7);
+    const mondayStr = thisMonday.toISOString().split('T')[0];
+    const nextMondayStr = nextMonday.toISOString().split('T')[0];
+
+    const proposal = generateAdaptiveProposal({
+      today: todayStr,
+      todayWorkout: workouts.find(w => w.date === todayStr) ?? null,
+      weekWorkouts: workouts.filter(w => w.date >= mondayStr && w.date < nextMondayStr),
+      completedRides,
+      checkin: normalised,
+      profile,
+    });
+    setPendingProposal(proposal);
+  }
+
+  async function clearDailyCheckin() {
+    if (!user) return;
+    const todayStr = new Date().toISOString().split('T')[0];
+    setTodayCheckin(null);
+    setPendingProposal(prev => (prev?.source === 'checkin' ? null : prev));
+    await AsyncStorage.removeItem(`checkin-${user.id}-${todayStr}`).catch(
+      err => console.error('[DAG] checkin clear error:', err)
+    );
+  }
+
+  async function applyWorkoutProposal(
+    proposal: ProposedWorkoutChange,
+    chatMessageId?: string,
+  ): Promise<boolean> {
+    if (!user) return false;
+    const userId = user.id;
+    const todayStr = new Date().toISOString().split('T')[0];
+    const ftp = sanitiseFTP(profile?.ftp ?? '200');
+    const goal = profile?.goal ?? 'fitness';
+
+    const result = applyProposedChange({
+      workouts,
+      completedRides,
+      proposal,
+      ftp,
+      goal,
+      today: todayStr,
+      buildWorkout,
+    });
+
+    if (!result.applied) {
+      if (result.error) {
+        Alert.alert('Unable to apply change', result.error);
+      }
+      return false;
+    }
+
+    setWorkouts(result.workouts);
+    await AsyncStorage.setItem(sk(userId, 'workouts'), JSON.stringify(result.workouts));
+
+    // Mark pending home proposal as cleared
+    setPendingProposal(prev => (prev?.id === proposal.id ? null : prev));
+
+    // If originated from a chat message, mark its proposal accepted & persist
+    if (chatMessageId) {
+      setChatMessages(prev => {
+        const updated = prev.map(m =>
+          m.id === chatMessageId && m.proposedChange
+            ? { ...m, proposedChange: { ...m.proposedChange, status: 'accepted' as const } }
+            : m
+        );
+        AsyncStorage.setItem(sk(userId, 'chatMessages'), JSON.stringify(updated)).catch(
+          err => console.error('[DAG] chat persist error:', err)
+        );
+        return updated;
+      });
+    }
+
+    return true;
+  }
+
+  async function dismissWorkoutProposal(
+    proposalId: string,
+    chatMessageId?: string,
+  ): Promise<void> {
+    setPendingProposal(prev => (prev?.id === proposalId ? null : prev));
+    if (chatMessageId && user) {
+      const userId = user.id;
+      setChatMessages(prev => {
+        const updated = prev.map(m =>
+          m.id === chatMessageId && m.proposedChange
+            ? { ...m, proposedChange: { ...m.proposedChange, status: 'dismissed' as const } }
+            : m
+        );
+        AsyncStorage.setItem(sk(userId, 'chatMessages'), JSON.stringify(updated)).catch(
+          err => console.error('[DAG] chat persist error:', err)
+        );
+        return updated;
+      });
+    }
   }
 
   function getWorkoutForDate(date: string) {
@@ -1664,10 +1830,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       weekWorkouts:  workouts.filter(w => w.date >= mondayStr && w.date < nextMondayStr),
       completedRides,
       recentChat: withUser.slice(-8),
+      todayCheckin,
     };
 
     // ── 4. Call AI Coach API; fall back to local rule engine if unavailable ──
     let replyContent: string;
+    let proposedChange: ProposedWorkoutChange | undefined;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20_000);
     try {
@@ -1684,18 +1852,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
       clearTimeout(timeoutId);
       if (!res.ok) throw new Error(`Coach API returned ${res.status}`);
-      const json = (await res.json()) as { reply: string };
+      const json = (await res.json()) as {
+        reply: string;
+        proposedChange?: Omit<ProposedWorkoutChange, 'id' | 'createdAt' | 'status' | 'source'>;
+      };
       if (typeof json.reply !== 'string' || !json.reply) throw new Error('Invalid reply shape');
       replyContent = json.reply;
+      if (json.proposedChange) {
+        proposedChange = {
+          ...json.proposedChange,
+          id: `coach-${today}-${Date.now()}`,
+          createdAt: Date.now(),
+          status: 'pending',
+          source: 'coach',
+        };
+      }
     } catch (err) {
       clearTimeout(timeoutId);
       console.warn('[DAG] Coach API unavailable — using local fallback:', err);
       replyContent = coachReply(content, ctx);
+      const localProposal = detectCoachProposalFromMessage({
+        message: content,
+        today,
+        todayWorkout: ctx.todayWorkout,
+        weekWorkouts: ctx.weekWorkouts,
+        completedRides,
+      });
+      if (localProposal) {
+        proposedChange = localProposal;
+      }
     }
 
     // ── 5. Append coach reply and clear typing indicator ─────────────────────
     const cid = `${Date.now()}${Math.random().toString(36).substr(2, 6)}`;
-    const coachMsg: ChatMessage = { id: cid, role: 'coach', content: replyContent, timestamp: Date.now() };
+    const coachMsg: ChatMessage = {
+      id: cid,
+      role: 'coach',
+      content: replyContent,
+      timestamp: Date.now(),
+      ...(proposedChange ? { proposedChange } : {}),
+    };
     setChatMessages(prev => {
       const updated = [...prev, coachMsg];
       AsyncStorage.setItem(sk(userId, 'chatMessages'), JSON.stringify(updated)).catch(
@@ -1713,8 +1909,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider value={{
       isLoading, isCoachTyping, isLoggedIn, isPasswordRecovery, email, user,
       profile, workouts, completedRides, chatMessages,
+      todayCheckin, pendingProposal,
       logout, deleteAccount, clearPasswordRecovery, saveProfile,
-      completeRide, sendMessage, isRideCompleted, getWorkoutForDate,
+      completeRide, sendMessage,
+      saveDailyCheckin, clearDailyCheckin,
+      applyWorkoutProposal, dismissWorkoutProposal,
+      isRideCompleted, getWorkoutForDate,
     }}>
       {children}
     </AppContext.Provider>

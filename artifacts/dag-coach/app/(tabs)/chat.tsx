@@ -60,7 +60,13 @@ export default function ChatScreen() {
     Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
   });
   const insets = useSafeAreaInsets();
-  const { chatMessages: messages, sendMessage, isCoachTyping } = useApp();
+  const {
+    chatMessages: messages,
+    sendMessage,
+    isCoachTyping,
+    applyWorkoutProposal,
+    dismissWorkoutProposal,
+  } = useApp();
 
   const [text, setText]   = useState('');
   const listRef           = useRef<FlatList<ChatMessage>>(null);
@@ -149,6 +155,9 @@ export default function ChatScreen() {
                 role={item.role as 'coach' | 'user'}
                 content={item.content}
                 timestamp={item.timestamp}
+                proposedChange={item.proposedChange}
+                onApplyProposal={proposal => applyWorkoutProposal(proposal, item.id)}
+                onDismissProposal={proposalId => dismissWorkoutProposal(proposalId, item.id)}
               />
             )}
             ListFooterComponent={

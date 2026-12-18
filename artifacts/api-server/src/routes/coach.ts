@@ -87,6 +87,17 @@ const RiderProfileSchema = z.object({
   cycleSymptoms: z.array(z.string()).optional(),
 });
 
+const DailyCheckinSchema = z.object({
+  date: z.string(),
+  energy: z.enum(["great", "good", "tired", "not_feeling"]),
+  sleep: z.enum(["poor", "ok", "good"]).optional(),
+  fatigue: z.enum(["low", "moderate", "high"]).optional(),
+  stress: z.enum(["low", "moderate", "high"]).optional(),
+  availableMins: z.number().min(5).max(360).optional(),
+  healthFlag: z.enum(["none", "mild_illness", "fever_or_sick", "pain_or_injury"]).optional(),
+  cycleSymptoms: z.array(z.string()).optional(),
+});
+
 const CoachContextSchema = z.object({
   today: z.string(),
   profile: RiderProfileSchema.nullable(),
@@ -94,7 +105,52 @@ const CoachContextSchema = z.object({
   weekWorkouts: z.array(WorkoutSchema),
   completedRides: z.array(CompletedRideSchema),
   recentChat: z.array(ChatMessageSchema),
+  todayCheckin: DailyCheckinSchema.nullable().optional(),
 });
+
+const ProposedChangeSchema = z.object({
+  action: z.enum([
+    "shorten",
+    "reduce_intensity",
+    "replace_with_recovery",
+    "replace_with_rest",
+    "reschedule",
+  ]),
+  targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  swapWithDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  newType: z.enum(["endurance", "tempo", "threshold", "vo2max", "recovery", "rest"]).optional(),
+  newDurationMins: z.number().min(0).max(240).optional(),
+  title: z.string().min(3).max(100),
+  reason: z.string().min(3).max(300),
+  safetyNotice: z.string().max(300).optional(),
+});
+
+/**
+ * Extracts and validates an optional <proposed_change>{...}</proposed_change>
+ * block from the LLM response and returns the cleaned human-readable reply.
+ */
+function extractProposedChange(raw: string): {
+  reply: string;
+  proposedChange?: z.infer<typeof ProposedChangeSchema>;
+} {
+  const match = raw.match(/<proposed_change>\s*([\s\S]*?)\s*<\/proposed_change>/i);
+  if (!match) return { reply: raw.trim() };
+
+  const cleanedReply = raw.replace(match[0], "").trim();
+  try {
+    const parsedJson = JSON.parse(match[1]);
+    const validated = ProposedChangeSchema.safeParse(parsedJson);
+    if (validated.success) {
+      return {
+        reply: cleanedReply || validated.data.reason,
+        proposedChange: validated.data,
+      };
+    }
+  } catch {
+    // Ignore malformed proposal JSON; still strip the raw tag from visible reply
+  }
+  return { reply: cleanedReply || raw.trim() };
+}
 
 const CoachRequestSchema = z.object({
   message: z.string().min(1).max(2000),
@@ -201,6 +257,21 @@ function buildContextBlock(ctx: z.infer<typeof CoachContextSchema>): string {
   // ── Today ──────────────────────────────────────────────────────────────
   sections.push(`<today>${ctx.today}</today>`);
 
+  // ── Today's daily check-in ─────────────────────────────────────────────
+  if (ctx.todayCheckin) {
+    const ci = ctx.todayCheckin;
+    const ciLines = [`Energy: ${ci.energy}`];
+    if (ci.sleep) ciLines.push(`Sleep: ${ci.sleep}`);
+    if (ci.fatigue) ciLines.push(`Fatigue: ${ci.fatigue}`);
+    if (ci.stress) ciLines.push(`Stress: ${ci.stress}`);
+    if (ci.availableMins !== undefined) ciLines.push(`Available time today: ${ci.availableMins} min`);
+    if (ci.healthFlag && ci.healthFlag !== "none") ciLines.push(`Health / safety flag: ${ci.healthFlag}`);
+    if (ci.cycleSymptoms && ci.cycleSymptoms.length > 0) {
+      ciLines.push(`Cycle symptoms reported today: ${ci.cycleSymptoms.join(", ")}`);
+    }
+    sections.push(`<daily_checkin>\n${ciLines.join("\n")}\n</daily_checkin>`);
+  }
+
   // ── Today's workout ────────────────────────────────────────────────────
   if (ctx.todayWorkout) {
     sections.push(
@@ -250,10 +321,13 @@ Help the rider make smart, confident decisions about their training. Answer ques
 3. Workout briefings or schedule decisions: include key details (type, duration, key intervals with actual watt targets from context). Still concise — no padding.
 4. When citing power targets, use the actual watt values from the workout data, not approximations.
 5. Zone references: always in "Zone N (X–Y watts)" format, using the rider's actual FTP zones from <ftp_zones>.
-6. If the rider reports pain, injury, or illness: prioritise rest, never push through. Recommend professional medical advice for anything beyond normal training fatigue.
-7. If the rider asks to move or swap a workout: reason through it using the actual workouts in <this_weeks_plan>. Consider cumulative TSS and recovery.
-8. Never diagnose medical conditions.
-9. Respond only in the same language as the rider's message.
+6. Recovery & illness safeguards: If the rider reports fever, systemic illness, pain, or injury (in chat, check-in, or recent rides), prioritise full rest and never advise pushing through. Recommend consulting a medical professional or physiotherapist for anything beyond normal training fatigue.
+7. Schedule & adaptive adjustments: If the rider asks to shorten, reschedule, reduce intensity, or replace a session with recovery/rest — or when daily check-in (sleep, fatigue, stress, time) or post-ride RPE warrants easing load — reason through it using <this_weeks_plan>. Never unnecessarily increase training load on other days to "make up" missed work. Never propose changing an already-completed workout.
+8. Menstrual cycle awareness: Only factor in cycle adjustments when the rider has enabled cycle-aware coaching AND reports actual symptoms or how they feel. Never make automatic assumptions or downgrade training based solely on cycle phase.
+9. Never diagnose medical conditions.
+10. Respond only in the same language as the rider's message.
+11. Proposing concrete workout changes: When recommending a specific, actionable modification to an uncompleted workout in <this_weeks_plan>, append a single JSON block wrapped in <proposed_change>...</proposed_change> at the very end of your reply so the rider can confirm or dismiss it in the app. Only include it when proposing an actual change:
+<proposed_change>{"action":"shorten|reduce_intensity|replace_with_recovery|replace_with_rest|reschedule","targetDate":"YYYY-MM-DD","swapWithDate":"YYYY-MM-DD (only for reschedule)","newType":"endurance|tempo|threshold|vo2max|recovery|rest","newDurationMins":45,"title":"Short label (<= 60 chars)","reason":"One-sentence reason grounded in rider data","safetyNotice":"Optional non-diagnostic illness/pain note"}</proposed_change>
 
 ## Rider context
 ${contextBlock}`;
@@ -299,11 +373,13 @@ coachRouter.post("/coach", async (req: Request, res: Response) => {
       ],
     });
 
-    const reply =
+    const rawReply =
       completion.choices[0]?.message?.content?.trim() ??
       "I'm not able to respond right now — please try again in a moment.";
 
-    res.json({ reply });
+    const { reply, proposedChange } = extractProposedChange(rawReply);
+
+    res.json(proposedChange ? { reply, proposedChange } : { reply });
   } catch (err) {
     logger.error(err, "Coach LLM call failed");
     res.status(503).json({
