@@ -46,12 +46,40 @@ const WorkoutSchema = z.object({
 });
 
 const CompletedRideSchema = z.object({
+  id: z.string().optional(),
   workoutId: z.string(),
   date: z.string(),
+  title: z.string().optional(),
+  type: z.enum(["endurance", "tempo", "threshold", "vo2max", "recovery", "rest"]).optional(),
+  durationMins: z.number().optional(),
+  distanceKm: z.number().optional(),
+  avgPowerWatts: z.number().optional(),
+  avgHeartRate: z.number().optional(),
+  tss: z.number().optional(),
   feeling: z.string(),
   notes: z.string(),
   rpe: z.number().optional(),
   structuredFeeling: z.string().optional(),
+  source: z.enum(["planned", "manual"]).optional(),
+});
+
+const PeriodSummarySchema = z.object({
+  startDate: z.string(),
+  endDate: z.string(),
+  completedCount: z.number(),
+  plannedRemainingCount: z.number(),
+  missedCount: z.number(),
+  totalDurationMins: z.number(),
+  totalDistanceKm: z.number(),
+  totalTss: z.number(),
+  avgRpe: z.number().nullable(),
+  avgPowerWatts: z.number().nullable(),
+  avgHeartRate: z.number().nullable(),
+});
+
+const HistorySummarySchema = z.object({
+  last7Days: PeriodSummarySchema,
+  last30Days: PeriodSummarySchema,
 });
 
 const ChatMessageSchema = z.object({
@@ -106,6 +134,7 @@ const CoachContextSchema = z.object({
   completedRides: z.array(CompletedRideSchema),
   recentChat: z.array(ChatMessageSchema),
   todayCheckin: DailyCheckinSchema.nullable().optional(),
+  historySummary: HistorySummarySchema.optional(),
 });
 
 const ProposedChangeSchema = z.object({
@@ -193,7 +222,15 @@ function fmtWorkout(w: z.infer<typeof WorkoutSchema>, isToday = false): string {
 }
 
 function fmtCompletedRide(r: z.infer<typeof CompletedRideSchema>): string {
-  const parts = [`Date: ${r.date}`, `Feeling: ${r.feeling}`];
+  const parts = [`Date: ${r.date}`];
+  if (r.title) parts.push(`Ride: ${r.title}`);
+  if (r.source === "manual") parts.push("(manual)");
+  if (r.durationMins !== undefined) parts.push(`${r.durationMins} min`);
+  if (r.distanceKm !== undefined) parts.push(`${r.distanceKm} km`);
+  if (r.avgPowerWatts !== undefined) parts.push(`${r.avgPowerWatts}w avg`);
+  if (r.avgHeartRate !== undefined) parts.push(`${r.avgHeartRate} bpm`);
+  if (r.tss !== undefined) parts.push(`TSS ${r.tss}`);
+  parts.push(`Feeling: ${r.feeling}`);
   if (r.rpe !== undefined) parts.push(`RPE: ${r.rpe}/10`);
   if (r.structuredFeeling) parts.push(`Structured feeling: ${r.structuredFeeling}`);
   if (r.notes) parts.push(`Notes: ${r.notes}`);
@@ -291,14 +328,35 @@ function buildContextBlock(ctx: z.infer<typeof CoachContextSchema>): string {
 
   // ── Completed rides ────────────────────────────────────────────────────
   if (ctx.completedRides.length > 0) {
-    // Show the most recent 10 to keep the prompt bounded
+    // Show the most recent 15 to keep the prompt bounded
     const recent = [...ctx.completedRides]
       .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, 10);
+      .slice(0, 15);
     const rideLines = recent.map(fmtCompletedRide);
     sections.push(`<completed_rides>\n${rideLines.join("\n")}\n</completed_rides>`);
   } else {
     sections.push("<completed_rides>\nNo rides logged yet.\n</completed_rides>");
+  }
+
+  // ── Deduplicated historical load summary (prevents double-counting) ────
+  if (ctx.historySummary) {
+    const fmtSummary = (label: string, s: z.infer<typeof PeriodSummarySchema>) => {
+      const parts = [
+        `${label} (${s.startDate} to ${s.endDate}):`,
+        `${s.completedCount} completed rides`,
+        `${s.totalDurationMins} min`,
+        `TSS ${s.totalTss} (deduplicated)`,
+      ];
+      if (s.totalDistanceKm > 0) parts.push(`${s.totalDistanceKm} km`);
+      if (s.avgRpe !== null) parts.push(`avg RPE ${s.avgRpe}/10`);
+      if (s.avgPowerWatts !== null) parts.push(`avg power ${s.avgPowerWatts}w`);
+      if (s.avgHeartRate !== null) parts.push(`avg HR ${s.avgHeartRate} bpm`);
+      if (s.missedCount > 0) parts.push(`${s.missedCount} missed`);
+      return parts.join(" | ");
+    };
+    sections.push(
+      `<historical_load_summary>\n${fmtSummary("Last 7 days", ctx.historySummary.last7Days)}\n${fmtSummary("Last 30 days", ctx.historySummary.last30Days)}\n</historical_load_summary>`
+    );
   }
 
   return sections.join("\n\n");

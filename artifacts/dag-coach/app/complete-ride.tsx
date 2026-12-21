@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Platform,
-  KeyboardAvoidingView,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert,
+  KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
-import { useApp } from '@/context/AppContext';
+import { useApp, type WorkoutType } from '@/context/AppContext';
 import * as Haptics from 'expo-haptics';
 import { T } from '@/constants/theme';
 
@@ -53,45 +53,82 @@ const FEELINGS = [
 
 type FeelingKey = typeof FEELINGS[number]['key'];
 
+const MANUAL_TYPES: { key: WorkoutType; label: string }[] = [
+  { key: 'endurance', label: 'Endurance' },
+  { key: 'tempo',     label: 'Tempo' },
+  { key: 'threshold', label: 'Threshold' },
+  { key: 'vo2max',    label: 'VO2max' },
+  { key: 'recovery',  label: 'Recovery' },
+];
+
 // ── RPE colours ───────────────────────────────────────────────────────────
-// Intensity scale: yellow (easy) → orange (moderate) → pink (hard/max)
-// Sourced from T.colors brand tokens — no raw colors import needed.
 function rpeColor(n: number, selected: boolean): string {
   if (!selected) return 'transparent';
-  if (n <= 3) return T.colors.yellow;   // golden yellow — easy / recovery effort
-  if (n <= 7) return T.colors.orange;   // bright orange — moderate / threshold
-  return T.colors.pink;                 // hot pink — hard / maximum effort
+  if (n <= 3) return T.colors.yellow;
+  if (n <= 7) return T.colors.orange;
+  return T.colors.pink;
 }
 
 const RPE_ROWS = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10]];
+
+function parseOptionalNumber(raw: string): number | undefined {
+  const n = parseFloat(raw.trim());
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
 
 // ── Screen ────────────────────────────────────────────────────────────────
 
 export default function CompleteRideScreen() {
   const c = useColors();
   const router = useRouter();
-  const { date } = useLocalSearchParams<{ date: string }>();
-  const { getWorkoutForDate, completeRide, isRideCompleted } = useApp();
+  const { date, mode } = useLocalSearchParams<{ date?: string; mode?: string }>();
+  const { getWorkoutForDate, completeRide, logHistoricalRide, isRideCompleted } = useApp();
 
-  const dateStr = date ?? new Date().toISOString().split('T')[0];
-  const workout = getWorkoutForDate(dateStr);
+  const todayStr = new Date().toISOString().split('T')[0];
+  const initialDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayStr;
+  const isManualMode = mode === 'manual';
 
-  const [rpe, setRpe] = useState<number | null>(null);
+  const workout = !isManualMode ? getWorkoutForDate(initialDate) : undefined;
+
+  // Manual / historical fields
+  const [rideDate, setRideDate]   = useState(initialDate);
+  const [rideTitle, setRideTitle] = useState('');
+  const [rideType, setRideType]   = useState<WorkoutType>('endurance');
+
+  // Optional ride metrics (supported for BOTH planned & manual rides)
+  const [durationStr, setDurationStr] = useState(
+    workout?.durationMins ? String(workout.durationMins) : '',
+  );
+  const [distanceStr, setDistanceStr] = useState('');
+  const [powerStr, setPowerStr]       = useState('');
+  const [hrStr, setHrStr]             = useState('');
+
+  // Effort & feedback
+  const [rpe, setRpe]         = useState<number | null>(null);
   const [feeling, setFeeling] = useState<FeelingKey | ''>('');
-  const [notes, setNotes] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [notes, setNotes]     = useState('');
+  const [saving, setSaving]   = useState(false);
 
-  const alreadyDone = workout ? isRideCompleted(workout.id) : false;
+  const alreadyDone = !isManualMode && workout ? isRideCompleted(workout.id) : false;
   const s = makeStyles(c);
 
-  // ── Edge-case screens ─────────────────────────────────────────────────
+  // ── Edge-case screens (planned mode only) ─────────────────────────────
 
-  if (!workout) {
+  if (!isManualMode && !workout) {
     return (
       <View style={s.empty}>
         <Feather name="calendar" size={40} color={c.mutedForeground} />
-        <Text style={s.emptyTitle}>No workout found</Text>
-        <Text style={s.emptySub}>We couldn't find a workout for this day. Head back and try again.</Text>
+        <Text style={s.emptyTitle}>No planned workout found</Text>
+        <Text style={s.emptySub}>
+          You can still log a manual or historical ride for {initialDate}.
+        </Text>
+        <TouchableOpacity
+          style={[s.backBtn, { borderColor: T.colors.orange }]}
+          onPress={() => router.replace({ pathname: '/complete-ride', params: { date: initialDate, mode: 'manual' } })}
+          activeOpacity={0.8}
+        >
+          <Text style={s.backBtnText}>Log Manual Ride</Text>
+        </TouchableOpacity>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
           <Text style={s.backBtnText}>Go Back</Text>
         </TouchableOpacity>
@@ -103,8 +140,17 @@ export default function CompleteRideScreen() {
     return (
       <View style={s.empty}>
         <Feather name="check-circle" size={48} color={T.colors.orange} />
-        <Text style={s.emptyTitle}>Ride already logged</Text>
-        <Text style={s.emptySub}>You've already logged this one. Great work — enjoy the rest of your day.</Text>
+        <Text style={s.emptyTitle}>Planned ride already logged</Text>
+        <Text style={s.emptySub}>
+          Did you do a second ride on {initialDate}? You can log an extra session too.
+        </Text>
+        <TouchableOpacity
+          style={[s.backBtn, { borderColor: T.colors.orange }]}
+          onPress={() => router.replace({ pathname: '/complete-ride', params: { date: initialDate, mode: 'manual' } })}
+          activeOpacity={0.8}
+        >
+          <Text style={s.backBtnText}>Log Additional Ride</Text>
+        </TouchableOpacity>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
           <Text style={s.backBtnText}>Go Back</Text>
         </TouchableOpacity>
@@ -123,10 +169,37 @@ export default function CompleteRideScreen() {
       Alert.alert('Rate the effort', 'Please select an RPE from 1–10 before logging.');
       return;
     }
+    if (isManualMode && !/^\d{4}-\d{2}-\d{2}$/.test(rideDate.trim())) {
+      Alert.alert('Invalid date', 'Please enter a valid date in YYYY-MM-DD format.');
+      return;
+    }
+
+    const metrics = {
+      durationMins: parseOptionalNumber(durationStr) ? Math.round(parseOptionalNumber(durationStr)!) : undefined,
+      distanceKm: parseOptionalNumber(distanceStr),
+      avgPowerWatts: parseOptionalNumber(powerStr) ? Math.round(parseOptionalNumber(powerStr)!) : undefined,
+      avgHeartRate: parseOptionalNumber(hrStr) ? Math.round(parseOptionalNumber(hrStr)!) : undefined,
+    };
+
     setSaving(true);
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    // Legacy `feeling` param receives the structured key; rpe + structuredFeeling stored separately
-    await completeRide(workout!.id, feeling, notes.trim(), rpe, feeling);
+
+    if (isManualMode) {
+      await logHistoricalRide({
+        date: rideDate.trim(),
+        title: rideTitle.trim() || `${rideType.charAt(0).toUpperCase() + rideType.slice(1)} Ride`,
+        type: rideType,
+        rpe,
+        structuredFeeling: feeling,
+        notes: notes.trim(),
+        ...metrics,
+      });
+      setSaving(false);
+      router.back();
+      return;
+    }
+
+    await completeRide(workout!.id, feeling, notes.trim(), rpe, feeling, metrics);
     setSaving(false);
     router.replace('/(tabs)');
   }
@@ -144,10 +217,114 @@ export default function CompleteRideScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Ride summary — card surface + orange accent border */}
+        {/* Ride summary header */}
         <View style={s.rideSummary}>
-          <Feather name="check-circle" size={20} color={T.colors.orange} />
-          <Text style={s.rideSummaryText}>{workout.title}</Text>
+          <Feather name={isManualMode ? 'calendar' : 'check-circle'} size={20} color={T.colors.orange} />
+          <Text style={s.rideSummaryText}>
+            {isManualMode ? `Manual / Historical Ride · ${rideDate}` : workout!.title}
+          </Text>
+        </View>
+
+        {/* Manual / historical details */}
+        {isManualMode && (
+          <View style={s.manualBlock}>
+            <Text style={s.question}>Ride details</Text>
+            <Text style={s.questionSub}>
+              Log any past ride or an extra session on the same day.
+            </Text>
+
+            <Text style={s.fieldLabel}>DATE (YYYY-MM-DD)</Text>
+            <TextInput
+              style={s.singleInput}
+              value={rideDate}
+              onChangeText={setRideDate}
+              placeholder="2026-12-18"
+              placeholderTextColor={c.mutedForeground}
+              autoCapitalize="none"
+            />
+
+            <Text style={s.fieldLabel}>RIDE TITLE (OPTIONAL)</Text>
+            <TextInput
+              style={s.singleInput}
+              value={rideTitle}
+              onChangeText={setRideTitle}
+              placeholder="e.g. Sunday Club Ride, Zwift Watopia…"
+              placeholderTextColor={c.mutedForeground}
+              maxLength={80}
+            />
+
+            <Text style={s.fieldLabel}>RIDE TYPE</Text>
+            <View style={s.typeChips}>
+              {MANUAL_TYPES.map(t => {
+                const active = rideType === t.key;
+                return (
+                  <TouchableOpacity
+                    key={t.key}
+                    style={[s.typeChip, active && s.typeChipActive]}
+                    onPress={() => { setRideType(t.key); Haptics.selectionAsync(); }}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[s.typeChipText, active && s.typeChipTextActive]}>
+                      {t.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
+        {/* Optional Ride Metrics */}
+        <Text style={s.question}>Ride metrics (optional)</Text>
+        <Text style={s.questionSub}>
+          Add any data you have — duration, distance, average power, or heart rate.
+        </Text>
+
+        <View style={s.metricsGrid}>
+          <View style={s.metricCell}>
+            <Text style={s.fieldLabel}>DURATION (MIN)</Text>
+            <TextInput
+              style={s.singleInput}
+              value={durationStr}
+              onChangeText={setDurationStr}
+              placeholder="60"
+              placeholderTextColor={c.mutedForeground}
+              keyboardType="numeric"
+            />
+          </View>
+          <View style={s.metricCell}>
+            <Text style={s.fieldLabel}>DISTANCE (KM)</Text>
+            <TextInput
+              style={s.singleInput}
+              value={distanceStr}
+              onChangeText={setDistanceStr}
+              placeholder="32.5"
+              placeholderTextColor={c.mutedForeground}
+              keyboardType="decimal-pad"
+            />
+          </View>
+          <View style={s.metricCell}>
+            <Text style={s.fieldLabel}>AVG POWER (W)</Text>
+            <TextInput
+              style={s.singleInput}
+              value={powerStr}
+              onChangeText={setPowerStr}
+              placeholder="195"
+              placeholderTextColor={c.mutedForeground}
+              keyboardType="numeric"
+            />
+          </View>
+          <View style={s.metricCell}>
+            <Text style={s.fieldLabel}>AVG HR (BPM)</Text>
+            <TextInput
+              style={s.singleInput}
+              value={hrStr}
+              onChangeText={setHrStr}
+              placeholder="142"
+              placeholderTextColor={c.mutedForeground}
+              keyboardType="numeric"
+            />
+          </View>
         </View>
 
         {/* ── RPE picker ───────────────────────────────────────────── */}
@@ -184,7 +361,6 @@ export default function CompleteRideScreen() {
           ))}
         </View>
 
-        {/* RPE scale legend */}
         <View style={s.rpeLegend}>
           <Text style={s.rpeLegendText}>1 = very easy</Text>
           <Text style={s.rpeLegendText}>10 = maximum</Text>
@@ -223,7 +399,6 @@ export default function CompleteRideScreen() {
           })}
         </View>
 
-        {/* Pain safety card — shown inline when pain is selected */}
         {feeling === 'pain' && (
           <View style={s.painCard}>
             <Feather name="alert-triangle" size={16} color={T.colors.orange} style={{ marginTop: 1 }} />
@@ -237,7 +412,7 @@ export default function CompleteRideScreen() {
 
         {/* ── Notes ───────────────────────────────────────────────── */}
         <Text style={s.question}>Anything your coach should know?</Text>
-        <Text style={s.questionSub}>Optional — share any context about today's ride.</Text>
+        <Text style={s.questionSub}>Optional — share any context about this ride.</Text>
 
         <TextInput
           style={s.notesInput}
@@ -280,7 +455,6 @@ function makeStyles(c: any) {
       paddingBottom:     T.space.xxl,
     },
 
-    // ── Edge-case screens ───────────────────────────────────────────────
     empty: {
       flex: 1, backgroundColor: c.background,
       alignItems: 'center', justifyContent: 'center',
@@ -304,8 +478,6 @@ function makeStyles(c: any) {
       fontFamily: 'Inter_500Medium', fontWeight: '500' as const,
     },
 
-    // ── Ride summary bar — card surface + orange accent border ──────────
-    // No rgba-over-black tint (was c.primary + '18'): surfaces must be #111111.
     rideSummary: {
       flexDirection: 'row', alignItems: 'center', gap: T.space.sm,
       backgroundColor: '#111111', borderRadius: T.radius.md,
@@ -317,7 +489,42 @@ function makeStyles(c: any) {
       fontFamily: 'Inter_500Medium', fontWeight: '500' as const, flex: 1,
     },
 
-    // ── Section headings ────────────────────────────────────────────────
+    manualBlock: {
+      marginBottom: T.space.xl,
+    },
+    fieldLabel: {
+      fontSize: 10, fontFamily: 'Inter_700Bold', fontWeight: '700' as const,
+      letterSpacing: 0.7, color: c.mutedForeground, marginBottom: 6, marginTop: 8,
+    },
+    singleInput: {
+      backgroundColor: c.card, color: c.foreground, borderRadius: T.radius.md,
+      paddingHorizontal: T.space.md, paddingVertical: 12, fontSize: 15,
+      borderWidth: 1, borderColor: c.border, fontFamily: 'Inter_400Regular',
+    },
+    typeChips: {
+      flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4,
+    },
+    typeChip: {
+      paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
+      backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
+    },
+    typeChipActive: {
+      borderColor: T.colors.orange, backgroundColor: 'rgba(255,122,0,0.16)',
+    },
+    typeChipText: {
+      fontSize: 13, fontFamily: 'Inter_500Medium', color: c.mutedForeground,
+    },
+    typeChipTextActive: {
+      color: c.foreground, fontFamily: 'Inter_600SemiBold',
+    },
+
+    metricsGrid: {
+      flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: T.space.xl,
+    },
+    metricCell: {
+      width: '48%',
+    },
+
     question: {
       fontSize: 20, fontWeight: '700' as const,
       color: c.foreground, fontFamily: 'Inter_700Bold', marginBottom: T.space.xs,
@@ -327,7 +534,6 @@ function makeStyles(c: any) {
       fontFamily: 'Inter_400Regular', lineHeight: 20, marginBottom: T.space.md,
     },
 
-    // ── RPE picker ──────────────────────────────────────────────────────
     rpeGrid: { gap: T.space.sm, marginBottom: T.space.sm },
     rpeRow:  { flexDirection: 'row', gap: T.space.sm },
     rpeTile: {
@@ -347,7 +553,6 @@ function makeStyles(c: any) {
       fontSize: 11, color: c.mutedForeground, fontFamily: 'Inter_400Regular',
     },
 
-    // ── Feeling cards ───────────────────────────────────────────────────
     feelingList:         { gap: T.space.sm, marginBottom: T.space.md },
     feelingCard: {
       flexDirection: 'row', alignItems: 'center', gap: T.space.md,
@@ -371,8 +576,6 @@ function makeStyles(c: any) {
       fontFamily: 'Inter_400Regular', marginTop: 2, lineHeight: 20,
     },
 
-    // ── Pain safety card — card surface + orange border ─────────────────
-    // No rgba tint (was '#FF7A0015' / '#FF7A0040'): surfaces must be #111111.
     painCard: {
       flexDirection: 'row', gap: T.space.sm, alignItems: 'flex-start',
       backgroundColor: '#111111', borderRadius: T.radius.md,
@@ -384,7 +587,6 @@ function makeStyles(c: any) {
       fontFamily: 'Inter_400Regular', lineHeight: 20,
     },
 
-    // ── Notes input ─────────────────────────────────────────────────────
     notesInput: {
       backgroundColor: c.card, color: c.foreground, borderRadius: T.radius.md,
       padding: T.space.md, fontSize: 15, lineHeight: 20,
@@ -397,7 +599,6 @@ function makeStyles(c: any) {
       fontFamily: 'Inter_400Regular',
     },
 
-    // ── Submit — PrimaryButton spec: T.radius.xl, height 60, pink glow ──
     submitBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
       gap: T.space.sm, backgroundColor: c.primary,

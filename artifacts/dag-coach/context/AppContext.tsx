@@ -32,6 +32,12 @@ import {
   type ReadinessLevel,
   type HealthFlag,
 } from '../utils/adaptiveEngine';
+import {
+  buildCoachHistorySummary,
+  estimateTssFromRide,
+  rescheduleFutureWorkout,
+  type CoachHistorySummary,
+} from '../utils/trainingCalendar';
 
 export type {
   DailyCheckin,
@@ -112,8 +118,20 @@ export interface Workout {
 }
 
 export interface CompletedRide {
+  /** Unique ride ID — supports multiple rides on the same day */
+  id?: string;
   workoutId: string;
   date: string;
+  /** Optional title for manually logged / historical rides */
+  title?: string;
+  /** Optional workout type for manually logged / historical rides */
+  type?: WorkoutType;
+  /** Optional actual ride metrics */
+  durationMins?: number;
+  distanceKm?: number;
+  avgPowerWatts?: number;
+  avgHeartRate?: number;
+  tss?: number;
   /** Legacy free-text feeling kept for backward compat */
   feeling: string;
   notes: string;
@@ -121,6 +139,26 @@ export interface CompletedRide {
   rpe?: number;
   /** Structured feeling key; undefined on rides logged before this feature */
   structuredFeeling?: string;
+  /** Origin of record for deduplication & Supabase sync */
+  source?: 'planned' | 'manual';
+  updatedAt?: number;
+}
+
+export interface RideMetricsInput {
+  durationMins?: number;
+  distanceKm?: number;
+  avgPowerWatts?: number;
+  avgHeartRate?: number;
+  tss?: number;
+}
+
+export interface ManualRideInput extends RideMetricsInput {
+  date: string;
+  title: string;
+  type: WorkoutType;
+  rpe: number;
+  structuredFeeling: string;
+  notes: string;
 }
 
 export interface ChatMessage {
@@ -148,7 +186,16 @@ interface AppContextType {
   deleteAccount: () => Promise<void>;
   clearPasswordRecovery: () => void;
   saveProfile: (profile: RiderProfile) => Promise<void>;
-  completeRide: (workoutId: string, feeling: string, notes: string, rpe: number, structuredFeeling: string) => Promise<void>;
+  completeRide: (
+    workoutId: string,
+    feeling: string,
+    notes: string,
+    rpe: number,
+    structuredFeeling: string,
+    metrics?: RideMetricsInput,
+  ) => Promise<void>;
+  logHistoricalRide: (input: ManualRideInput) => Promise<void>;
+  rescheduleWorkout: (fromDate: string, toDate: string) => Promise<{ ok: boolean; error?: string }>;
   sendMessage: (content: string) => Promise<void>;
   saveDailyCheckin: (checkin: DailyCheckin) => Promise<void>;
   clearDailyCheckin: () => Promise<void>;
@@ -156,6 +203,7 @@ interface AppContextType {
   dismissWorkoutProposal: (proposalId: string, chatMessageId?: string) => Promise<void>;
   isRideCompleted: (workoutId: string) => boolean;
   getWorkoutForDate: (date: string) => Workout | undefined;
+  getRidesForDate: (date: string) => CompletedRide[];
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -736,6 +784,8 @@ interface CoachContext {
   recentChat: ChatMessage[];
   /** Today's daily check-in signals (energy, sleep, fatigue, stress, time, health, cycle symptoms) */
   todayCheckin?: DailyCheckin | null;
+  /** Deduplicated 7-day & 30-day historical load summary (prevents double-counting) */
+  historySummary?: CoachHistorySummary;
 }
 
 // ── Coaching display helpers ───────────────────────────────────────────────
@@ -1653,12 +1703,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     notes: string,
     rpe: number,
     structuredFeeling: string,
+    metrics?: RideMetricsInput,
   ) {
     if (!user) return;
     const todayStr = new Date().toISOString().split('T')[0];
+    const linked = workouts.find(w => w.id === workoutId);
+    const rideDate = linked?.date ?? todayStr;
+    const dur = metrics?.durationMins ?? linked?.durationMins;
     const ride: CompletedRide = {
-      workoutId, feeling, notes, rpe, structuredFeeling,
-      date: todayStr,
+      id: `ride-${rideDate}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      workoutId,
+      date: rideDate,
+      title: linked?.title,
+      type: linked?.type,
+      durationMins: dur,
+      distanceKm: metrics?.distanceKm,
+      avgPowerWatts: metrics?.avgPowerWatts,
+      avgHeartRate: metrics?.avgHeartRate,
+      tss: metrics?.tss ?? linked?.tss ?? (dur ? estimateTssFromRide(dur, rpe) : undefined),
+      feeling,
+      notes,
+      rpe,
+      structuredFeeling,
+      source: 'planned',
+      updatedAt: Date.now(),
     };
     const updated = [...completedRides, ride];
     setCompletedRides(updated);
@@ -1675,6 +1743,85 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (proposal) {
       setPendingProposal(proposal);
     }
+  }
+
+  /**
+   * Manually log a historical or extra ride on any date (supports multiple rides per day).
+   * Never alters existing planned workouts or previously logged rides.
+   */
+  async function logHistoricalRide(input: ManualRideInput) {
+    if (!user) return;
+    const rideId = `manual-${input.date}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const tss = input.tss ?? (input.durationMins ? estimateTssFromRide(input.durationMins, input.rpe) : undefined);
+    const ride: CompletedRide = {
+      id: rideId,
+      workoutId: rideId,
+      date: input.date,
+      title: input.title.trim() || `${input.type.charAt(0).toUpperCase() + input.type.slice(1)} Ride`,
+      type: input.type,
+      durationMins: input.durationMins,
+      distanceKm: input.distanceKm,
+      avgPowerWatts: input.avgPowerWatts,
+      avgHeartRate: input.avgHeartRate,
+      tss,
+      feeling: input.structuredFeeling,
+      notes: input.notes.trim(),
+      rpe: input.rpe,
+      structuredFeeling: input.structuredFeeling,
+      source: 'manual',
+      updatedAt: Date.now(),
+    };
+    const updated = [...completedRides, ride];
+    setCompletedRides(updated);
+    await AsyncStorage.setItem(sk(user.id, 'completedRides'), JSON.stringify(updated));
+
+    // If logged for today, check if upcoming hard sessions warrant a post-ride proposal
+    const todayStr = new Date().toISOString().split('T')[0];
+    if (input.date === todayStr) {
+      const proposal = generatePostRideProposal({
+        today: todayStr,
+        completedRide: ride,
+        upcomingWorkouts: workouts,
+        completedRides: updated,
+        profile,
+      });
+      if (proposal) setPendingProposal(proposal);
+    }
+  }
+
+  /**
+   * Reschedule a future uncompleted workout to another future uncompleted date.
+   * Preserves all completed rides and historical records.
+   */
+  async function rescheduleWorkout(
+    fromDate: string,
+    toDate: string,
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!user) return { ok: false, error: 'Not signed in.' };
+    const todayStr = new Date().toISOString().split('T')[0];
+    const ftp = sanitiseFTP(profile?.ftp ?? '200');
+    const goal = profile?.goal ?? 'fitness';
+
+    const res = rescheduleFutureWorkout({
+      workouts,
+      completedRides,
+      fromDate,
+      toDate,
+      todayStr,
+      ftp,
+      goal,
+      buildWorkout,
+    });
+    if (!res.rescheduled) {
+      return { ok: false, error: res.error };
+    }
+    setWorkouts(res.workouts);
+    await AsyncStorage.setItem(sk(user.id, 'workouts'), JSON.stringify(res.workouts));
+    return { ok: true };
+  }
+
+  function getRidesForDate(date: string): CompletedRide[] {
+    return completedRides.filter(r => r.date === date);
   }
 
   async function saveDailyCheckin(checkin: DailyCheckin) {
@@ -1823,6 +1970,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const mondayStr     = thisMonday.toISOString().split('T')[0];
     const nextMondayStr = nextMonday.toISOString().split('T')[0];
 
+    const historySummary = buildCoachHistorySummary({
+      workouts,
+      completedRides,
+      todayStr: today,
+    });
+
     const ctx: CoachContext = {
       today,
       profile,
@@ -1831,6 +1984,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       completedRides,
       recentChat: withUser.slice(-8),
       todayCheckin,
+      historySummary,
     };
 
     // ── 4. Call AI Coach API; fall back to local rule engine if unavailable ──
@@ -1911,10 +2065,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       profile, workouts, completedRides, chatMessages,
       todayCheckin, pendingProposal,
       logout, deleteAccount, clearPasswordRecovery, saveProfile,
-      completeRide, sendMessage,
+      completeRide, logHistoricalRide, rescheduleWorkout, sendMessage,
       saveDailyCheckin, clearDailyCheckin,
       applyWorkoutProposal, dismissWorkoutProposal,
-      isRideCompleted, getWorkoutForDate,
+      isRideCompleted, getWorkoutForDate, getRidesForDate,
     }}>
       {children}
     </AppContext.Provider>
